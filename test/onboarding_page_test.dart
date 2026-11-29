@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hosanna/app/providers.dart';
 import 'package:hosanna/core/auth/auth_session.dart';
 import 'package:hosanna/core/auth/session_store.dart';
 import 'package:hosanna/core/config/app_config.dart';
@@ -14,7 +15,6 @@ import 'package:hosanna/core/network/api_exception.dart';
 import 'package:hosanna/features/auth/data/auth_repository.dart';
 import 'package:hosanna/features/auth/domain/auth_controller.dart';
 import 'package:hosanna/features/onboarding/presentation/onboarding_page.dart';
-import 'package:hosanna/features/setup/data/setup_controller.dart';
 import 'package:hosanna/l10n/generated/app_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -109,38 +109,16 @@ class _AuthenticatedController extends AuthController {
   }
 }
 
-class _FakeSetupController extends SetupController {
-  _FakeSetupController() : super(_InMemoryPrefs());
-
-  @override
-  Future<void> rememberInviteRole(String? role) async {}
-}
-
-class _InMemoryPrefs implements SharedPreferences {
-  final Map<String, Object> _data = {};
-
-  @override
-  bool? getBool(String key) => _data[key] as bool?;
-
-  @override
-  Future<bool> setBool(String key, bool value) async {
-    _data[key] = value;
-    return true;
-  }
-
-  @override
-  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
-}
-
 Future<void> _pumpOnboarding(
   WidgetTester tester,
   _AuthenticatedController controller,
 ) async {
+  final prefs = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
         authControllerProvider.overrideWith((_) => controller),
-        setupControllerProvider.overrideWith((_) => _FakeSetupController()),
       ],
       child: const MaterialApp(
         localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -263,8 +241,7 @@ void main() {
 
       await tester.ensureVisible(find.text('Accept'));
       await tester.tap(find.text('Accept'));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 50));
+      await tester.pumpAndSettle();
 
       expect(controller.state.organization?.id, 'org-1');
       expect(controller.state.memberRole, 'musician');

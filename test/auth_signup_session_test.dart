@@ -15,6 +15,7 @@ import 'package:hosanna/core/network/api_client.dart';
 import 'package:hosanna/core/network/api_exception.dart';
 import 'package:hosanna/features/auth/data/auth_repository.dart';
 import 'package:hosanna/features/auth/domain/auth_controller.dart';
+import 'package:hosanna/features/auth/presentation/auth_ui_utils.dart';
 import 'package:hosanna/features/auth/presentation/sign_up_page.dart';
 import 'package:hosanna/l10n/generated/app_localizations.dart';
 
@@ -520,7 +521,13 @@ void main() {
       await tester.tap(find.byType(FilledButton));
       await tester.pump();
 
-      expect(find.text('Password must be at least 8 characters.'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(AuthErrorBanner),
+          matching: find.text('Password must be at least 8 characters.'),
+        ),
+        findsOneWidget,
+      );
 
       await tester.enterText(fields.at(2), '12345678');
       await tester.enterText(fields.at(3), '12345678');
