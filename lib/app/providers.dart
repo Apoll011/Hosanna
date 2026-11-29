@@ -8,6 +8,7 @@ import 'package:hosanna/features/services/data/service_annotation_repository.dar
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/analytics/analytics.dart';
+import '../core/auth/app_check_service.dart';
 import '../core/auth/session_store.dart';
 import '../core/auth/social_auth_provider.dart';
 import '../core/config/app_config.dart';
@@ -90,6 +91,11 @@ final authRepositoryProvider = Provider<AuthRepository>((ref) {
 /// marked available once `Firebase.initializeApp` succeeds; the default (and
 /// the test default) is an unconfigured service whose calls are safe no-ops.
 final fcmServiceProvider = Provider<FcmService>((ref) => FcmService());
+
+/// Firebase App Check wrapper. `main()` overrides this once `FirebaseAppCheck`
+/// is activated; the default (and test default) is a safe no-op.
+final appCheckServiceProvider =
+    Provider<AppCheckService>((ref) => AppCheckService());
 
 /// Per-device notification consent (drives `session.notify`).
 final notificationConsentStoreProvider = Provider<NotificationConsentStore>(

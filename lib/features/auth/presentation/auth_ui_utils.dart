@@ -49,6 +49,30 @@ String socialAuthErrorMessage(SocialAuthException error, AppLocalizations l10n) 
   };
 }
 
+typedef AuthVerification = ({String? captchaToken, String? appCheckToken});
+
+/// Resolves human/device verification for auth forms:
+/// - On Android/iOS with Firebase App Check available, mints an App Check token
+///   so the Turnstile WebView challenge is skipped.
+/// - Otherwise falls back to the hosted Turnstile WebView when configured.
+Future<AuthVerification> obtainAuthVerification(
+  WidgetRef ref,
+  BuildContext context,
+) async {
+  final appCheckToken = await ref.read(appCheckServiceProvider).getToken();
+  if (appCheckToken != null && appCheckToken.isNotEmpty) {
+    return (captchaToken: null, appCheckToken: appCheckToken);
+  }
+  if (!context.mounted) {
+    return (captchaToken: null, appCheckToken: null);
+  }
+  final captchaToken = await resolveCaptchaToken(
+    context,
+    ref.read(appConfigProvider),
+  );
+  return (captchaToken: captchaToken, appCheckToken: null);
+}
+
 /// Resolves a captcha token (navigating to the Turnstile WebView when the site
 /// key is configured), or `null` otherwise.
 Future<String?> obtainCaptchaToken(WidgetRef ref, BuildContext context) {

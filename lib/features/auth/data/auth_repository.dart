@@ -50,6 +50,7 @@ class AuthRepository {
     required String email,
     required String password,
     String? captchaToken,
+    String? appCheckToken,
     String? fcm,
     bool? notify,
   }) async {
@@ -65,7 +66,10 @@ class AuthRepository {
             'fcm': ?fcm,
             'notify': ?notify,
           },
-          options: _captchaOptions(captchaToken),
+          options: _verificationOptions(
+            captchaToken: captchaToken,
+            appCheckToken: appCheckToken,
+          ),
         ),
       ),
     );
@@ -96,6 +100,7 @@ class AuthRepository {
     required String email,
     required String password,
     String? captchaToken,
+    String? appCheckToken,
     String? fcm,
     bool? notify,
     String termsAcceptedVersion = kCurrentTermsVersion,
@@ -111,7 +116,10 @@ class AuthRepository {
           'fcm': ?fcm,
           'notify': ?notify,
         },
-        options: _captchaOptions(captchaToken),
+        options: _verificationOptions(
+          captchaToken: captchaToken,
+          appCheckToken: appCheckToken,
+        ),
       );
       final data = res.data;
       if (data is! Map) {
@@ -231,12 +239,16 @@ class AuthRepository {
   Future<void> requestPasswordReset({
     required String email,
     String? captchaToken,
+    String? appCheckToken,
   }) async {
     await _guard(
       () => _dio.post<dynamic>(
         '/api/auth/request-password-reset',
         data: {'email': email},
-        options: _captchaOptions(captchaToken),
+        options: _verificationOptions(
+          captchaToken: captchaToken,
+          appCheckToken: appCheckToken,
+        ),
       ),
     );
   }
@@ -444,8 +456,12 @@ class AuthRepository {
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
-  Options _captchaOptions(String? token) => Options(extra: {
-        if (token != null && token.isNotEmpty) kCaptchaTokenExtraKey: token,
+  Options _verificationOptions({String? captchaToken, String? appCheckToken}) =>
+      Options(extra: {
+        if (captchaToken != null && captchaToken.isNotEmpty)
+          kCaptchaTokenExtraKey: captchaToken,
+        if (appCheckToken != null && appCheckToken.isNotEmpty)
+          kAppCheckTokenExtraKey: appCheckToken,
       });
 
   Future<AuthSession> _authRequest(

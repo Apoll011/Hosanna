@@ -73,12 +73,13 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     });
 
     try {
-      final captchaToken = await obtainCaptchaToken(ref, context);
+      final verification = await obtainAuthVerification(ref, context);
       await ref.read(authControllerProvider.notifier).signUp(
             name: name,
             email: email,
             password: password,
-            captchaToken: captchaToken,
+            captchaToken: verification.captchaToken,
+            appCheckToken: verification.appCheckToken,
             requestSignInCaptcha: () async =>
                 mounted ? obtainCaptchaToken(ref, context) : null,
           );

@@ -12,6 +12,10 @@ import 'user_agent.dart';
 /// that the captcha interceptor injects as the `x-captcha-response` header.
 const String kCaptchaTokenExtraKey = 'x-captcha-response';
 
+/// Key used in `Options.extra` to carry a Firebase App Check token that the
+/// App Check interceptor injects as the `x-firebase-appcheck` header.
+const String kAppCheckTokenExtraKey = 'x-firebase-appcheck';
+
 /// Holds the in-memory bearer token used by the auth interceptor.
 class TokenStore {
   String? _token;
@@ -61,6 +65,7 @@ Dio buildDio({
     _OriginInterceptor(config.origin),
     _AuthInterceptor(tokenStore),
     _CaptchaInterceptor(),
+    _AppCheckInterceptor(),
     _ErrorInterceptor(),
   ]);
 
@@ -224,6 +229,17 @@ class _CaptchaInterceptor extends Interceptor {
     final token = options.extra[kCaptchaTokenExtraKey];
     if (token is String && token.isNotEmpty) {
       options.headers['x-captcha-response'] = token;
+    }
+    handler.next(options);
+  }
+}
+
+class _AppCheckInterceptor extends Interceptor {
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final token = options.extra[kAppCheckTokenExtraKey];
+    if (token is String && token.isNotEmpty) {
+      options.headers['x-firebase-appcheck'] = token;
     }
     handler.next(options);
   }

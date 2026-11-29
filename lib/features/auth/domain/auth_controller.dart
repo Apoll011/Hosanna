@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/analytics/analytics.dart';
+import '../../../core/auth/app_check_service.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/auth/captcha_required_exception.dart';
 import '../../../core/auth/session_store.dart';
@@ -79,8 +80,10 @@ class AuthController extends StateNotifier<AuthState> {
     this._config, {
     FcmService? fcm,
     NotificationConsentStore? consentStore,
+    AppCheckService? appCheck,
   })  : _fcm = fcm ?? FcmService(),
         _consent = consentStore ?? InMemoryNotificationConsentStore(),
+        _appCheck = appCheck ?? AppCheckService(),
         super(const AuthState(status: AuthStatus.loading)) {
     // Firebase may rotate the device token at any time; when it does, push the
     // new token onto the **current** session only.
@@ -93,6 +96,7 @@ class AuthController extends StateNotifier<AuthState> {
   final AppConfig _config;
   final FcmService _fcm;
   final NotificationConsentStore _consent;
+  final AppCheckService _appCheck;
 
   StreamSubscription<String>? _fcmSubscription;
 
@@ -183,8 +187,13 @@ class AuthController extends StateNotifier<AuthState> {
     required String email,
     required String password,
     String? captchaToken,
+    String? appCheckToken,
   }) async {
-    _requireCaptchaIfNeeded(captchaToken);
+    final resolvedAppCheck = appCheckToken ?? await _appCheck.getToken();
+    _requireVerificationIfNeeded(
+      captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
+    );
     unawaited(
       AnalyticsService.instance.track(const SignInStarted(method: 'email')),
     );
@@ -196,6 +205,7 @@ class AuthController extends StateNotifier<AuthState> {
       email: email.trim(),
       password: password,
       captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
       fcm: fcm,
       // No explicit consent yet → the session starts with notifications off.
       notify: consented == true,
@@ -251,10 +261,15 @@ class AuthController extends StateNotifier<AuthState> {
     required String email,
     required String password,
     String? captchaToken,
+    String? appCheckToken,
     String termsAcceptedVersion = kCurrentTermsVersion,
     Future<String?> Function()? requestSignInCaptcha,
   }) async {
-    _requireCaptchaIfNeeded(captchaToken);
+    final resolvedAppCheck = appCheckToken ?? await _appCheck.getToken();
+    _requireVerificationIfNeeded(
+      captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
+    );
     unawaited(
       AnalyticsService.instance.track(const SignUpStarted(method: 'email')),
     );
@@ -266,6 +281,7 @@ class AuthController extends StateNotifier<AuthState> {
       email: trimmedEmail,
       password: password,
       captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
       fcm: fcm,
       // No explicit consent yet -> the session starts with notifications off.
       notify: consented == true,
@@ -282,16 +298,25 @@ class AuthController extends StateNotifier<AuthState> {
       session = result.session!;
     } else {
       // Better Auth is configured with `autoSignIn: false`, so sign-up creates
-      // the user without returning a session token. Obtain a fresh Turnstile
-      // token (tokens are single-use) and sign in explicitly.
-      final signInCaptcha = _config.isTurnstileConfigured
-          ? await requestSignInCaptcha?.call()
-          : null;
-      _requireCaptchaIfNeeded(signInCaptcha);
+      // the user without returning a session token. On mobile, reuse/refresh
+      // the App Check token; otherwise obtain a fresh single-use Turnstile token.
+      final signInAppCheck =
+          (resolvedAppCheck != null && resolvedAppCheck.isNotEmpty)
+              ? (await _appCheck.getToken() ?? resolvedAppCheck)
+              : null;
+      final signInCaptcha =
+          (signInAppCheck == null && _config.isTurnstileConfigured)
+              ? await requestSignInCaptcha?.call()
+              : null;
+      _requireVerificationIfNeeded(
+        captchaToken: signInCaptcha,
+        appCheckToken: signInAppCheck,
+      );
       session = await _repository.signIn(
         email: trimmedEmail,
         password: password,
         captchaToken: signInCaptcha,
+        appCheckToken: signInAppCheck,
         fcm: fcm,
         notify: consented == true,
       );
@@ -517,11 +542,17 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> requestPasswordReset({
     required String email,
     String? captchaToken,
+    String? appCheckToken,
   }) async {
-    _requireCaptchaIfNeeded(captchaToken);
+    final resolvedAppCheck = appCheckToken ?? await _appCheck.getToken();
+    _requireVerificationIfNeeded(
+      captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
+    );
     await _repository.requestPasswordReset(
       email: email.trim(),
       captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
     );
   }
 
@@ -581,6 +612,14 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   // ── Internals ────────────────────────────────────────────────────────────
+
+  void _requireVerificationIfNeeded({
+    String? captchaToken,
+    String? appCheckToken,
+  }) {
+    if (appCheckToken != null && appCheckToken.isNotEmpty) return;
+    _requireCaptchaIfNeeded(captchaToken);
+  }
 
   void _requireCaptchaIfNeeded(String? captchaToken) {
     if (_config.isTurnstileConfigured &&
@@ -743,6 +782,7 @@ final authControllerProvider =
     ref.watch(appConfigProvider),
     fcm: ref.watch(fcmServiceProvider),
     consentStore: ref.watch(notificationConsentStoreProvider),
+    appCheck: ref.watch(appCheckServiceProvider),
   );
 });
 

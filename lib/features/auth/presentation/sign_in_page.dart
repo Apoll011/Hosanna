@@ -50,10 +50,13 @@ class _SignInPageState extends ConsumerState<SignInPage> {
     });
 
     try {
-      final captchaToken = await obtainCaptchaToken(ref, context);
-      await ref
-          .read(authControllerProvider.notifier)
-          .signIn(email: email, password: password, captchaToken: captchaToken);
+      final verification = await obtainAuthVerification(ref, context);
+      await ref.read(authControllerProvider.notifier).signIn(
+            email: email,
+            password: password,
+            captchaToken: verification.captchaToken,
+            appCheckToken: verification.appCheckToken,
+          );
     } on TwoFactorRequiredException catch (e) {
       if (!mounted) return;
       context.go('/two-factor', extra: e.methods);

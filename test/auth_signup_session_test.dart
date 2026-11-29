@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hosanna/app/providers.dart';
+import 'package:hosanna/core/auth/app_check_service.dart';
 import 'package:hosanna/core/auth/auth_session.dart';
 import 'package:hosanna/core/auth/captcha_required_exception.dart';
 import 'package:hosanna/core/auth/session_store.dart';
@@ -104,6 +105,10 @@ Dio _dio(_RouteAdapter adapter) {
         if (captcha is String && captcha.isNotEmpty) {
           options.headers['x-captcha-response'] = captcha;
         }
+        final appCheck = options.extra[kAppCheckTokenExtraKey];
+        if (appCheck is String && appCheck.isNotEmpty) {
+          options.headers['x-firebase-appcheck'] = appCheck;
+        }
         handler.next(options);
       },
     ),
@@ -111,16 +116,27 @@ Dio _dio(_RouteAdapter adapter) {
   return dio;
 }
 
+class _FakeAppCheckService extends AppCheckService {
+  _FakeAppCheckService(this.token);
+
+  final String? token;
+
+  @override
+  Future<String?> getToken() async => token;
+}
+
 AuthController _controller(
   _RouteAdapter adapter, {
   String turnstileUrl = 'https://auth.example.com/captcha',
   TokenStore? tokenStore,
+  AppCheckService? appCheck,
 }) {
   return AuthController(
     AuthRepository(_dio(adapter)),
     SessionStore(),
     tokenStore ?? TokenStore(),
     _config(turnstileUrl: turnstileUrl),
+    appCheck: appCheck,
   );
 }
 
@@ -236,6 +252,105 @@ void main() {
   });
 
   group('Registration & explicit sign-in', () {
+    test('signUp skips Turnstile and sends x-firebase-appcheck when App Check is available', () async {
+      final adapter = _RouteAdapter({
+        '/api/auth/sign-up/email': const _Route(
+          body: {
+            'token': null,
+            'user': {
+              'id': 'u-new',
+              'name': 'Ana',
+              'email': 'ana@example.com',
+              'emailVerified': false,
+            },
+          },
+        ),
+        '/api/auth/sign-in/email': const _Route(
+          body: {
+            'redirect': false,
+            'token': 'appcheck-session-token',
+            'user': {
+              'id': 'u-new',
+              'name': 'Ana',
+              'email': 'ana@example.com',
+              'emailVerified': false,
+            },
+          },
+        ),
+        '/api/auth/organization/get-full-organization': const _Route(body: {}),
+        '/api/auth/organization/list': const _Route(body: []),
+      });
+      final controller = _controller(
+        adapter,
+        appCheck: _FakeAppCheckService('appcheck-jwt'),
+      );
+      var signInCaptchaRequested = 0;
+
+      await controller.signUp(
+        name: 'Ana',
+        email: 'ana@example.com',
+        password: 'password123',
+        requestSignInCaptcha: () async {
+          signInCaptchaRequested++;
+          return 'should-not-be-called';
+        },
+      );
+
+      expect(signInCaptchaRequested, 0);
+      expect(
+        adapter.request('/api/auth/sign-up/email').headers['x-firebase-appcheck'],
+        'appcheck-jwt',
+      );
+      expect(
+        adapter.request('/api/auth/sign-up/email').headers['x-captcha-response'],
+        isNull,
+      );
+      expect(
+        adapter.request('/api/auth/sign-in/email').headers['x-firebase-appcheck'],
+        'appcheck-jwt',
+      );
+      expect(controller.state.status, AuthStatus.authenticated);
+      expect(controller.state.session?.sessionToken, 'appcheck-session-token');
+    });
+
+    test('signIn skips Turnstile and sends x-firebase-appcheck when App Check is available', () async {
+      final adapter = _RouteAdapter({
+        '/api/auth/sign-in/email': const _Route(
+          body: {
+            'redirect': false,
+            'token': 'appcheck-signin-token',
+            'user': {
+              'id': 'u1',
+              'name': 'Ana',
+              'email': 'ana@example.com',
+              'emailVerified': true,
+            },
+          },
+        ),
+        '/api/auth/organization/get-full-organization': const _Route(body: {}),
+        '/api/auth/organization/list': const _Route(body: []),
+      });
+      final controller = _controller(
+        adapter,
+        appCheck: _FakeAppCheckService('appcheck-jwt'),
+      );
+
+      await controller.signIn(
+        email: 'ana@example.com',
+        password: 'password123',
+      );
+
+      expect(
+        adapter.request('/api/auth/sign-in/email').headers['x-firebase-appcheck'],
+        'appcheck-jwt',
+      );
+      expect(
+        adapter.request('/api/auth/sign-in/email').headers['x-captcha-response'],
+        isNull,
+      );
+      expect(controller.state.status, AuthStatus.authenticated);
+    });
+
     test('signUp sends termsAcceptedVersion and handles autoSignIn: false via explicit signIn', () async {
       final adapter = _RouteAdapter({
         '/api/auth/sign-up/email': const _Route(

@@ -8,6 +8,7 @@ import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/analytics/analytics.dart';
 import 'core/analytics/analytics_error_handler.dart';
+import 'core/auth/app_check_service.dart';
 import 'core/config/app_config.dart';
 import 'core/db/database.dart';
 import 'core/network/cookie_jar_factory.dart';
@@ -40,10 +41,16 @@ Future<void> main() async {
   // config is missing, initialization throws and the app still runs — just
   // without push notifications.
   final fcm = FcmService();
+  final appCheck = AppCheckService();
   try {
     await Firebase.initializeApp();
     FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     fcm.markAvailable();
+    try {
+      await appCheck.activate();
+    } catch (e) {
+      debugPrint('Firebase App Check activation failed: $e');
+    }
   } catch (e) {
     debugPrint('Firebase not configured; push notifications disabled: $e');
   }
@@ -58,6 +65,7 @@ Future<void> main() async {
         cookieJarProvider.overrideWithValue(cookieJar),
         sharedPreferencesProvider.overrideWithValue(prefs),
         fcmServiceProvider.overrideWithValue(fcm),
+        appCheckServiceProvider.overrideWithValue(appCheck),
       ],
       child: const HosannaApp(),
     ),
