@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/design/illustrations.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../../core/network/api_exception.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../auth/domain/auth_controller.dart';
 import '../../auth/presentation/auth_scaffold.dart';
+import '../../auth/presentation/auth_ui_utils.dart';
 import '../../setup/data/setup_controller.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Shown when a user is signed in but has no organization: lists the pending
 /// invitations and lets them accept/reject. Deliberately has **no** create-org
@@ -22,6 +24,8 @@ class OnboardingPage extends ConsumerStatefulWidget {
 
 class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   bool _loading = true;
+  bool _needsEmailVerification = false;
+  bool _resendingVerification = false;
   String? _error;
   String? _processingId;
   List<OrganizationInvitation> _invitations = const [];
@@ -32,28 +36,77 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     _load();
   }
 
-  Future<void> _load() async {
+  Future<void> _load({bool refreshAuth = false}) async {
     setState(() {
       _loading = true;
       _error = null;
+      _needsEmailVerification = false;
     });
     try {
-      final all =
-          await ref.read(authControllerProvider.notifier).listInvitations();
+      final authNotifier = ref.read(authControllerProvider.notifier);
+      if (refreshAuth) {
+        await authNotifier.refreshSession();
+        if (!mounted) return;
+      }
+      final authState = ref.read(authControllerProvider);
+      if (!authState.isAuthenticated) return;
+
+      if (authState.session?.user.emailVerified == false) {
+        setState(() => _needsEmailVerification = true);
+        return;
+      }
+
+      final all = await authNotifier.listInvitations();
       if (!mounted) return;
       setState(() {
         _invitations = all.where((i) => i.status == 'pending').toList();
       });
-    } catch (_) {
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      if (e.statusCode == 401) {
+        await ref.read(authControllerProvider.notifier).signOut();
+        return;
+      }
+      if (e.code == 'EMAIL_VERIFICATION_REQUIRED_FOR_INVITATION' ||
+          (e.statusCode == 403 &&
+              ref.read(authControllerProvider).session?.user.emailVerified ==
+                  false)) {
+        setState(() => _needsEmailVerification = true);
+        return;
+      }
+      setState(() => _error = authErrorMessage(e, AppLocalizations.of(context)));
+    } catch (e) {
       if (mounted) {
-        setState(() => _error = AppLocalizations.of(context).commonError);
+        setState(
+          () => _error = authErrorMessage(e, AppLocalizations.of(context)),
+        );
       }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
   }
 
+  Future<void> _resendVerification() async {
+    final l10n = AppLocalizations.of(context);
+    setState(() => _resendingVerification = true);
+    try {
+      await ref.read(authControllerProvider.notifier).sendVerificationEmail();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.authEmailVerificationSent)),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(authErrorMessage(e, l10n))),
+      );
+    } finally {
+      if (mounted) setState(() => _resendingVerification = false);
+    }
+  }
+
   Future<void> _accept(OrganizationInvitation inv) async {
+    final l10n = AppLocalizations.of(context);
     setState(() => _processingId = inv.id);
     try {
       // Seed the setup wizard with the invite role before org state flips.
@@ -62,10 +115,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
           .rememberInviteRole(inv.role);
       await ref.read(authControllerProvider.notifier).acceptInvitation(inv.id);
       // Success: router sends the user to /setup (or /songs if already done).
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).commonError)),
+        SnackBar(content: Text(authErrorMessage(e, l10n))),
       );
     } finally {
       if (mounted) setState(() => _processingId = null);
@@ -73,6 +126,7 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   Future<void> _reject(OrganizationInvitation inv) async {
+    final l10n = AppLocalizations.of(context);
     setState(() => _processingId = inv.id);
     try {
       await ref.read(authControllerProvider.notifier).rejectInvitation(inv.id);
@@ -80,10 +134,10 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       setState(
         () => _invitations = _invitations.where((i) => i.id != inv.id).toList(),
       );
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).commonError)),
+        SnackBar(content: Text(authErrorMessage(e, l10n))),
       );
     } finally {
       if (mounted) setState(() => _processingId = null);
@@ -96,20 +150,39 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
 
-    final empty = !_loading && _error == null && _invitations.isEmpty;
-    final hasInvites = !_loading && _error == null && _invitations.isNotEmpty;
+    final empty = !_loading &&
+        !_needsEmailVerification &&
+        _error == null &&
+        _invitations.isEmpty;
+    final hasInvites = !_loading &&
+        !_needsEmailVerification &&
+        _error == null &&
+        _invitations.isNotEmpty;
 
     // One illustration only: empty state owns the copy via scaffold title,
     // so we don't also render EmptyState's duplicate art underneath.
-    final title = empty ? l10n.onboardingNoInvites : l10n.onboardingTitle;
-    final subtitle =
-        empty ? l10n.onboardingNoInvitesDesc : l10n.onboardingSubtitle;
+    final title = _needsEmailVerification
+        ? l10n.onboardingVerifyEmailTitle
+        : empty
+            ? l10n.onboardingNoInvites
+            : l10n.onboardingTitle;
+    final subtitle = _needsEmailVerification
+        ? l10n.onboardingVerifyEmailDesc
+        : empty
+            ? l10n.onboardingNoInvitesDesc
+            : l10n.onboardingSubtitle;
 
     return AuthScaffold(
       title: title,
       subtitle: subtitle,
-      heroAsset: _error != null ? null : HosannaIllustrations.onboardingInvite,
-      heroFallbackIcon: LucideIcons.users,
+      heroAsset: _error != null
+          ? null
+          : _needsEmailVerification
+              ? AuthHeroes.verifyEmail
+              : HosannaIllustrations.onboardingInvite,
+      heroFallbackIcon: _needsEmailVerification
+          ? LucideIcons.mailCheck
+          : LucideIcons.users,
       showLogo: _error != null,
       showBack: false,
       maxWidth: 480,
@@ -144,6 +217,24 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
                 ],
               ),
             )
+          else if (_needsEmailVerification) ...[
+            FilledButton.icon(
+              onPressed: () => _load(refreshAuth: true),
+              icon: const Icon(LucideIcons.refreshCw),
+              label: Text(l10n.onboardingCheckAgain),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: _resendingVerification ? null : _resendVerification,
+              child: _resendingVerification
+                  ? const SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Text(l10n.authResendEmail),
+            ),
+          ]
           else if (_error != null)
             ErrorState(
               title: _error!,

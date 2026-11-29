@@ -128,10 +128,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignUpError => 'Could not create your account.';
 
   @override
-  String get authPasswordMinLength => 'Password must be at least 6 characters.';
+  String get authPasswordMinLength => 'Password must be at least 8 characters.';
 
   @override
   String get authPasswordsDontMatch => 'Passwords do not match.';
+
+  @override
+  String get authTermsPrefix => 'I agree to the';
+
+  @override
+  String get authTermsLink => 'Terms of Service';
+
+  @override
+  String get authTermsAnd => 'and';
+
+  @override
+  String get authPrivacyLink => 'Privacy Policy';
+
+  @override
+  String get authTermsRequired =>
+      'Please accept the Terms of Service and Privacy Policy to continue.';
 
   @override
   String get authRequiredFields => 'Please enter your email and password.';
@@ -214,6 +230,10 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get authCaptchaNotConfigured =>
       'Security verification (captcha) is not configured.';
+
+  @override
+  String get authCaptchaCancelled =>
+      'Security verification was cancelled or failed. Please try again.';
 
   @override
   String get authCaptchaWindowTitle => 'Security check (captcha)';
@@ -334,6 +354,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingLoadingInvites => 'Loading invitations…';
+
+  @override
+  String get onboardingVerifyEmailTitle => 'Verify your email';
+
+  @override
+  String get onboardingVerifyEmailDesc =>
+      'Confirm your email address using the link we sent to see your church invitations.';
+
+  @override
+  String get onboardingCheckAgain => 'I\'ve verified';
 
   @override
   String get onboardingSignOut => 'Sign Out';

@@ -17,7 +17,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// not a failure.
 String authErrorMessage(Object error, AppLocalizations l10n) {
   if (error is CaptchaRequiredException) {
-    return l10n.authCaptchaNotConfigured;
+    return error.cancelled
+        ? l10n.authCaptchaCancelled
+        : l10n.authCaptchaNotConfigured;
   }
   if (error is SocialAuthException) {
     return error.isCancellation ? '' : socialAuthErrorMessage(error, l10n);

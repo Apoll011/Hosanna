@@ -20,9 +20,9 @@ class AuthUser {
   final String? image;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: json['id'] as String,
-        name: (json['name'] ?? '') as String,
-        email: (json['email'] ?? '') as String,
+        id: (json['id'] ?? '').toString(),
+        name: (json['name'] ?? '').toString(),
+        email: (json['email'] ?? '').toString(),
         emailVerified: json['emailVerified'] == true,
         image: json['image'] as String?,
       );
@@ -69,9 +69,9 @@ class Organization {
   }
 
   factory Organization.fromJson(Map<String, dynamic> json) => Organization(
-        id: json['id'] as String,
-        name: (json['name'] ?? '') as String,
-        slug: (json['slug'] ?? '') as String,
+        id: (json['id'] ?? '').toString(),
+        name: (json['name'] ?? '').toString(),
+        slug: (json['slug'] ?? '').toString(),
         metadata: _parseMetadata(json['metadata']),
       );
 
@@ -124,19 +124,38 @@ class OrganizationInvitation {
   final String expiresAt;
   final String createdAt;
 
-  factory OrganizationInvitation.fromJson(Map<String, dynamic> json) =>
-      OrganizationInvitation(
-        id: json['id'] as String,
-        email: (json['email'] ?? '') as String,
-        role: (json['role'] ?? 'member') as String,
-        organizationId: (json['organizationId'] ?? '') as String,
-        organizationName: json['organizationName'] as String?,
-        inviterId: (json['inviterId'] ?? '') as String,
-        teamId: json['teamId'] as String?,
-        status: (json['status'] ?? 'pending') as String,
-        expiresAt: (json['expiresAt'] ?? '') as String,
-        createdAt: (json['createdAt'] ?? '') as String,
-      );
+  factory OrganizationInvitation.fromJson(Map<String, dynamic> json) {
+    final nestedOrg = json['organization'];
+    final nestedOrgName = nestedOrg is Map
+        ? Map<String, dynamic>.from(nestedOrg)['name'] as String?
+        : null;
+    return OrganizationInvitation(
+      id: (json['id'] ?? '').toString(),
+      email: (json['email'] ?? '').toString(),
+      role: _nonEmptyString(json['role']) ?? 'member',
+      organizationId: (json['organizationId'] ?? '').toString(),
+      organizationName: (json['organizationName'] as String?) ?? nestedOrgName,
+      inviterId: (json['inviterId'] ?? '').toString(),
+      teamId: json['teamId'] as String?,
+      status: _nonEmptyString(json['status']) ?? 'pending',
+      expiresAt: _dateString(json['expiresAt']),
+      createdAt: _dateString(json['createdAt']),
+    );
+  }
+
+  static String? _nonEmptyString(Object? value) {
+    if (value is String && value.isNotEmpty) return value;
+    return null;
+  }
+
+  static String _dateString(Object? value) {
+    if (value is String) return value;
+    if (value is int) {
+      return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true)
+          .toIso8601String();
+    }
+    return '';
+  }
 }
 
 class AuthSession {
@@ -175,30 +194,40 @@ class AuthSession {
   /// omits the field, since older sessions may not carry it.
   final bool notify;
 
+  bool get hasValidToken => sessionToken.isNotEmpty;
+
+  bool get isExpired =>
+      expiresAt != null && !expiresAt!.isAfter(DateTime.now());
+
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     final session = json['session'];
-    final sessionMap = session is Map<String, dynamic> ? session : <String, dynamic>{};
-    final userMap = json['user'];
-    final user = userMap is Map<String, dynamic>
-        ? AuthUser.fromJson(userMap)
-        : AuthUser(id: '', name: '', email: '');
+    final sessionMap =
+        session is Map ? Map<String, dynamic>.from(session) : <String, dynamic>{};
+    final rawUser = json['user'];
+    final user = rawUser is Map
+        ? AuthUser.fromJson(Map<String, dynamic>.from(rawUser))
+        : const AuthUser(id: '', name: '', email: '');
+    final rawOrg = json['organization'];
+    final organization = rawOrg is Map
+        ? Organization.fromJson(Map<String, dynamic>.from(rawOrg))
+        : null;
 
     // `fcm`/`notify` are session additional fields. Read them from the nested
     // `session` object as well as the top level so a session round-tripped
     // through [toJson] keeps them.
     final fcm = sessionMap['fcm'] as String? ?? json['fcm'] as String?;
     final notify = sessionMap['notify'] as bool? ?? json['notify'] as bool?;
+    final rawExpiresAt = sessionMap['expiresAt'] ?? json['expiresAt'];
 
     return AuthSession(
       user: user,
       sessionToken:
           (json['token'] as String?) ?? (sessionMap['token'] as String?) ?? '',
-      activeOrganizationId: sessionMap['activeOrganizationId'] as String?,
-      organization: json['organization'] is Map<String, dynamic>
-          ? Organization.fromJson(json['organization'] as Map<String, dynamic>)
-          : null,
-      expiresAt: sessionMap['expiresAt'] is String
-          ? DateTime.tryParse(sessionMap['expiresAt'] as String)
+      activeOrganizationId: (sessionMap['activeOrganizationId'] as String?) ??
+          (json['activeOrganizationId'] as String?),
+      organization: organization,
+      expiresAt: rawExpiresAt is String
+          ? DateTime.tryParse(rawExpiresAt)
           : null,
       fcm: (fcm == null || fcm.isEmpty) ? null : fcm,
       notify: notify ?? true,
@@ -222,6 +251,7 @@ class AuthSession {
         if (activeOrganizationId != null)
           'activeOrganizationId': activeOrganizationId,
         if (organization != null) 'organization': organization!.toJson(),
+        if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
         if (fcm != null) 'fcm': fcm,
         'notify': notify,
       };

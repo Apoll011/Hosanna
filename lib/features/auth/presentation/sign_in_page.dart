@@ -51,11 +51,6 @@ class _SignInPageState extends ConsumerState<SignInPage> {
 
     try {
       final captchaToken = await obtainCaptchaToken(ref, context);
-      if (captchaToken == null &&
-          ref.read(authControllerProvider).status != AuthStatus.authenticated) {
-        // No token but captcha configured means the user cancelled; keep going
-        // only when captcha is simply not configured (controller surfaces it).
-      }
       await ref
           .read(authControllerProvider.notifier)
           .signIn(email: email, password: password, captchaToken: captchaToken);

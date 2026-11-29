@@ -239,7 +239,7 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
 
   Future<void> _savePassword() async {
     final l10n = AppLocalizations.of(context);
-    if (_newPwdCtrl.text.length < 6) {
+    if (_newPwdCtrl.text.length < 8) {
       setState(() => _error = l10n.authPasswordMinLength);
       return;
     }

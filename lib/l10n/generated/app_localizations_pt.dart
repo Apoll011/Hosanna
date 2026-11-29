@@ -132,10 +132,26 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get authPasswordMinLength =>
-      'A palavra-passe deve ter pelo menos 6 caracteres.';
+      'A palavra-passe deve ter pelo menos 8 caracteres.';
 
   @override
   String get authPasswordsDontMatch => 'As palavras-passe não coincidem.';
+
+  @override
+  String get authTermsPrefix => 'Aceito os';
+
+  @override
+  String get authTermsLink => 'Termos de Serviço';
+
+  @override
+  String get authTermsAnd => 'e a';
+
+  @override
+  String get authPrivacyLink => 'Política de Privacidade';
+
+  @override
+  String get authTermsRequired =>
+      'Aceite os Termos de Serviço e a Política de Privacidade para continuar.';
 
   @override
   String get authRequiredFields =>
@@ -220,6 +236,10 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get authCaptchaNotConfigured =>
       'A verificação de segurança (captcha) não está configurada.';
+
+  @override
+  String get authCaptchaCancelled =>
+      'A verificação de segurança foi cancelada ou falhou. Tente novamente.';
 
   @override
   String get authCaptchaWindowTitle => 'Verificação de segurança (captcha)';
@@ -342,6 +362,16 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get onboardingLoadingInvites => 'A carregar convites…';
+
+  @override
+  String get onboardingVerifyEmailTitle => 'Verifique o seu e-mail';
+
+  @override
+  String get onboardingVerifyEmailDesc =>
+      'Confirme o seu endereço de e-mail através da ligação que enviámos para ver os convites da sua igreja.';
+
+  @override
+  String get onboardingCheckAgain => 'Já verifiquei';
 
   @override
   String get onboardingSignOut => 'Terminar Sessão';

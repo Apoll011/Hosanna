@@ -38,7 +38,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     final l10n = AppLocalizations.of(context);
     final password = _password.text;
 
-    if (password.length < 6) {
+    if (password.length < 8) {
       setState(() => _error = l10n.authPasswordMinLength);
       return;
     }

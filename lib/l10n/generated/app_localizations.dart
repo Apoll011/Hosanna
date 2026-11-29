@@ -337,7 +337,7 @@ abstract class AppLocalizations {
   /// No description provided for @authPasswordMinLength.
   ///
   /// In pt, this message translates to:
-  /// **'A palavra-passe deve ter pelo menos 6 caracteres.'**
+  /// **'A palavra-passe deve ter pelo menos 8 caracteres.'**
   String get authPasswordMinLength;
 
   /// No description provided for @authPasswordsDontMatch.
@@ -345,6 +345,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'As palavras-passe não coincidem.'**
   String get authPasswordsDontMatch;
+
+  /// No description provided for @authTermsPrefix.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceito os'**
+  String get authTermsPrefix;
+
+  /// No description provided for @authTermsLink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Termos de Serviço'**
+  String get authTermsLink;
+
+  /// No description provided for @authTermsAnd.
+  ///
+  /// In pt, this message translates to:
+  /// **'e a'**
+  String get authTermsAnd;
+
+  /// No description provided for @authPrivacyLink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Política de Privacidade'**
+  String get authPrivacyLink;
+
+  /// No description provided for @authTermsRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceite os Termos de Serviço e a Política de Privacidade para continuar.'**
+  String get authTermsRequired;
 
   /// No description provided for @authRequiredFields.
   ///
@@ -501,6 +531,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A verificação de segurança (captcha) não está configurada.'**
   String get authCaptchaNotConfigured;
+
+  /// No description provided for @authCaptchaCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'A verificação de segurança foi cancelada ou falhou. Tente novamente.'**
+  String get authCaptchaCancelled;
 
   /// No description provided for @authCaptchaWindowTitle.
   ///
@@ -699,6 +735,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A carregar convites…'**
   String get onboardingLoadingInvites;
+
+  /// No description provided for @onboardingVerifyEmailTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verifique o seu e-mail'**
+  String get onboardingVerifyEmailTitle;
+
+  /// No description provided for @onboardingVerifyEmailDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirme o seu endereço de e-mail através da ligação que enviámos para ver os convites da sua igreja.'**
+  String get onboardingVerifyEmailDesc;
+
+  /// No description provided for @onboardingCheckAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já verifiquei'**
+  String get onboardingCheckAgain;
 
   /// No description provided for @onboardingSignOut.
   ///
