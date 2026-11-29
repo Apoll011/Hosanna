@@ -7,7 +7,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app/app.dart';
 import 'app/providers.dart';
 import 'core/analytics/analytics.dart';
-import 'core/analytics/analytics_error_handler.dart';
 import 'core/auth/app_check_service.dart';
 import 'core/config/app_config.dart';
 import 'core/db/database.dart';
