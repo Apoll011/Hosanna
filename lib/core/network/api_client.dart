@@ -6,6 +6,7 @@ import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 
 import '../config/app_config.dart';
 import 'api_exception.dart';
+import 'sentinel_client.dart';
 import 'user_agent.dart';
 
 /// Key used in `Options.extra` to carry a one-shot Turnstile captcha token
@@ -45,6 +46,7 @@ Dio buildDio({
   required TokenStore tokenStore,
   required CookieJar cookieJar,
   String? installId,
+  String? sentinelVisitorId,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -60,6 +62,14 @@ Dio buildDio({
 
   //_LoggingInterceptor(),
   dio.interceptors.addAll([
+    if (sentinelVisitorId != null && sentinelVisitorId.isNotEmpty)
+      SentinelInterceptor(
+        client: SentinelClient(
+          visitorId: sentinelVisitorId,
+          identifyUrl: config.sentinelIdentifyUrl,
+        ),
+        dio: dio,
+      ),
     _UserAgentInterceptor(installId: installId),
     CookieManager(cookieJar),
     _OriginInterceptor(config.origin),

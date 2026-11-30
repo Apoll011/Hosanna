@@ -15,6 +15,7 @@ import '../core/config/app_config.dart';
 import '../core/db/database.dart';
 import '../core/network/api_client.dart';
 import '../core/network/hosanna_api.dart';
+import '../core/network/sentinel_client.dart';
 import '../core/network/user_agent.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/data/google_auth_provider.dart';
@@ -66,11 +67,17 @@ final dioProvider = Provider<Dio>((ref) {
     // just means the next launch mints a new one.
     unawaited(prefs.setString(kInstallIdPrefsKey, installId));
   }
+  var sentinelVisitorId = prefs.getString(kSentinelVisitorIdPrefsKey);
+  if (sentinelVisitorId == null || sentinelVisitorId.isEmpty) {
+    sentinelVisitorId = generateSentinelVisitorId();
+    unawaited(prefs.setString(kSentinelVisitorIdPrefsKey, sentinelVisitorId));
+  }
   return buildDio(
     config: ref.watch(appConfigProvider),
     tokenStore: ref.watch(tokenStoreProvider),
     cookieJar: ref.watch(cookieJarProvider),
     installId: installId,
+    sentinelVisitorId: sentinelVisitorId,
   );
 });
 
