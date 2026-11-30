@@ -11,6 +11,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_bar_search_field.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/hosanna_surface.dart';
+import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../../folders/domain/folder_customization.dart';
 import '../data/collection_repository.dart';
@@ -87,7 +88,7 @@ class _CollectionsPageState extends ConsumerState<CollectionsPage> {
           ),
         ],
       ),
-      body: RefreshIndicator(
+      body: HosannaRefreshIndicator(
         onRefresh: _refresh,
         child: visible.isEmpty
             ? (query.isNotEmpty

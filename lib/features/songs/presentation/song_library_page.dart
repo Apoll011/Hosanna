@@ -13,6 +13,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_bar_search_field.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/hosanna_surface.dart';
+import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../../../shared/widgets/shell_modal.dart';
 import '../../auth/domain/auth_controller.dart';
@@ -134,7 +135,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
           if (!_settings.isDefault)
             _buildActiveFilterChips(folderNames, collectionNames),
           Expanded(
-            child: RefreshIndicator(
+            child: HosannaRefreshIndicator(
               onRefresh: _refresh,
               child: switch (songsAsync) {
                 AsyncValue(hasError: true) => ErrorState(

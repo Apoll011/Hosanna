@@ -8,6 +8,7 @@ import '../../../../core/network/api_exception.dart';
 import '../../../auth/domain/auth_controller.dart';
 import '../../../../l10n/generated/app_localizations.dart';
 import '../../../../shared/widgets/empty_state.dart';
+import '../../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../data/service_notes_watch.dart';
 import '../../domain/service_note.dart';
 import '../../domain/service_note_suggestions.dart';
@@ -142,7 +143,7 @@ class _ServiceNotesPanelState extends ConsumerState<ServiceNotesPanel> {
             ref.read(serviceNotesWatchProvider(serviceId).notifier).refresh(),
       );
     } else if (_dualSections) {
-      body = RefreshIndicator(
+      body = HosannaRefreshIndicator(
         onRefresh: () =>
             ref.read(serviceNotesWatchProvider(serviceId).notifier).refresh(),
         child: ListView(
@@ -193,7 +194,7 @@ class _ServiceNotesPanelState extends ConsumerState<ServiceNotesPanel> {
         ),
       );
     } else if (elementNotes.isEmpty) {
-      body = RefreshIndicator(
+      body = HosannaRefreshIndicator(
         onRefresh: () =>
             ref.read(serviceNotesWatchProvider(serviceId).notifier).refresh(),
         child: ListView(
@@ -211,7 +212,7 @@ class _ServiceNotesPanelState extends ConsumerState<ServiceNotesPanel> {
         ),
       );
     } else {
-      body = RefreshIndicator(
+      body = HosannaRefreshIndicator(
         onRefresh: () =>
             ref.read(serviceNotesWatchProvider(serviceId).notifier).refresh(),
         child: ListView.separated(
