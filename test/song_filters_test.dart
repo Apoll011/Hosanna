@@ -54,13 +54,11 @@ void main() {
     expect(tagOptionsFrom([worshipSong, hymn]), ['fast', 'hymn', 'worship']);
   });
 
-  test('filters folders, keys, tags, lyrics, and chord presence together', () {
+  test('filters folders, keys, tags, and searches lyrics by default', () {
     final settings = const FilterSettings(
       selectedFolders: {'worship-folder'},
       selectedKeys: {'C'},
       selectedTags: {'worship', 'fast'},
-      withChordsOnly: true,
-      searchLyrics: true,
     );
     final result = applySongFilters(
       [worshipSong, hymn],
@@ -79,6 +77,30 @@ void main() {
       ),
       isEmpty,
     );
+  });
+
+  test('searches lyric text without ChordPro directives or chord symbols', () {
+    final song = _song(
+      id: 'directive-search',
+      title: 'Sunday Song',
+      content: '''
+{title: Hallelujah}
+{key: C}
+{comment: A hidden rehearsal note}
+[C]Sing [G]the [Am]morning
+{start_of_chorus}
+[F]Hope [C]is [G]here
+{end_of_chorus}
+{start_of_version: Acoustic}
+[Dm]Quiet [C]evening
+{end_of_version}
+''',
+    );
+
+    expect(applySongFilters([song], query: 'sing morning'), hasLength(1));
+    expect(applySongFilters([song], query: 'quiet evening'), hasLength(1));
+    expect(applySongFilters([song], query: 'rehearsal'), isEmpty);
+    expect(applySongFilters([song], query: 'Hallelujah'), isEmpty);
   });
 
   test('tag matching supports all and any modes', () {

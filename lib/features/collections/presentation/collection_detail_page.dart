@@ -227,12 +227,6 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
                   songNumberFilter: SongNumberFilter.any,
                 );
               }),
-              onLyricsOff: () => setState(() {
-                _settings = _settings.copyWith(searchLyrics: false);
-              }),
-              onChordsOff: () => setState(() {
-                _settings = _settings.copyWith(withChordsOnly: false);
-              }),
               onReset: _resetFilters,
             ),
           Expanded(
