@@ -512,7 +512,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
               IconButton(
                 icon: Icon(
                   isFav ? Icons.favorite_rounded : LucideIcons.heart,
-                  color: isFav ? theme.colorScheme.primary : null,
+                  color: isFav ? theme.colorScheme.error : null,
                 ),
                 tooltip: l10n.navFavorites,
                 onPressed: () => onToggleFavorite(song.id),
