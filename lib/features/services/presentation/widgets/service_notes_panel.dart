@@ -11,6 +11,7 @@ import '../../../../shared/widgets/empty_state.dart';
 import '../../data/service_notes_watch.dart';
 import '../../domain/service_note.dart';
 import '../../domain/service_note_suggestions.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Team notes feed for a service (optionally filtered to one element).
@@ -20,7 +21,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 ///
 /// When [elementId] is set and [includeServiceWideSection] is true, the panel
 /// shows item notes on top and whole-service notes underneath.
-class ServiceNotesPanel extends ConsumerWidget {
+class ServiceNotesPanel extends ConsumerStatefulWidget {
   const ServiceNotesPanel({
     super.key,
     required this.serviceId,
@@ -58,8 +59,31 @@ class ServiceNotesPanel extends ConsumerWidget {
   /// Optional override; otherwise derived from settings + [elementType].
   final NoteSuggestionContext? suggestionContext;
 
+  @override
+  ConsumerState<ServiceNotesPanel> createState() => _ServiceNotesPanelState();
+}
+
+class _ServiceNotesPanelState extends ConsumerState<ServiceNotesPanel> {
+  late String? _composeElementId;
+
+  String get serviceId => widget.serviceId;
+  String? get elementId => widget.elementId;
+  String? get elementType => widget.elementType;
+  Map<String, String> get elementLabels => widget.elementLabels;
+  bool get serviceScope => widget.serviceScope;
+  bool get embedded => widget.embedded;
+  String? get title => widget.title;
+  bool get markReadWhenBuilt => widget.markReadWhenBuilt;
+  NoteSuggestionContext? get suggestionContext => widget.suggestionContext;
+
   bool get _dualSections =>
-      includeServiceWideSection && elementId != null && !serviceScope;
+      widget.includeServiceWideSection && elementId != null && !serviceScope;
+
+  @override
+  void initState() {
+    super.initState();
+    _composeElementId = elementId;
+  }
 
   NoteSuggestionContext _resolveSuggestions(
     WidgetRef ref, {
@@ -77,7 +101,7 @@ class ServiceNotesPanel extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final watch = ref.watch(serviceNotesWatchProvider(serviceId));
@@ -127,12 +151,7 @@ class ServiceNotesPanel extends ConsumerWidget {
           children: [
             _NotesSectionHeader(
               title: title ?? l10n.servicesItemNotes,
-              onAdd: () => _openComposer(
-                context,
-                ref,
-                composeElementId: elementId,
-                suggestions: elementSuggestions,
-              ),
+              onAdd: () => setState(() => _composeElementId = elementId),
               addTooltip: l10n.servicesNotesAddItem,
             ),
             if (elementNotes.isEmpty)
@@ -153,12 +172,7 @@ class ServiceNotesPanel extends ConsumerWidget {
             _NotesSectionHeader(
               title: l10n.servicesNotesServiceSection,
               subtitle: l10n.servicesNotesServiceSectionDesc,
-              onAdd: () => _openComposer(
-                context,
-                ref,
-                composeElementId: null,
-                suggestions: serviceSuggestions,
-              ),
+              onAdd: () => setState(() => _composeElementId = null),
               addTooltip: l10n.servicesNotesAddService,
             ),
             if (serviceNotes.isEmpty)
@@ -244,7 +258,10 @@ class ServiceNotesPanel extends ConsumerWidget {
                   .read(serviceNotesWatchProvider(serviceId).notifier)
                   .refresh(),
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
+                ),
                 child: Row(
                   children: [
                     Icon(
@@ -275,8 +292,30 @@ class ServiceNotesPanel extends ConsumerWidget {
             ),
           ),
         Expanded(child: body),
+        _InlineNoteComposer(
+          suggestions: _composeElementId == null
+              ? serviceSuggestions
+              : elementSuggestions,
+          onSend: _sendInline,
+        ),
       ],
     );
+  }
+
+  Future<bool> _sendInline(String body, bool isPrivate) async {
+    final l10n = AppLocalizations.of(context);
+    try {
+      await ref
+          .read(serviceNotesWatchProvider(serviceId).notifier)
+          .add(body: body, elementId: _composeElementId, isPrivate: isPrivate);
+      return true;
+    } catch (error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(_friendlyError(l10n, error))));
+      }
+      return false;
+    }
   }
 
   Widget _noteCardFor(
@@ -294,12 +333,12 @@ class ServiceNotesPanel extends ConsumerWidget {
       elementLabel: elementLabel,
       onEdit: note.isAuthoredBy(userId)
           ? () => _openComposer(
-                context,
-                ref,
-                existing: note,
-                composeElementId: composeElementId,
-                suggestions: suggestions,
-              )
+              context,
+              ref,
+              existing: note,
+              composeElementId: composeElementId,
+              suggestions: suggestions,
+            )
           : null,
       onDelete: note.isAuthoredBy(userId)
           ? () => _confirmDelete(context, ref, note)
@@ -369,9 +408,8 @@ class ServiceNotesPanel extends ConsumerWidget {
       }
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_friendlyError(l10n, e))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_friendlyError(l10n, e))));
     }
   }
 
@@ -405,9 +443,8 @@ class ServiceNotesPanel extends ConsumerWidget {
           .remove(note.id);
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_friendlyError(l10n, e))),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(_friendlyError(l10n, e))));
     }
   }
 }
@@ -486,69 +523,175 @@ class _NotesEmptyInline extends StatelessWidget {
   }
 }
 
-/// Floating action that opens the note composer for [serviceId].
-class ServiceNotesFab extends ConsumerWidget {
-  const ServiceNotesFab({
-    super.key,
-    required this.serviceId,
-    this.elementId,
-    this.elementType,
-    this.suggestionContext,
-  });
+class _InlineNoteComposer extends StatefulWidget {
+  const _InlineNoteComposer({required this.suggestions, required this.onSend});
 
-  final String serviceId;
-  final String? elementId;
-  final String? elementType;
-  final NoteSuggestionContext? suggestionContext;
+  final NoteSuggestionContext suggestions;
+  final Future<bool> Function(String body, bool isPrivate) onSend;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  State<_InlineNoteComposer> createState() => _InlineNoteComposerState();
+}
+
+class _InlineNoteComposerState extends State<_InlineNoteComposer> {
+  late final TextEditingController _controller;
+  bool _sending = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send({bool isPrivate = false, String? body}) async {
+    final trimmed = (body ?? _controller.text).trim();
+    if (trimmed.isEmpty || trimmed.length > 10000 || _sending) return;
+    setState(() => _sending = true);
+    final sent = await widget.onSend(trimmed, isPrivate);
+    if (!mounted) return;
+    setState(() {
+      _sending = false;
+      if (sent) _controller.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return FloatingActionButton(
-      tooltip: l10n.servicesNotesAdd,
-      onPressed: () => _compose(context, ref),
-      child: const Icon(LucideIcons.pencil),
-    );
-  }
-
-  NoteSuggestionContext _resolve(WidgetRef ref) {
-    if (suggestionContext != null) return suggestionContext!;
-    return NoteSuggestionContext(
-      musicianMode: ref.read(settingsControllerProvider).musicianMode,
-      elementType: elementType,
-      scope: elementId != null
-          ? NoteSuggestionScope.element
-          : NoteSuggestionScope.service,
-    );
-  }
-
-  Future<void> _compose(BuildContext context, WidgetRef ref) async {
-    final suggestions = _resolve(ref);
-    final result = await showModalBottomSheet<_NoteDraft>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: true,
-      builder: (context) => _NoteComposerSheet(
-        initialBody: '',
-        initialPrivate: false,
-        isEditing: false,
-        suggestionContext: suggestions,
+    final theme = Theme.of(context);
+    final suggestionLabels = [
+      for (final id in selectNoteSuggestionIds(widget.suggestions))
+        if (labelForNoteSuggestion(l10n, id) case final label?) (id, label),
+    ];
+    final bottom = MediaQuery.viewInsetsOf(context).bottom;
+    final canSend = !_sending && _controller.text.trim().isNotEmpty;
+    return Material(
+      color: theme.colorScheme.surface,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(16, 8, 16, 8 + bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (suggestionLabels.isNotEmpty) ...[
+              SizedBox(
+                height: 40,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: suggestionLabels.length,
+                  separatorBuilder: (_, _) => const SizedBox(width: 8),
+                  itemBuilder: (context, index) {
+                    final label = suggestionLabels[index].$2;
+                    return _SuggestionChip(
+                      label: label,
+                      enabled: !_sending,
+                      onTap: () => _send(body: label),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 8),
+            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    minLines: 1,
+                    maxLines: 4,
+                    maxLength: 10000,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(
+                      hintText: l10n.servicesNotesHint,
+                      counterText: '',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(24),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 10,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _SendNoteButton(
+                  enabled: canSend,
+                  onTap: () => _send(),
+                  onLongPress: () => _send(isPrivate: true),
+                  tooltip: l10n.servicesNotesAdd,
+                ),
+              ],
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8, top: 4),
+                child: Text(
+                  l10n.servicesNotesLongPressPrivate,
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
-    if (result == null || !context.mounted) return;
-    final l10n = AppLocalizations.of(context);
-    try {
-      await ref.read(serviceNotesWatchProvider(serviceId).notifier).add(
-            body: result.body,
-            elementId: elementId,
-            isPrivate: result.isPrivate,
-          );
-    } catch (e) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(_friendlyError(l10n, e))),
-      );
-    }
+  }
+}
+
+class _SendNoteButton extends StatelessWidget {
+  const _SendNoteButton({
+    required this.enabled,
+    required this.onTap,
+    required this.onLongPress,
+    required this.tooltip,
+  });
+
+  final bool enabled;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        label: tooltip,
+        child: Material(
+          color: enabled
+              ? theme.colorScheme.primary
+              : theme.colorScheme.surfaceContainerHighest,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: enabled ? onTap : null,
+            onLongPress: enabled ? onLongPress : null,
+            child: SizedBox(
+              width: 48,
+              height: 48,
+              child: Icon(
+                LucideIcons.send,
+                color: enabled
+                    ? theme.colorScheme.onPrimary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -573,8 +716,8 @@ Future<void> showServiceNotesSheet(
     builder: (context) {
       final height = MediaQuery.sizeOf(context).height * 0.85;
       final l10n = AppLocalizations.of(context);
-      final dual = elementId != null;
-      final resolvedTitle = title ??
+      final resolvedTitle =
+          title ??
           (elementId != null
               ? (elementLabels[elementId]?.trim().isNotEmpty == true
                     ? elementLabels[elementId]!.trim()
@@ -588,19 +731,10 @@ Future<void> showServiceNotesSheet(
             elementId: elementId,
             elementType: elementType,
             elementLabels: elementLabels,
-            includeServiceWideSection: dual,
+            includeServiceWideSection: elementId != null,
             suggestionContext: suggestionContext,
             title: resolvedTitle,
           ),
-          // Dual sections expose their own add buttons; keep FAB for global feed.
-          floatingActionButton: dual
-              ? null
-              : ServiceNotesFab(
-                  serviceId: serviceId,
-                  elementId: elementId,
-                  elementType: elementType,
-                  suggestionContext: suggestionContext,
-                ),
         ),
       );
     },
@@ -646,8 +780,9 @@ class ServiceNotesIncomingListener extends ConsumerWidget {
           ? l10n.servicesNotesSomeone
           : author;
       final preview = note.body.trim();
-      final body =
-          preview.length > 80 ? '${preview.substring(0, 80)}…' : preview;
+      final body = preview.length > 80
+          ? '${preview.substring(0, 80)}…'
+          : preview;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!context.mounted) return;
@@ -693,10 +828,7 @@ class NotesUnreadBadge extends ConsumerWidget {
       serviceNotesWatchProvider(serviceId).select((s) => s.unreadCount),
     );
     if (count <= 0) return child;
-    return Badge(
-      label: Text(count > 99 ? '99+' : '$count'),
-      child: child,
-    );
+    return Badge(label: Text(count > 99 ? '99+' : '$count'), child: child);
   }
 }
 
@@ -745,10 +877,7 @@ class _NoteComposerSheetState extends State<_NoteComposerSheet> {
     final trimmed = body.trim();
     if (trimmed.isEmpty || trimmed.length > 10000 || _submitting) return;
     setState(() => _submitting = true);
-    Navigator.pop(
-      context,
-      _NoteDraft(body: trimmed, isPrivate: isPrivate),
-    );
+    Navigator.pop(context, _NoteDraft(body: trimmed, isPrivate: isPrivate));
   }
 
   @override
@@ -849,9 +978,7 @@ class _NoteComposerSheetState extends State<_NoteComposerSheet> {
                       ? () => _send(trimmed, isPrivate: _isPrivate)
                       : null,
                   child: Text(
-                    widget.isEditing
-                        ? l10n.commonSave
-                        : l10n.servicesNotesAdd,
+                    widget.isEditing ? l10n.commonSave : l10n.servicesNotesAdd,
                   ),
                 ),
               ],
@@ -923,9 +1050,8 @@ class _NoteCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final time = DateFormat.Hm(
-      Localizations.localeOf(context).toString(),
-    ).format(note.createdAt.toLocal());
+    final time = DateFormat.Hm(Localizations.localeOf(context).toString())
+        .format(note.createdAt.toLocal());
     final author = note.author?.name.trim();
     final authorLabel = (author == null || author.isEmpty) ? '—' : '— $author';
 

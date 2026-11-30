@@ -654,6 +654,7 @@
   "servicesNotesElementNotFound": "That service item was not found.",
   "servicesNotesSomeone": "Someone",
   "servicesNotesQuickSend": "Quick send",
+  "servicesNotesLongPressPrivate": "Long press to send as a private note.",
   "servicesNotesStale": "Notes may be out of date",
   "servicesNotesStaleRetry": "Tap to refresh",
   "servicesNotesServiceSection": "Whole service",

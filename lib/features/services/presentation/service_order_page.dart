@@ -22,6 +22,7 @@ import '../data/service_notes_watch.dart';
 import 'service_element_meta.dart';
 import 'widgets/horizontal_swipe_navigator.dart';
 import 'widgets/service_notes_panel.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Non-musician service view: run-of-show with durations, item detail, and
@@ -39,10 +40,13 @@ class _ServiceOrderPageState extends ConsumerState<ServiceOrderPage> {
   int _tabIndex = 0;
   final Set<String> _completedIds = {};
   String? _currentElementId;
+
   /// When set (tablet side-rail layout), item detail is shown inline.
   int? _viewerIndex;
+
   /// Null until the user explicitly starts the service timer.
   DateTime? _startedAt;
+
   /// When the focused item became current (for per-item elapsed).
   DateTime? _itemStartedAt;
   bool _sideRailCollapsed = false;
@@ -70,7 +74,8 @@ class _ServiceOrderPageState extends ConsumerState<ServiceOrderPage> {
         elements.any((e) => e.id == _currentElementId);
     if (stillValid) return;
     final firstOpen = elements.where((e) => !_completedIds.contains(e.id));
-    _currentElementId = (firstOpen.isEmpty ? elements.first : firstOpen.first).id;
+    _currentElementId =
+        (firstOpen.isEmpty ? elements.first : firstOpen.first).id;
   }
 
   bool _useSideRail(BuildContext context) {
@@ -87,147 +92,141 @@ class _ServiceOrderPageState extends ConsumerState<ServiceOrderPage> {
 
     return KeepAwakeScope(
       child: serviceAsync.when(
-      loading: () => Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.servicesTitle),
-          leading: BackButton(onPressed: () => context.pop()),
+        loading: () => Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.servicesTitle),
+            leading: BackButton(onPressed: () => context.pop()),
+          ),
+          body: const Center(child: CircularProgressIndicator()),
         ),
-        body: const Center(child: CircularProgressIndicator()),
-      ),
-      error: (_, _) => Scaffold(
-        appBar: AppBar(
-          title: Text(l10n.servicesTitle),
-          leading: BackButton(onPressed: () => context.pop()),
+        error: (_, _) => Scaffold(
+          appBar: AppBar(
+            title: Text(l10n.servicesTitle),
+            leading: BackButton(onPressed: () => context.pop()),
+          ),
+          body: ErrorState(
+            illustrationAsset: HosannaIllustrations.stateError,
+            title: l10n.commonError,
+            description: l10n.commonErrorDesc,
+          ),
         ),
-        body: ErrorState(
-          illustrationAsset: HosannaIllustrations.stateError,
-          title: l10n.commonError,
-          description: l10n.commonErrorDesc,
-        ),
-      ),
-      data: (service) {
-        if (service == null) {
-          return Scaffold(
-            appBar: AppBar(
-              title: Text(l10n.servicesTitle),
-              leading: BackButton(onPressed: () => context.pop()),
-            ),
-            body: EmptyState(
-              illustrationAsset: HosannaIllustrations.emptyServices,
-              title: l10n.servicesNotFound,
-              description: l10n.servicesNotFoundDesc,
+        data: (service) {
+          if (service == null) {
+            return Scaffold(
+              appBar: AppBar(
+                title: Text(l10n.servicesTitle),
+                leading: BackButton(onPressed: () => context.pop()),
+              ),
+              body: EmptyState(
+                illustrationAsset: HosannaIllustrations.emptyServices,
+                title: l10n.servicesNotFound,
+                description: l10n.servicesNotFoundDesc,
+              ),
+            );
+          }
+          final elements = _sorted(service);
+          _ensureCurrent(elements);
+
+          final showSideRail = useSideRail && _viewerIndex != null;
+
+          final mainPane = _buildMainPane(l10n, elements, useSideRail);
+
+          final body = showSideRail
+              ? Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeOutCubic,
+                      width: _sideRailCollapsed
+                          ? _sideRailCollapsedWidth
+                          : _sideRailExpandedWidth,
+                      child: _ServiceOrderSideRail(
+                        elements: elements,
+                        completedIds: _completedIds,
+                        currentElementId: _currentElementId,
+                        startedAt: _startedAt,
+                        collapsed: _sideRailCollapsed,
+                        onToggleCollapsed: () => setState(
+                          () => _sideRailCollapsed = !_sideRailCollapsed,
+                        ),
+                        onStart: _startService,
+                        onSelect: (element) =>
+                            _openElement(context, element, useSideRail: true),
+                      ),
+                    ),
+                    VerticalDivider(
+                      width: 1,
+                      thickness: 1,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
+                    // Clip so horizontal swipe transforms in the viewer
+                    // cannot paint over the side rail. No order header —
+                    // timer lives at the bottom of the rail.
+                    Expanded(child: ClipRect(child: mainPane)),
+                  ],
+                )
+              : Column(
+                  children: [
+                    _OrderHeader(
+                      service: service,
+                      startedAt: _startedAt,
+                      onStart: _startService,
+                      onLeave: () => context.pop(),
+                    ),
+                    Expanded(child: mainPane),
+                  ],
+                );
+
+          return ServiceNotesIncomingListener(
+            serviceId: widget.serviceId,
+            suppressToast: _tabIndex == 1 && _viewerIndex == null,
+            onOpenNotes: () => setState(() {
+              _viewerIndex = null;
+              _tabIndex = 1;
+            }),
+            child: Scaffold(
+              body: body,
+              bottomNavigationBar: _viewerIndex != null
+                  ? null
+                  : NavigationBar(
+                      selectedIndex: _tabIndex,
+                      onDestinationSelected: (i) {
+                        setState(() {
+                          _tabIndex = i;
+                          _viewerIndex = null;
+                        });
+                        if (i == 1) {
+                          ref
+                              .read(
+                                serviceNotesWatchProvider(widget.serviceId)
+                                    .notifier,
+                              )
+                              .markAllRead();
+                        }
+                      },
+                      destinations: [
+                        NavigationDestination(
+                          icon: const Icon(LucideIcons.list),
+                          selectedIcon: const Icon(LucideIcons.list),
+                          label: l10n.servicesOrderTitle,
+                        ),
+                        NavigationDestination(
+                          icon: NotesUnreadBadge(
+                            serviceId: widget.serviceId,
+                            child: const Icon(LucideIcons.stickyNote),
+                          ),
+                          selectedIcon: NotesUnreadBadge(
+                            serviceId: widget.serviceId,
+                            child: const Icon(LucideIcons.stickyNote),
+                          ),
+                          label: l10n.servicesNotes,
+                        ),
+                      ],
+                    ),
             ),
           );
-        }
-        final elements = _sorted(service);
-        _ensureCurrent(elements);
-
-        final showSideRail = useSideRail && _viewerIndex != null;
-
-        final mainPane = _buildMainPane(l10n, elements, useSideRail);
-
-        final body = showSideRail
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeOutCubic,
-                    width: _sideRailCollapsed
-                        ? _sideRailCollapsedWidth
-                        : _sideRailExpandedWidth,
-                    child: _ServiceOrderSideRail(
-                      elements: elements,
-                      completedIds: _completedIds,
-                      currentElementId: _currentElementId,
-                      startedAt: _startedAt,
-                      collapsed: _sideRailCollapsed,
-                      onToggleCollapsed: () => setState(
-                        () => _sideRailCollapsed = !_sideRailCollapsed,
-                      ),
-                      onStart: _startService,
-                      onSelect: (element) =>
-                          _openElement(context, element, useSideRail: true),
-                    ),
-                  ),
-                  VerticalDivider(
-                    width: 1,
-                    thickness: 1,
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
-                  // Clip so horizontal swipe transforms in the viewer
-                  // cannot paint over the side rail. No order header —
-                  // timer lives at the bottom of the rail.
-                  Expanded(child: ClipRect(child: mainPane)),
-                ],
-              )
-            : Column(
-                children: [
-                  _OrderHeader(
-                    service: service,
-                    startedAt: _startedAt,
-                    onStart: _startService,
-                    onLeave: () => context.pop(),
-                  ),
-                  Expanded(child: mainPane),
-                ],
-              );
-
-        return ServiceNotesIncomingListener(
-          serviceId: widget.serviceId,
-          suppressToast: _tabIndex == 1 && _viewerIndex == null,
-          onOpenNotes: () => setState(() {
-            _viewerIndex = null;
-            _tabIndex = 1;
-          }),
-          child: Scaffold(
-            body: body,
-            floatingActionButton: _tabIndex == 1 && _viewerIndex == null
-                ? ServiceNotesFab(
-                    serviceId: widget.serviceId,
-                    elementType: _ambientElementType(elements),
-                  )
-                : null,
-            bottomNavigationBar: _viewerIndex != null
-                ? null
-                : NavigationBar(
-                    selectedIndex: _tabIndex,
-                    onDestinationSelected: (i) {
-                      setState(() {
-                        _tabIndex = i;
-                        _viewerIndex = null;
-                      });
-                      if (i == 1) {
-                        ref
-                            .read(
-                              serviceNotesWatchProvider(widget.serviceId)
-                                  .notifier,
-                            )
-                            .markAllRead();
-                      }
-                    },
-                    destinations: [
-                      NavigationDestination(
-                        icon: const Icon(LucideIcons.list),
-                        selectedIcon: const Icon(LucideIcons.list),
-                        label: l10n.servicesOrderTitle,
-                      ),
-                      NavigationDestination(
-                        icon: NotesUnreadBadge(
-                          serviceId: widget.serviceId,
-                          child: const Icon(LucideIcons.stickyNote),
-                        ),
-                        selectedIcon: NotesUnreadBadge(
-                          serviceId: widget.serviceId,
-                          child: const Icon(LucideIcons.stickyNote),
-                        ),
-                        label: l10n.servicesNotes,
-                      ),
-                    ],
-                  ),
-          ),
-        );
-      },
+        },
       ),
     );
   }
@@ -318,8 +317,7 @@ class _ServiceOrderPageState extends ConsumerState<ServiceOrderPage> {
     ServiceElement element, {
     required bool useSideRail,
   }) async {
-    final service =
-        ref.read(serviceByIdProvider(widget.serviceId)).valueOrNull;
+    final service = ref.read(serviceByIdProvider(widget.serviceId)).valueOrNull;
     if (service == null) return;
     final elements = _sorted(service);
     final index = elements.indexWhere((e) => e.id == element.id);
@@ -385,7 +383,7 @@ class _OrderHeader extends StatelessWidget {
     final dateLabel = date == null
         ? ''
         : DateFormat.yMMMd(Localizations.localeOf(context).toString())
-            .format(date);
+              .format(date);
     final live = startedAt != null;
 
     return SafeArea(
@@ -438,7 +436,9 @@ class _OrderHeader extends StatelessWidget {
               margin: const EdgeInsets.symmetric(horizontal: 8),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
               decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
+                color: theme.colorScheme.primaryContainer.withValues(
+                  alpha: 0.45,
+                ),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
                   color: theme.colorScheme.primary.withValues(alpha: 0.2),
@@ -510,10 +510,7 @@ enum _ServiceTimerStyle {
 
 /// Live elapsed clock. See [_ServiceTimerStyle].
 class _ServiceTimerStrip extends StatefulWidget {
-  const _ServiceTimerStrip({
-    required this.startedAt,
-    required this.style,
-  });
+  const _ServiceTimerStrip({required this.startedAt, required this.style});
 
   final DateTime? startedAt;
   final _ServiceTimerStyle style;
@@ -657,7 +654,8 @@ class _LiveGreenOrbState extends State<_LiveGreenOrb>
             ),
             boxShadow: [
               BoxShadow(
-                color: const Color(0xFF16A34A).withValues(alpha: 0.35 + t * 0.35),
+                color: const Color(0xFF16A34A)
+                    .withValues(alpha: 0.35 + t * 0.35),
                 blurRadius: 4 + t * 4,
               ),
             ],
@@ -714,8 +712,8 @@ class _OrderListTab extends ConsumerWidget {
             status: completedIds.contains(elements[i].id)
                 ? _ItemStatus.done
                 : elements[i].id == currentElementId
-                    ? _ItemStatus.current
-                    : _ItemStatus.upcoming,
+                ? _ItemStatus.current
+                : _ItemStatus.upcoming,
             onTap: () => onOpen(elements[i]),
           ),
           if (i < elements.length - 1) const SizedBox(height: 8),
@@ -855,8 +853,8 @@ class _ServiceOrderSideRail extends StatelessWidget {
                                 status: completedIds.contains(element.id)
                                     ? _ItemStatus.done
                                     : selected
-                                        ? _ItemStatus.current
-                                        : _ItemStatus.upcoming,
+                                    ? _ItemStatus.current
+                                    : _ItemStatus.upcoming,
                                 onTap: () => onSelect(element),
                               );
                             },
@@ -964,7 +962,7 @@ class _SideRailItem extends ConsumerWidget {
                             fontSize: 10,
                             color: selected
                                 ? theme.colorScheme.onPrimaryContainer
-                                    .withValues(alpha: 0.75)
+                                      .withValues(alpha: 0.75)
                                 : theme.colorScheme.onSurfaceVariant,
                             fontFeatures: const [FontFeature.tabularFigures()],
                           ),
@@ -1124,20 +1122,20 @@ class _StatusGlyph extends StatelessWidget {
     final theme = Theme.of(context);
     return switch (status) {
       _ItemStatus.done => Icon(
-          LucideIcons.checkCircle2,
-          size: 22,
-          color: const Color(0xFF16A34A),
-        ),
+        LucideIcons.checkCircle2,
+        size: 22,
+        color: const Color(0xFF16A34A),
+      ),
       _ItemStatus.current => Icon(
-          LucideIcons.playCircle,
-          size: 22,
-          color: theme.colorScheme.primary,
-        ),
+        LucideIcons.playCircle,
+        size: 22,
+        color: theme.colorScheme.primary,
+      ),
       _ItemStatus.upcoming => Icon(
-          LucideIcons.circle,
-          size: 22,
-          color: theme.colorScheme.outline,
-        ),
+        LucideIcons.circle,
+        size: 22,
+        color: theme.colorScheme.outline,
+      ),
     };
   }
 }
@@ -1191,7 +1189,8 @@ class _ElementViewerPageState extends ConsumerState<_ElementViewerPage> {
     _index = widget.elements.isEmpty
         ? 0
         : widget.initialIndex.clamp(0, widget.elements.length - 1);
-    _itemStartedAt = widget.itemStartedAt ??
+    _itemStartedAt =
+        widget.itemStartedAt ??
         (widget.startedAt != null ? DateTime.now() : null);
     _maybeHideChords();
   }
@@ -1266,7 +1265,10 @@ class _ElementViewerPageState extends ConsumerState<_ElementViewerPage> {
     }
   }
 
-  Map<String, String> _elementLabels(AppLocalizations l10n, ColorScheme colors) {
+  Map<String, String> _elementLabels(
+    AppLocalizations l10n,
+    ColorScheme colors,
+  ) {
     return {
       for (final e in widget.elements)
         e.id: e.title.trim().isNotEmpty

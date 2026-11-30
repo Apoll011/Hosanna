@@ -3340,6 +3340,12 @@ abstract class AppLocalizations {
   /// **'Envio rápido'**
   String get servicesNotesQuickSend;
 
+  /// No description provided for @servicesNotesLongPressPrivate.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mantenha premido para enviar uma nota privada.'**
+  String get servicesNotesLongPressPrivate;
+
   /// No description provided for @servicesNotesStale.
   ///
   /// In pt, this message translates to:

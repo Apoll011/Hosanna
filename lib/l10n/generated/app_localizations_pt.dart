@@ -1812,6 +1812,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get servicesNotesQuickSend => 'Envio rápido';
 
   @override
+  String get servicesNotesLongPressPrivate =>
+      'Mantenha premido para enviar uma nota privada.';
+
+  @override
   String get servicesNotesStale => 'As notas podem estar desatualizadas';
 
   @override

@@ -662,6 +662,7 @@
   "servicesNotesElementNotFound": "Esse item do culto não foi encontrado.",
   "servicesNotesSomeone": "Alguém",
   "servicesNotesQuickSend": "Envio rápido",
+  "servicesNotesLongPressPrivate": "Mantenha premido para enviar uma nota privada.",
   "servicesNotesStale": "As notas podem estar desatualizadas",
   "servicesNotesStaleRetry": "Toque para atualizar",
   "servicesNotesServiceSection": "Culto inteiro",
