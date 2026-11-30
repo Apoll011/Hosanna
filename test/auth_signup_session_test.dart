@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
+import 'package:cookie_jar/cookie_jar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -540,6 +541,33 @@ void main() {
   });
 
   group('Session lifecycle', () {
+    test('signOut clears persisted auth cookies after server success', () async {
+      final cookieJar = CookieJar();
+      final uri = Uri.parse('https://auth.example.com');
+      await cookieJar.saveFromResponse(uri, [Cookie('hosanna', 'session')]);
+      final adapter = _RouteAdapter({
+        '/api/auth/sign-out': const _Route(),
+      });
+
+      await AuthRepository(_dio(adapter), cookieJar: cookieJar).signOut();
+
+      expect(await cookieJar.loadForRequest(uri), isEmpty);
+    });
+
+    test('signOut clears persisted auth cookies when server is unreachable',
+        () async {
+      final cookieJar = CookieJar();
+      final uri = Uri.parse('https://auth.example.com');
+      await cookieJar.saveFromResponse(uri, [Cookie('hosanna', 'session')]);
+      final adapter = _RouteAdapter({
+        '/api/auth/sign-out': const _Route.offline(),
+      });
+
+      await AuthRepository(_dio(adapter), cookieJar: cookieJar).signOut();
+
+      expect(await cookieJar.loadForRequest(uri), isEmpty);
+    });
+
     test('signIn rejects response with missing session token', () async {
       final adapter = _RouteAdapter({
         '/api/auth/sign-in/email': const _Route(

@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:cookie_jar/cookie_jar.dart';
 
 import '../../../core/auth/auth_session.dart';
 import '../../../core/auth/social_auth_provider.dart';
@@ -24,9 +25,10 @@ class SignUpResult {
 /// and (c) the organization-plugin endpoints — none of which the pub package
 /// covers cleanly.
 class AuthRepository {
-  AuthRepository(this._dio);
+  AuthRepository(this._dio, {this._cookieJar});
 
   final Dio _dio;
+  final CookieJar? _cookieJar;
 
   // ── Session ──────────────────────────────────────────────────────────────
 
@@ -231,6 +233,8 @@ class AuthRepository {
       await _dio.post<dynamic>('/api/auth/sign-out');
     } on DioException {
       // Sign-out is best-effort; a failed call still clears local state.
+    } finally {
+      await _cookieJar?.deleteAll();
     }
   }
 

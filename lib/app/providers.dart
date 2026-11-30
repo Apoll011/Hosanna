@@ -84,7 +84,10 @@ final hosannaApiProvider = Provider<HosannaApi>((ref) {
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(ref.watch(dioProvider));
+  return AuthRepository(
+    ref.watch(dioProvider),
+    cookieJar: ref.watch(cookieJarProvider),
+  );
 });
 
 /// Firebase Cloud Messaging wrapper. `main()` overrides this with an instance

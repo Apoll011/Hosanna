@@ -399,9 +399,12 @@ class AuthController extends StateNotifier<AuthState> {
         // Best-effort — session revoke hooks also detach devices by sessionId.
       }
     }
-    await _repository.signOut();
-    await AnalyticsService.instance.reset();
-    await _clearSession();
+    try {
+      await _repository.signOut();
+    } finally {
+      await AnalyticsService.instance.reset();
+      await _clearSession();
+    }
   }
 
   // ── FCM / per-session notifications ──────────────────────────────────────
