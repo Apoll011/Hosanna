@@ -265,6 +265,7 @@ Do not claim a change is tested if only static inspection was performed. Report 
 ## 10. Git and existing changes
 
 - Default branch: `develop`. Do not create feature branches unless explicitly told.
+- Commit completed, verified work in coherent batches as you go; do not wait for the user to ask for a commit unless they requested otherwise.
 - Commit in coherent batches with conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). Focus the subject on why.
 - Never co-author or co-sign commits. No `Co-authored-by`, no model attribution, no agent trailer.
 - Do not push unless asked. Do not force-push, skip hooks, or rewrite shared history.
