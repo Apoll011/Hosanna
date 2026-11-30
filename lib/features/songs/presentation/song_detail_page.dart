@@ -1,10 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../app/design/illustrations.dart';
-import '../../../app/settings_controller.dart';
+import '../../../app/keep_awake_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/permissions/permissions.dart';
 import '../../../core/sync/sync_controller.dart';
@@ -29,20 +28,6 @@ class SongDetailPage extends ConsumerStatefulWidget {
 
 class _SongDetailPageState extends ConsumerState<SongDetailPage> {
   bool _isExporting = false;
-
-  @override
-  void initState() {
-    super.initState();
-    if (ref.read(settingsControllerProvider).keepScreenAwake) {
-      WakelockPlus.enable();
-    }
-  }
-
-  @override
-  void dispose() {
-    WakelockPlus.disable();
-    super.dispose();
-  }
 
   /// Builds the PDF from what the reader is currently showing and opens the
   /// system share sheet — no need to leave the song.
@@ -78,7 +63,8 @@ class _SongDetailPageState extends ConsumerState<SongDetailPage> {
     final canEdit = ref.watch(canPermissionProvider(AppPermission.songUpdate));
     final canExport = ref.watch(canPermissionProvider(AppPermission.exportPdf));
 
-    return Scaffold(
+    return KeepAwakeScope(
+      child: Scaffold(
       appBar: AppBar(
         leading: canPop
             ? null
@@ -180,6 +166,7 @@ class _SongDetailPageState extends ConsumerState<SongDetailPage> {
                   ),
                 ],
               ),
+      ),
       ),
     );
   }

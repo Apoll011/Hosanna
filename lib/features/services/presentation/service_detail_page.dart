@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../app/design/illustrations.dart';
+import '../../../app/keep_awake_controller.dart';
 import '../../../app/settings_controller.dart';
 import '../../../app/shell.dart';
 import '../../../core/db/database.dart';
@@ -42,20 +42,6 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
   static const _sideRailExpandedWidth = 220.0;
   static const _sideRailCollapsedWidth = 56.0;
 
-  @override
-  void initState() {
-    super.initState();
-    if (ref.read(settingsControllerProvider).keepScreenAwake) {
-      WakelockPlus.enable();
-    }
-  }
-
-  @override
-  void dispose() {
-    WakelockPlus.disable();
-    super.dispose();
-  }
-
   bool _useSideRail(BuildContext context) {
     final settings = ref.watch(settingsControllerProvider);
     if (!settings.serviceOrderSidePanel) return false;
@@ -78,7 +64,8 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
     final needsBackBar =
         serviceAsync.hasError || service == null || elementsEmpty;
 
-    return Scaffold(
+    return KeepAwakeScope(
+      child: Scaffold(
       key: _scaffoldKey,
       // Edge-drag open fights horizontal prev/next swipes in the song reader.
       drawerEnableOpenDragGesture: false,
@@ -164,6 +151,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
             );
           },
         ),
+      ),
       ),
     );
   }

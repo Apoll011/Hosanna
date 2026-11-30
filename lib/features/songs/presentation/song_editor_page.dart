@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/design/illustrations.dart';
+import '../../../app/keep_awake_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -294,7 +295,7 @@ class _SongEditorPageState extends ConsumerState<SongEditorPage>
                   : _title.text.trim(),
             ),
           ),
-          body: SongReader(content: content),
+          body: KeepAwakeScope(child: SongReader(content: content)),
         ),
       ),
     );

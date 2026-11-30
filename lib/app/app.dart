@@ -14,6 +14,7 @@ import '../features/setup/data/setup_controller.dart';
 import '../features/songs/domain/library_controller.dart';
 import '../l10n/generated/app_localizations.dart';
 import 'launcher_links.dart';
+import 'keep_awake_controller.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'settings_controller.dart';
@@ -200,6 +201,7 @@ class _HosannaAppState extends ConsumerState<HosannaApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    ref.read(keepAwakeControllerProvider).didChangeLifecycleState(state);
     if (state == AppLifecycleState.resumed) {
       unawaited(
         AnalyticsService.instance.track(const AppOpenedFromBackground()),
