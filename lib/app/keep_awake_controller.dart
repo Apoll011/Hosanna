@@ -88,16 +88,18 @@ class KeepAwakeScope extends ConsumerStatefulWidget {
 
 class _KeepAwakeScopeState extends ConsumerState<KeepAwakeScope> {
   final Object _holder = Object();
+  late final KeepAwakeController _controller;
 
   @override
   void initState() {
     super.initState();
-    ref.read(keepAwakeControllerProvider).acquire(_holder);
+    _controller = ref.read(keepAwakeControllerProvider);
+    _controller.acquire(_holder);
   }
 
   @override
   void dispose() {
-    ref.read(keepAwakeControllerProvider).release(_holder);
+    _controller.release(_holder);
     super.dispose();
   }
 

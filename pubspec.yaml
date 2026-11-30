@@ -42,9 +42,9 @@ dependencies:
   pdf: ^3.11.3
   share_plus: ^13.0.0
   cross_file: ^0.3.4+2
-  firebase_core: ^4.15.0
-  firebase_messaging: ^16.7.0
-  cloud_firestore: ^6.10.0
+  firebase_core: ^5.2.0
+  firebase_messaging: ^17.1.0
+  cloud_firestore: ^7.2.0
   uuid: ^4.6.0
   image_picker: ^1.2.4
   file_picker: ^13.3.2
@@ -55,7 +55,7 @@ dependencies:
   posthog_flutter: ^5.1.0
   lucide_icons_flutter: ^4.0.3
   pitch_kit: ^0.0.3
-  firebase_app_check: ^0.4.9
+  firebase_app_check: ^0.5.2
 
 dev_dependencies:
   flutter_test:

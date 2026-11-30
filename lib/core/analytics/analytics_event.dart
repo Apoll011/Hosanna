@@ -118,7 +118,7 @@ final class ScreenViewed extends AnalyticsEvent {
   @override
   Map<String, dynamic> get properties => {
     'screen_name': screenName,
-    if (params != null) ...params!,
+    ...?params,
   };
 }
 

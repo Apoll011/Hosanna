@@ -72,7 +72,9 @@ void main() {
         'german': ['C', 'D', 'E', 'F', 'G', 'A', 'H'],
         'sargam': ['Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Dha', 'Ni'],
       };
-      for (final system in ChordNotationRegistry.systems.skip(1)) {
+      for (final system in ChordNotationRegistry.systems.where(
+        (system) => expected.containsKey(system.id),
+      )) {
         for (var i = 0; i < roots.length; i++) {
           expect(
             ChordNotationConverter.formatChord(roots[i], system),

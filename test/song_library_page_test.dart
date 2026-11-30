@@ -248,12 +248,23 @@ void main() {
       await seedSong(id: 'a', title: 'Song A', folderId: 'f1');
       await seedSong(id: 'b', title: 'Song B', folderId: 'f2');
       await seedSong(id: 'c', title: 'Song C');
+      await db
+          .into(db.collections)
+          .insert(
+            CollectionsCompanion.insert(
+              id: 'collection-1',
+              name: 'Set list',
+              songIds: const Value(['a', 'b', 'c']),
+              createdAt: '2024-01-01T00:00:00Z',
+              updatedAt: '2024-01-01T00:00:00Z',
+            ),
+          );
       await pumpLibrary(tester);
 
       final element = tester.element(find.byType(SongLibraryPage));
       ProviderScope.containerOf(element)
           .read(libraryControllerProvider.notifier)
-          .selectCollection('');
+          .selectCollection('collection-1');
       await pumpFrames(tester);
 
       await openFilters(tester);

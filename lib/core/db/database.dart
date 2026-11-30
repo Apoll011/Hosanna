@@ -73,7 +73,7 @@ class AppDatabase extends _$AppDatabase {
           );
         }
       }
-      if (from < 6) {
+      if (from < 6 && !await _hasColumn('songs', 'conflict_document')) {
         await m.addColumn(songs, songs.conflictDocument);
       }
     },
