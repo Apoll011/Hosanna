@@ -2269,6 +2269,33 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsCancel => 'Cancelar';
 
   @override
+  String get settingsReading => 'Lectura';
+
+  @override
+  String get settingsInstrumentCategory => 'Instrumento';
+
+  @override
+  String get settingsStage => 'Cultos y escenario';
+
+  @override
+  String get settingsPedal => 'Pedal de paso de página';
+
+  @override
+  String get settingsSyncOffline => 'Sincronización y modo sin conexión';
+
+  @override
+  String get settingsAppearanceLanguage => 'Apariencia e idioma';
+
+  @override
+  String get settingsPrivacyAbout => 'Privacidad e información';
+
+  @override
+  String get settingsOn => 'Activadas';
+
+  @override
+  String get settingsOff => 'Desactivadas';
+
+  @override
   String get settingsSave => 'Guardar';
 
   @override

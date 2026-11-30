@@ -2267,6 +2267,33 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsCancel => 'Cancelar';
 
   @override
+  String get settingsReading => 'Leitura';
+
+  @override
+  String get settingsInstrumentCategory => 'Instrumento';
+
+  @override
+  String get settingsStage => 'Cultos e palco';
+
+  @override
+  String get settingsPedal => 'Pedal de mudança de página';
+
+  @override
+  String get settingsSyncOffline => 'Sincronização e modo offline';
+
+  @override
+  String get settingsAppearanceLanguage => 'Aparência e idioma';
+
+  @override
+  String get settingsPrivacyAbout => 'Privacidade e informações';
+
+  @override
+  String get settingsOn => 'Ativadas';
+
+  @override
+  String get settingsOff => 'Desativadas';
+
+  @override
   String get settingsSave => 'Guardar';
 
   @override

@@ -7,11 +7,9 @@ import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/design/illustrations.dart';
-import '../../../app/design/tokens.dart';
 import '../../../app/providers.dart';
 import '../../../app/settings_controller.dart';
 import '../../../core/analytics/analytics.dart';
-import '../../../app/shell_leading_button.dart';
 import '../../../app/theme.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/sync/sync_controller.dart';
@@ -30,131 +28,34 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum SettingsTab { account, workspace, service, song, appearance }
 
-/// Tabbed settings: Account / Organization / Service / Song / Appearance.
-/// Tools (metronome, circle of fifths) live in the navigation drawer, not here.
 class SettingsPage extends ConsumerStatefulWidget {
-  const SettingsPage({super.key, this.initialTab = SettingsTab.account});
+  const SettingsPage({
+    super.key,
+    this.initialTab = SettingsTab.account,
+    this.title,
+  });
 
   final SettingsTab initialTab;
+  final String? title;
 
   @override
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
-  late SettingsTab _tab = widget.initialTab;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.settingsTitle),
-        // Settings is a shell branch (like the tools), so the leading button
-        // toggles the drawer/sidebar instead of popping.
-        leading: const ShellLeadingButton(),
-      ),
-      body: Column(
-        children: [
-          _TabBar(selected: _tab, onChanged: (t) => setState(() => _tab = t)),
-          Expanded(
-            child: switch (_tab) {
-              SettingsTab.account => const _AccountTab(),
-              SettingsTab.workspace => const _WorkspaceTab(),
-              SettingsTab.service => const _ServiceTab(),
-              SettingsTab.song => const _SongTab(),
-              SettingsTab.appearance => const _AppearanceTab(),
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TabBar extends StatelessWidget {
-  const _TabBar({required this.selected, required this.onChanged});
-
-  final SettingsTab selected;
-  final ValueChanged<SettingsTab> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-
-    final tabs = [
-      (SettingsTab.account, l10n.settingsTabAccount, LucideIcons.user),
-      (SettingsTab.workspace, l10n.settingsTabWorkspace, LucideIcons.building),
-      (SettingsTab.service, l10n.settingsTabService, LucideIcons.calendarDays),
-      (SettingsTab.song, l10n.settingsTabSong, LucideIcons.music),
-      (SettingsTab.appearance, l10n.settingsTabAppearance, LucideIcons.palette),
-    ];
-
-    final tokens = HosannaTokens.of(context);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: tokens.subtleFill,
-        borderRadius: BorderRadius.circular(HosannaRadii.md),
-        border: Border.all(color: tokens.cardBorder),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final (tab, label, icon) in tabs)
-              SizedBox(
-                width: 88,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => onChanged(tab),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOut,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected == tab
-                          ? theme.colorScheme.primary
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          icon,
-                          size: 20,
-                          color: selected == tab
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: selected == tab
-                                ? theme.colorScheme.onPrimary
-                                : theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      appBar: AppBar(title: Text(widget.title ?? l10n.settingsTitle)),
+      body: switch (widget.initialTab) {
+        SettingsTab.account => const _AccountTab(),
+        SettingsTab.workspace => const _WorkspaceTab(),
+        SettingsTab.service => const _ServiceTab(),
+        SettingsTab.song => const _SongTab(),
+        SettingsTab.appearance => const _AppearanceTab(),
+      },
     );
   }
 }
@@ -502,7 +403,9 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
         const _NotificationsCard(),
         const SizedBox(height: 12),
         _Card(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
             secondary: const Icon(LucideIcons.chartNoAxesColumn),
             title: Text(l10n.settingsAnalytics),
             subtitle: Text(l10n.settingsAnalyticsDescription),
@@ -526,9 +429,12 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
         ),
         const SizedBox(height: 12),
         _Card(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Column(
             children: [
               ListTile(
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 48,
                 leading: const Icon(LucideIcons.shieldCheck),
                 title: Text(l10n.settingsPrivacyPolicy),
                 trailing: const Icon(LucideIcons.externalLink, size: 18),
@@ -538,6 +444,8 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
                 ),
               ),
               ListTile(
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 48,
                 leading: const Icon(LucideIcons.fileText),
                 title: Text(l10n.settingsTermsOfService),
                 trailing: const Icon(LucideIcons.externalLink, size: 18),
@@ -1659,16 +1567,17 @@ class _NotificationsCardState extends ConsumerState<_NotificationsCard> {
 // ── Shared widgets ──────────────────────────────────────────────────────────
 
 class _Card extends StatelessWidget {
-  const _Card({required this.child});
+  const _Card({required this.child, this.padding = const EdgeInsets.all(16)});
 
   final Widget child;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
+      padding: padding,
       decoration: BoxDecoration(
         color: theme.colorScheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(20),

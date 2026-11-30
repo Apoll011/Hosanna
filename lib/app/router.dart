@@ -26,6 +26,8 @@ import '../features/services/presentation/service_detail_page.dart';
 import '../features/services/presentation/service_list_page.dart';
 import '../features/tuner/presentation/tuner_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/settings/presentation/settings_home_page.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../features/songs/presentation/ai_import/ai_import_models.dart';
 import '../features/songs/presentation/ai_import/ai_import_nav.dart';
 import '../features/songs/presentation/ai_import/ai_import_progress_page.dart';
@@ -189,17 +191,91 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/settings',
-                builder: (_, state) {
+                redirect: (_, state) {
                   final tab = state.uri.queryParameters['tab'];
-                  return SettingsPage(
-                    initialTab: switch (tab) {
-                      'workspace' => SettingsTab.workspace,
-                      'service' || 'preferences' => SettingsTab.service,
-                      'appearance' => SettingsTab.appearance,
-                      _ => SettingsTab.account,
-                    },
-                  );
+                  return switch (tab) {
+                    'workspace' => '/settings/organisation',
+                    'service' || 'preferences' => '/settings/stage',
+                    'appearance' => '/settings/appearance',
+                    'account' => '/settings/account',
+                    _ => null,
+                  };
                 },
+                builder: (_, _) => const SettingsHomePage(),
+                routes: [
+                  GoRoute(
+                    path: 'account',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.account,
+                      title: AppLocalizations.of(context).authAccount,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'reading',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.song,
+                      title: AppLocalizations.of(context).settingsReading,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'instrument',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.song,
+                      title: AppLocalizations.of(context)
+                          .settingsInstrumentCategory,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'stage',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.service,
+                      title: AppLocalizations.of(context).settingsStage,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'pedal',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.service,
+                      title: AppLocalizations.of(context).settingsPedal,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'organisation',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.workspace,
+                      title: AppLocalizations.of(context).settingsOrganization,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'sync',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.workspace,
+                      title: AppLocalizations.of(context).settingsSyncOffline,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'notifications',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.account,
+                      title: AppLocalizations.of(context).settingsNotifications,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'appearance',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.appearance,
+                      title: AppLocalizations.of(context)
+                          .settingsAppearanceLanguage,
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'privacy',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.account,
+                      title: AppLocalizations.of(context).settingsPrivacyAbout,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

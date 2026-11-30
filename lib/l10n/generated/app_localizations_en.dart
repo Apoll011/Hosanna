@@ -2260,6 +2260,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsCancel => 'Cancel';
 
   @override
+  String get settingsReading => 'Reading';
+
+  @override
+  String get settingsInstrumentCategory => 'Instrument';
+
+  @override
+  String get settingsStage => 'Services and stage';
+
+  @override
+  String get settingsPedal => 'Page-turner pedal';
+
+  @override
+  String get settingsSyncOffline => 'Sync and offline';
+
+  @override
+  String get settingsAppearanceLanguage => 'Appearance and language';
+
+  @override
+  String get settingsPrivacyAbout => 'Privacy and about';
+
+  @override
+  String get settingsOn => 'On';
+
+  @override
+  String get settingsOff => 'Off';
+
+  @override
   String get settingsSave => 'Save';
 
   @override

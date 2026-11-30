@@ -4222,6 +4222,60 @@ abstract class AppLocalizations {
   /// **'Cancelar'**
   String get settingsCancel;
 
+  /// No description provided for @settingsReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leitura'**
+  String get settingsReading;
+
+  /// No description provided for @settingsInstrumentCategory.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instrumento'**
+  String get settingsInstrumentCategory;
+
+  /// No description provided for @settingsStage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cultos e palco'**
+  String get settingsStage;
+
+  /// No description provided for @settingsPedal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedal de mudança de página'**
+  String get settingsPedal;
+
+  /// No description provided for @settingsSyncOffline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização e modo offline'**
+  String get settingsSyncOffline;
+
+  /// No description provided for @settingsAppearanceLanguage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparência e idioma'**
+  String get settingsAppearanceLanguage;
+
+  /// No description provided for @settingsPrivacyAbout.
+  ///
+  /// In pt, this message translates to:
+  /// **'Privacidade e informações'**
+  String get settingsPrivacyAbout;
+
+  /// No description provided for @settingsOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ativadas'**
+  String get settingsOn;
+
+  /// No description provided for @settingsOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desativadas'**
+  String get settingsOff;
+
   /// No description provided for @settingsSave.
   ///
   /// In pt, this message translates to:
