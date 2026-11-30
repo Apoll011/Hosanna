@@ -12,8 +12,8 @@ import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_bar_search_field.dart';
 import '../../../shared/widgets/empty_state.dart';
-import '../../../shared/widgets/hosanna_surface.dart';
 import '../../../shared/widgets/hosanna_refresh_indicator.dart';
+import '../../../shared/widgets/hosanna_surface.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../../../shared/widgets/shell_modal.dart';
 import '../../auth/domain/auth_controller.dart';
@@ -507,7 +507,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
               IconButton(
                 icon: Icon(
                   isFav ? Icons.favorite_rounded : LucideIcons.heart,
-                  color: isFav ? theme.colorScheme.error : null,
+                  color: isFav ? theme.colorScheme.primary : null,
                 ),
                 tooltip: l10n.navFavorites,
                 onPressed: () => onToggleFavorite(song.id),
