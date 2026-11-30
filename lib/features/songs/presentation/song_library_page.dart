@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app/design/illustrations.dart';
 import '../../../app/design/tokens.dart';
@@ -9,12 +10,12 @@ import '../../../core/db/database.dart';
 import '../../../core/permissions/permissions.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
-import '../../auth/domain/auth_controller.dart';
 import '../../../shared/widgets/app_bar_search_field.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/hosanna_surface.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../../../shared/widgets/shell_modal.dart';
+import '../../auth/domain/auth_controller.dart';
 import '../../collections/data/collection_repository.dart';
 import '../../folders/data/folder_repository.dart';
 import '../data/ai_settings_provider.dart';
@@ -22,7 +23,6 @@ import '../data/song_repository.dart';
 import '../domain/library_controller.dart';
 import 'song_filter_widgets.dart';
 import 'song_filters.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SongLibraryPage extends ConsumerStatefulWidget {
   const SongLibraryPage({super.key});
@@ -73,10 +73,12 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
     final foldersAsync = ref.watch(foldersStreamProvider);
     final collectionsAsync = ref.watch(collectionsStreamProvider);
     final library = ref.watch(libraryControllerProvider);
+    final isSyncing = ref.watch(syncControllerProvider).isSyncing;
     final libraryController = ref.read(libraryControllerProvider.notifier);
     // Watch so add / AI affordances appear once role + AI settings resolve.
-    final canCreateSong =
-        ref.watch(canPermissionProvider(AppPermission.songCreate));
+    final canCreateSong = ref.watch(
+      canPermissionProvider(AppPermission.songCreate),
+    );
     final canImportWithAi = ref.watch(aiImportAvailableProvider);
     final canAddSongs = canCreateSong || canImportWithAi;
 
@@ -88,12 +90,9 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
 
     final folders = foldersAsync.valueOrNull ?? const <FolderRow>[];
     final folderNames = {for (final f in folders) f.id: f.name};
-    final collections =
-        collectionsAsync.valueOrNull ?? const <CollectionRow>[];
+    final collections = collectionsAsync.valueOrNull ?? const <CollectionRow>[];
     final collectionNames = {for (final c in collections) c.id: c.name};
-    final collectionSongIds = {
-      for (final c in collections) c.id: c.songIds,
-    };
+    final collectionSongIds = {for (final c in collections) c.id: c.songIds};
     final collectionIdsBySongId = collectionIdsBySongIdFrom(collections);
 
     return Scaffold(
@@ -105,9 +104,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
                 onChanged: (_) => setState(() {}),
                 onSubmitted: (_) => setState(() {}),
               )
-            : Text(
-                _sectionTitle(l10n, library, folderNames, collectionNames),
-              ),
+            : Text(_sectionTitle(l10n, library, folderNames, collectionNames)),
         leading: const ShellLeadingButton(),
         actions: [
           IconButton(
@@ -141,32 +138,33 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
               onRefresh: _refresh,
               child: switch (songsAsync) {
                 AsyncValue(hasError: true) => ErrorState(
-                    illustrationAsset: HosannaIllustrations.stateError,
-                    title: l10n.commonError,
-                    description: l10n.commonErrorDesc,
-                    retryLabel: l10n.commonRetry,
-                    onRetry: _refresh,
-                    scrollable: true,
-                  ),
+                  illustrationAsset: HosannaIllustrations.stateError,
+                  title: l10n.commonError,
+                  description: l10n.commonErrorDesc,
+                  retryLabel: l10n.commonRetry,
+                  onRetry: _refresh,
+                  scrollable: true,
+                ),
                 AsyncValue(:final value?) => _songList(
-                    songs: _applySectionAndFilters(
-                      value,
-                      library,
-                      folderNames,
-                      collectionSongIds,
-                      collectionIdsBySongId,
-                    ),
-                    folderNames: folderNames,
-                    favorites: library.favoriteIds,
-                    library: library,
-                    canCreateSong: canCreateSong,
-                    canImportWithAi: canImportWithAi,
-                    onToggleFavorite: libraryController.toggleFavorite,
-                    onOpenSong: (id) {
-                      libraryController.markPlayed(id);
-                      context.push('/songs/$id');
-                    },
+                  songs: _applySectionAndFilters(
+                    value,
+                    library,
+                    folderNames,
+                    collectionSongIds,
+                    collectionIdsBySongId,
                   ),
+                  folderNames: folderNames,
+                  favorites: library.favoriteIds,
+                  library: library,
+                  canCreateSong: canCreateSong,
+                  canImportWithAi: canImportWithAi,
+                  isSyncing: isSyncing,
+                  onToggleFavorite: libraryController.toggleFavorite,
+                  onOpenSong: (id) {
+                    libraryController.markPlayed(id);
+                    context.push('/songs/$id');
+                  },
+                ),
                 _ => const Center(child: CircularProgressIndicator()),
               },
             ),
@@ -186,24 +184,24 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
       LibrarySection.all => l10n.navAllSongs,
       LibrarySection.favorites => l10n.navFavorites,
       LibrarySection.recent => l10n.navRecents,
-      LibrarySection.folder =>
-        folderNames[library.folderId] ?? l10n.navFolders,
+      LibrarySection.folder => folderNames[library.folderId] ?? l10n.navFolders,
       LibrarySection.collection =>
         collectionNames[library.collectionId] ?? l10n.navCollections,
     };
   }
 
   void _openFilterSheet() {
-    final songs = ref.read(songsStreamProvider).valueOrNull ??
-        const <SongRow>[];
+    final songs =
+        ref.read(songsStreamProvider).valueOrNull ?? const <SongRow>[];
     final folders =
         ref.read(foldersStreamProvider).valueOrNull ?? const <FolderRow>[];
     final folderOptions = <({String id, String name})>[
       for (final f in folders) (id: f.id, name: f.name),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
     final collectionOptions = <({String id, String name})>[
-      for (final c in ref.read(collectionsStreamProvider).valueOrNull ??
-          const <CollectionRow>[])
+      for (final c
+          in ref.read(collectionsStreamProvider).valueOrNull ??
+              const <CollectionRow>[])
         (id: c.id, name: c.name),
     ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
 
@@ -232,11 +230,13 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
     Map<String, Set<String>> collectionIdsBySongId,
   ) {
     final sectionSongs = switch (library.section) {
-      LibrarySection.favorites =>
-        songs.where((s) => library.favoriteIds.contains(s.id)),
+      LibrarySection.favorites => songs.where(
+        (s) => library.favoriteIds.contains(s.id),
+      ),
       LibrarySection.recent => _recentSongs(songs, library.recentIds),
-      LibrarySection.folder =>
-        songs.where((s) => s.folderId == library.folderId),
+      LibrarySection.folder => songs.where(
+        (s) => s.folderId == library.folderId,
+      ),
       LibrarySection.collection => _collectionSongs(
         songs,
         collectionSongIds[library.collectionId] ?? const [],
@@ -320,8 +320,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
   }
 
   Future<void> _showNewSongSheet() async {
-    final canCreate =
-        ref.read(canPermissionProvider(AppPermission.songCreate));
+    final canCreate = ref.read(canPermissionProvider(AppPermission.songCreate));
     final canImport = ref.read(aiImportAvailableProvider);
     if (!canCreate && !canImport) return;
 
@@ -399,9 +398,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
                   },
                   child: Row(
                     children: [
-                      HosannaLeadingBadge(
-                        icon: LucideIcons.sparkles,
-                      ),
+                      HosannaLeadingBadge(icon: LucideIcons.sparkles),
                       const SizedBox(width: HosannaSpacing.sm),
                       Expanded(
                         child: Column(
@@ -440,6 +437,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
     required LibraryState library,
     required bool canCreateSong,
     required bool canImportWithAi,
+    required bool isSyncing,
     required ValueChanged<String> onToggleFavorite,
     required ValueChanged<String> onOpenSong,
   }) {
@@ -450,6 +448,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
         library,
         canCreateSong: canCreateSong,
         canImportWithAi: canImportWithAi,
+        isSyncing: isSyncing,
       );
     }
     final theme = Theme.of(context);
@@ -512,8 +511,8 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
               ),
               IconButton(
                 icon: Icon(
-                  isFav ? LucideIcons.heart : LucideIcons.heart,
-                  color: isFav ? Colors.red : null,
+                  isFav ? Icons.favorite_rounded : LucideIcons.heart,
+                  color: isFav ? theme.colorScheme.primary : null,
                 ),
                 tooltip: l10n.navFavorites,
                 onPressed: () => onToggleFavorite(song.id),
@@ -530,6 +529,7 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
     LibraryState library, {
     required bool canCreateSong,
     required bool canImportWithAi,
+    required bool isSyncing,
   }) {
     final hasFilters = !_settings.isDefault || _search.text.trim().isNotEmpty;
 
@@ -549,53 +549,65 @@ class _SongLibraryPageState extends ConsumerState<SongLibraryPage> {
       );
     }
 
+    if (library.section == LibrarySection.all && isSyncing) {
+      return LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: SizedBox(
+            height: constraints.maxHeight,
+            child: const Center(child: CircularProgressIndicator()),
+          ),
+        ),
+      );
+    }
+
     return switch (library.section) {
       LibrarySection.favorites => EmptyState(
-          illustrationAsset: HosannaIllustrations.emptyFavorites,
-          title: l10n.songsFavoritesEmpty,
-          description: l10n.songsFavoritesEmptyDesc,
-          scrollable: true,
-        ),
+        illustrationAsset: HosannaIllustrations.emptyFavorites,
+        title: l10n.songsFavoritesEmpty,
+        description: l10n.songsFavoritesEmptyDesc,
+        scrollable: true,
+      ),
       LibrarySection.recent => EmptyState(
-          illustrationAsset: HosannaIllustrations.emptyRecents,
-          title: l10n.songsRecentsEmpty,
-          description: l10n.songsRecentsEmptyDesc,
-          scrollable: true,
-        ),
+        illustrationAsset: HosannaIllustrations.emptyRecents,
+        title: l10n.songsRecentsEmpty,
+        description: l10n.songsRecentsEmptyDesc,
+        scrollable: true,
+      ),
       LibrarySection.folder => EmptyState(
-          illustrationAsset: HosannaIllustrations.emptyFolders,
-          title: l10n.folderContentsEmpty,
-          description: (canCreateSong || canImportWithAi)
-              ? l10n.folderContentsEmptyDesc
-              : l10n.folderContentsEmptyReadonlyDesc,
-          primaryLabel: canCreateSong ? l10n.songsAddSong : null,
-          primaryIcon: LucideIcons.plus,
-          onPrimary: canCreateSong ? _showNewSongSheet : null,
-          secondaryLabel: canImportWithAi ? l10n.songsImportWithAi : null,
-          onSecondary: canImportWithAi ? _openAiImport : null,
-          scrollable: true,
-        ),
+        illustrationAsset: HosannaIllustrations.emptyFolders,
+        title: l10n.folderContentsEmpty,
+        description: (canCreateSong || canImportWithAi)
+            ? l10n.folderContentsEmptyDesc
+            : l10n.folderContentsEmptyReadonlyDesc,
+        primaryLabel: canCreateSong ? l10n.songsAddSong : null,
+        primaryIcon: LucideIcons.plus,
+        onPrimary: canCreateSong ? _showNewSongSheet : null,
+        secondaryLabel: canImportWithAi ? l10n.songsImportWithAi : null,
+        onSecondary: canImportWithAi ? _openAiImport : null,
+        scrollable: true,
+      ),
       LibrarySection.collection => EmptyState(
-          illustrationAsset: HosannaIllustrations.emptyFolders,
-          title: l10n.collectionContentsEmpty,
-          description: (canCreateSong || canImportWithAi)
-              ? l10n.collectionContentsEmptyDesc
-              : l10n.collectionContentsEmptyReadonlyDesc,
-          scrollable: true,
-        ),
+        illustrationAsset: HosannaIllustrations.emptyFolders,
+        title: l10n.collectionContentsEmpty,
+        description: (canCreateSong || canImportWithAi)
+            ? l10n.collectionContentsEmptyDesc
+            : l10n.collectionContentsEmptyReadonlyDesc,
+        scrollable: true,
+      ),
       LibrarySection.all => EmptyState(
-          illustrationAsset: HosannaIllustrations.emptySongs,
-          title: l10n.songsEmpty,
-          description: (canCreateSong || canImportWithAi)
-              ? l10n.songsEmptyAddHint
-              : l10n.songsEmptyDesc,
-          primaryLabel: canCreateSong ? l10n.songsAddSong : null,
-          primaryIcon: LucideIcons.plus,
-          onPrimary: canCreateSong ? _showNewSongSheet : null,
-          secondaryLabel: canImportWithAi ? l10n.songsImportWithAi : null,
-          onSecondary: canImportWithAi ? _openAiImport : null,
-          scrollable: true,
-        ),
+        illustrationAsset: HosannaIllustrations.emptySongs,
+        title: l10n.songsEmpty,
+        description: (canCreateSong || canImportWithAi)
+            ? l10n.songsEmptyAddHint
+            : l10n.songsEmptyDesc,
+        primaryLabel: canCreateSong ? l10n.songsAddSong : null,
+        primaryIcon: LucideIcons.plus,
+        onPrimary: canCreateSong ? _showNewSongSheet : null,
+        secondaryLabel: canImportWithAi ? l10n.songsImportWithAi : null,
+        onSecondary: canImportWithAi ? _openAiImport : null,
+        scrollable: true,
+      ),
     };
   }
 }

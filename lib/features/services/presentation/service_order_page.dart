@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../../app/design/illustrations.dart';
+import '../../../app/keep_awake_controller.dart';
 import '../../../app/settings_controller.dart';
 import '../../../app/shell.dart';
 import '../../../core/db/database.dart';
@@ -50,20 +50,6 @@ class _ServiceOrderPageState extends ConsumerState<ServiceOrderPage> {
   static const _sideRailExpandedWidth = 220.0;
   static const _sideRailCollapsedWidth = 56.0;
 
-  @override
-  void initState() {
-    super.initState();
-    if (ref.read(settingsControllerProvider).keepScreenAwake) {
-      WakelockPlus.enable();
-    }
-  }
-
-  @override
-  void dispose() {
-    WakelockPlus.disable();
-    super.dispose();
-  }
-
   void _startService() {
     if (_startedAt != null) return;
     setState(() {
@@ -99,7 +85,8 @@ class _ServiceOrderPageState extends ConsumerState<ServiceOrderPage> {
     final serviceAsync = ref.watch(serviceByIdProvider(widget.serviceId));
     final useSideRail = _useSideRail(context);
 
-    return serviceAsync.when(
+    return KeepAwakeScope(
+      child: serviceAsync.when(
       loading: () => Scaffold(
         appBar: AppBar(
           title: Text(l10n.servicesTitle),
@@ -241,6 +228,7 @@ class _ServiceOrderPageState extends ConsumerState<ServiceOrderPage> {
           ),
         );
       },
+      ),
     );
   }
 
@@ -1749,4 +1737,3 @@ class _InfoCard extends StatelessWidget {
     );
   }
 }
-

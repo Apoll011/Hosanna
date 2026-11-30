@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:hosanna/app/providers.dart';
 import 'package:hosanna/app/router.dart';
 import 'package:hosanna/core/auth/auth_session.dart';
@@ -93,6 +94,7 @@ void main() {
   Future<void> pumpApp(
     WidgetTester tester, {
     Size logicalSize = const Size(390, 844),
+    double textScaleFactor = 1,
   }) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = logicalSize;
@@ -115,6 +117,11 @@ void main() {
             locale: const Locale('en'),
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             supportedLocales: AppLocalizations.supportedLocales,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(textScaleFactor)),
+              child: child!,
+            ),
           ),
         ),
       ),
@@ -177,6 +184,50 @@ void main() {
     await pumpFrames(tester, const Duration(seconds: 1));
 
     expect(find.byType(CircleOfFifthsPage), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('settings list opens a dedicated reading route', (tester) async {
+    await pumpApp(tester);
+    final router = GoRouter.of(tester.element(find.byType(SongLibraryPage)));
+    router.go('/settings');
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(find.text('Reading'), findsOneWidget);
+    await tester.tap(find.text('Reading'));
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(find.text('Chord Notation'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('legacy settings tab query redirects to its category route', (
+    tester,
+  ) async {
+    await pumpApp(tester);
+    final router = GoRouter.of(tester.element(find.byType(SongLibraryPage)));
+    router.go('/settings?tab=service');
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(router.routeInformationProvider.value.uri.path, '/settings/stage');
+    expect(find.text('Services and stage'), findsOneWidget);
+    await disposeApp(tester);
+  });
+
+  testWidgets('settings list fits a narrow screen with larger text', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      logicalSize: const Size(360, 800),
+      textScaleFactor: 1.3,
+    );
+    final router = GoRouter.of(tester.element(find.byType(SongLibraryPage)));
+    router.go('/settings');
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(find.text('Reading'), findsOneWidget);
+    expect(tester.takeException(), isNull);
     await disposeApp(tester);
   });
 }

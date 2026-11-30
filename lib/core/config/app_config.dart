@@ -17,6 +17,7 @@ class AppConfig {
     required this.authBaseUrl,
     required this.turnstileUrl,
     required this.origin,
+    this.sentinelIdentifyUrl = 'https://kv.better-auth.com/api/v1',
     this.googleServerClientId = '',
     this.googleNonceEnabled = false,
     this.postHogApiKey = '',
@@ -46,6 +47,8 @@ class AppConfig {
   /// The backend trusts `http://localhost`, `capacitor://localhost`, and
   /// `https://*.hosanna.live`.
   final String origin;
+
+  final String sentinelIdentifyUrl;
 
   /// Google OAuth **web/server** client ID (`…apps.googleusercontent.com`).
   ///
@@ -103,6 +106,10 @@ class AppConfig {
     origin: String.fromEnvironment(
       'HOSANNA_ORIGIN',
       defaultValue: 'hosanna://localhost',
+    ),
+    sentinelIdentifyUrl: String.fromEnvironment(
+      'HOSANNA_SENTINEL_IDENTIFY_URL',
+      defaultValue: 'https://kv.better-auth.com/api/v1',
     ),
     googleServerClientId: String.fromEnvironment(
       'HOSANNA_GOOGLE_SERVER_CLIENT_ID',

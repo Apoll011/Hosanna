@@ -6,11 +6,16 @@ import 'package:dio_cookie_manager/dio_cookie_manager.dart';
 
 import '../config/app_config.dart';
 import 'api_exception.dart';
+import 'sentinel_client.dart';
 import 'user_agent.dart';
 
 /// Key used in `Options.extra` to carry a one-shot Turnstile captcha token
 /// that the captcha interceptor injects as the `x-captcha-response` header.
 const String kCaptchaTokenExtraKey = 'x-captcha-response';
+
+/// Key used in `Options.extra` to carry a Firebase App Check token that the
+/// App Check interceptor injects as the `x-firebase-appcheck` header.
+const String kAppCheckTokenExtraKey = 'x-firebase-appcheck';
 
 /// Holds the in-memory bearer token used by the auth interceptor.
 class TokenStore {
@@ -41,6 +46,7 @@ Dio buildDio({
   required TokenStore tokenStore,
   required CookieJar cookieJar,
   String? installId,
+  String? sentinelVisitorId,
 }) {
   final dio = Dio(
     BaseOptions(
@@ -56,11 +62,20 @@ Dio buildDio({
 
   //_LoggingInterceptor(),
   dio.interceptors.addAll([
+    if (sentinelVisitorId != null && sentinelVisitorId.isNotEmpty)
+      SentinelInterceptor(
+        client: SentinelClient(
+          visitorId: sentinelVisitorId,
+          identifyUrl: config.sentinelIdentifyUrl,
+        ),
+        dio: dio,
+      ),
     _UserAgentInterceptor(installId: installId),
     CookieManager(cookieJar),
     _OriginInterceptor(config.origin),
     _AuthInterceptor(tokenStore),
     _CaptchaInterceptor(),
+    _AppCheckInterceptor(),
     _ErrorInterceptor(),
   ]);
 
@@ -224,6 +239,17 @@ class _CaptchaInterceptor extends Interceptor {
     final token = options.extra[kCaptchaTokenExtraKey];
     if (token is String && token.isNotEmpty) {
       options.headers['x-captcha-response'] = token;
+    }
+    handler.next(options);
+  }
+}
+
+class _AppCheckInterceptor extends Interceptor {
+  @override
+  void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
+    final token = options.extra[kAppCheckTokenExtraKey];
+    if (token is String && token.isNotEmpty) {
+      options.headers['x-firebase-appcheck'] = token;
     }
     handler.next(options);
   }

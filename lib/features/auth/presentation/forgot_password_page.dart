@@ -41,10 +41,12 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
     });
 
     try {
-      final captchaToken = await obtainCaptchaToken(ref, context);
-      await ref
-          .read(authControllerProvider.notifier)
-          .requestPasswordReset(email: email, captchaToken: captchaToken);
+      final verification = await obtainAuthVerification(ref, context);
+      await ref.read(authControllerProvider.notifier).requestPasswordReset(
+            email: email,
+            captchaToken: verification.captchaToken,
+            appCheckToken: verification.appCheckToken,
+          );
       if (mounted) setState(() => _sent = true);
     } catch (e) {
       if (!mounted) return;

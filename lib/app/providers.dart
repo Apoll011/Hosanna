@@ -8,12 +8,14 @@ import 'package:hosanna/features/services/data/service_annotation_repository.dar
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/analytics/analytics.dart';
+import '../core/auth/app_check_service.dart';
 import '../core/auth/session_store.dart';
 import '../core/auth/social_auth_provider.dart';
 import '../core/config/app_config.dart';
 import '../core/db/database.dart';
 import '../core/network/api_client.dart';
 import '../core/network/hosanna_api.dart';
+import '../core/network/sentinel_client.dart';
 import '../core/network/user_agent.dart';
 import '../features/auth/data/auth_repository.dart';
 import '../features/auth/data/google_auth_provider.dart';
@@ -65,11 +67,17 @@ final dioProvider = Provider<Dio>((ref) {
     // just means the next launch mints a new one.
     unawaited(prefs.setString(kInstallIdPrefsKey, installId));
   }
+  var sentinelVisitorId = prefs.getString(kSentinelVisitorIdPrefsKey);
+  if (sentinelVisitorId == null || sentinelVisitorId.isEmpty) {
+    sentinelVisitorId = generateSentinelVisitorId();
+    unawaited(prefs.setString(kSentinelVisitorIdPrefsKey, sentinelVisitorId));
+  }
   return buildDio(
     config: ref.watch(appConfigProvider),
     tokenStore: ref.watch(tokenStoreProvider),
     cookieJar: ref.watch(cookieJarProvider),
     installId: installId,
+    sentinelVisitorId: sentinelVisitorId,
   );
 });
 
@@ -83,13 +91,21 @@ final hosannaApiProvider = Provider<HosannaApi>((ref) {
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
-  return AuthRepository(ref.watch(dioProvider));
+  return AuthRepository(
+    ref.watch(dioProvider),
+    cookieJar: ref.watch(cookieJarProvider),
+  );
 });
 
 /// Firebase Cloud Messaging wrapper. `main()` overrides this with an instance
 /// marked available once `Firebase.initializeApp` succeeds; the default (and
 /// the test default) is an unconfigured service whose calls are safe no-ops.
 final fcmServiceProvider = Provider<FcmService>((ref) => FcmService());
+
+/// Firebase App Check wrapper. `main()` overrides this once `FirebaseAppCheck`
+/// is activated; the default (and test default) is a safe no-op.
+final appCheckServiceProvider =
+    Provider<AppCheckService>((ref) => AppCheckService());
 
 /// Per-device notification consent (drives `session.notify`).
 final notificationConsentStoreProvider = Provider<NotificationConsentStore>(

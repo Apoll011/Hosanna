@@ -337,7 +337,7 @@ abstract class AppLocalizations {
   /// No description provided for @authPasswordMinLength.
   ///
   /// In pt, this message translates to:
-  /// **'A palavra-passe deve ter pelo menos 6 caracteres.'**
+  /// **'A palavra-passe deve ter pelo menos 8 caracteres.'**
   String get authPasswordMinLength;
 
   /// No description provided for @authPasswordsDontMatch.
@@ -345,6 +345,36 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'As palavras-passe não coincidem.'**
   String get authPasswordsDontMatch;
+
+  /// No description provided for @authTermsPrefix.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceito os'**
+  String get authTermsPrefix;
+
+  /// No description provided for @authTermsLink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Termos de Serviço'**
+  String get authTermsLink;
+
+  /// No description provided for @authTermsAnd.
+  ///
+  /// In pt, this message translates to:
+  /// **'e a'**
+  String get authTermsAnd;
+
+  /// No description provided for @authPrivacyLink.
+  ///
+  /// In pt, this message translates to:
+  /// **'Política de Privacidade'**
+  String get authPrivacyLink;
+
+  /// No description provided for @authTermsRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceite os Termos de Serviço e a Política de Privacidade para continuar.'**
+  String get authTermsRequired;
 
   /// No description provided for @authRequiredFields.
   ///
@@ -502,6 +532,12 @@ abstract class AppLocalizations {
   /// **'A verificação de segurança (captcha) não está configurada.'**
   String get authCaptchaNotConfigured;
 
+  /// No description provided for @authCaptchaCancelled.
+  ///
+  /// In pt, this message translates to:
+  /// **'A verificação de segurança foi cancelada ou falhou. Tente novamente.'**
+  String get authCaptchaCancelled;
+
   /// No description provided for @authCaptchaWindowTitle.
   ///
   /// In pt, this message translates to:
@@ -574,6 +610,78 @@ abstract class AppLocalizations {
   /// **'Não foi possível iniciar sessão.'**
   String get authSocialError;
 
+  /// No description provided for @authTwoFactorTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirme a sua identidade'**
+  String get authTwoFactorTitle;
+
+  /// No description provided for @authTwoFactorSubtitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Introduza um código de verificação para concluir a sessão.'**
+  String get authTwoFactorSubtitle;
+
+  /// No description provided for @authTwoFactorAuthenticator.
+  ///
+  /// In pt, this message translates to:
+  /// **'Autenticador'**
+  String get authTwoFactorAuthenticator;
+
+  /// No description provided for @authTwoFactorEmail.
+  ///
+  /// In pt, this message translates to:
+  /// **'E-mail'**
+  String get authTwoFactorEmail;
+
+  /// No description provided for @authTwoFactorBackup.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código de recuperação'**
+  String get authTwoFactorBackup;
+
+  /// No description provided for @authTwoFactorCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código de verificação'**
+  String get authTwoFactorCode;
+
+  /// No description provided for @authTwoFactorBackupCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Código de recuperação'**
+  String get authTwoFactorBackupCode;
+
+  /// No description provided for @authTwoFactorCodeRequired.
+  ///
+  /// In pt, this message translates to:
+  /// **'Introduza um código de verificação válido.'**
+  String get authTwoFactorCodeRequired;
+
+  /// No description provided for @authTwoFactorSendCode.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar código por e-mail'**
+  String get authTwoFactorSendCode;
+
+  /// No description provided for @authTwoFactorCodeSent.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviámos um código de verificação para o seu e-mail.'**
+  String get authTwoFactorCodeSent;
+
+  /// No description provided for @authTwoFactorVerify.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verificar e iniciar sessão'**
+  String get authTwoFactorVerify;
+
+  /// No description provided for @authTwoFactorBackToLogin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Voltar ao início de sessão'**
+  String get authTwoFactorBackToLogin;
+
   /// No description provided for @onboardingTitle.
   ///
   /// In pt, this message translates to:
@@ -627,6 +735,24 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'A carregar convites…'**
   String get onboardingLoadingInvites;
+
+  /// No description provided for @onboardingVerifyEmailTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Verifique o seu e-mail'**
+  String get onboardingVerifyEmailTitle;
+
+  /// No description provided for @onboardingVerifyEmailDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Confirme o seu endereço de e-mail através da ligação que enviámos para ver os convites da sua igreja.'**
+  String get onboardingVerifyEmailDesc;
+
+  /// No description provided for @onboardingCheckAgain.
+  ///
+  /// In pt, this message translates to:
+  /// **'Já verifiquei'**
+  String get onboardingCheckAgain;
 
   /// No description provided for @onboardingSignOut.
   ///
@@ -955,7 +1081,7 @@ abstract class AppLocalizations {
   /// No description provided for @tunerSearching.
   ///
   /// In pt, this message translates to:
-  /// **'A procurar uma nota estável'**
+  /// **'A procurar uma nota'**
   String get tunerSearching;
 
   /// No description provided for @tunerInTune.
@@ -979,7 +1105,7 @@ abstract class AppLocalizations {
   /// No description provided for @tunerListening.
   ///
   /// In pt, this message translates to:
-  /// **'A ouvir'**
+  /// **'Afinador ativo'**
   String get tunerListening;
 
   /// No description provided for @tunerStopped.
@@ -988,11 +1114,11 @@ abstract class AppLocalizations {
   /// **'Parado'**
   String get tunerStopped;
 
-  /// No description provided for @tunerWaitForStablePitch.
+  /// No description provided for @tunerPlayString.
   ///
   /// In pt, this message translates to:
-  /// **'Toque uma corda e mantenha a nota estável.'**
-  String get tunerWaitForStablePitch;
+  /// **'Toque uma corda de cada vez.'**
+  String get tunerPlayString;
 
   /// No description provided for @tunerTarget.
   ///
@@ -1783,7 +1909,7 @@ abstract class AppLocalizations {
   /// No description provided for @songsLintInvalidTime.
   ///
   /// In pt, this message translates to:
-  /// **'O compasso deve parecer 4/4 ou 6/8.'**
+  /// **'O compasso precisa de um numerador entre 1 e 16 e um denominador de 2, 4, 8 ou 16.'**
   String get songsLintInvalidTime;
 
   /// No description provided for @songsLintInvalidDuration.
@@ -4095,6 +4221,72 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Cancelar'**
   String get settingsCancel;
+
+  /// No description provided for @settingsReading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Leitura'**
+  String get settingsReading;
+
+  /// No description provided for @settingsInstrumentCategory.
+  ///
+  /// In pt, this message translates to:
+  /// **'Instrumento'**
+  String get settingsInstrumentCategory;
+
+  /// No description provided for @settingsStage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Cultos e palco'**
+  String get settingsStage;
+
+  /// No description provided for @settingsPedal.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedal de mudança de página'**
+  String get settingsPedal;
+
+  /// No description provided for @settingsSyncOffline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sincronização e modo offline'**
+  String get settingsSyncOffline;
+
+  /// No description provided for @settingsAppearanceLanguage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aparência e idioma'**
+  String get settingsAppearanceLanguage;
+
+  /// No description provided for @settingsPrivacyAbout.
+  ///
+  /// In pt, this message translates to:
+  /// **'Privacidade e informações'**
+  String get settingsPrivacyAbout;
+
+  /// No description provided for @settingsOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ativadas'**
+  String get settingsOn;
+
+  /// No description provided for @settingsOff.
+  ///
+  /// In pt, this message translates to:
+  /// **'Desativadas'**
+  String get settingsOff;
+
+  /// No description provided for @settingsVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão da aplicação'**
+  String get settingsVersion;
+
+  /// No description provided for @settingsCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiado'**
+  String get settingsCopied;
 
   /// No description provided for @settingsSave.
   ///

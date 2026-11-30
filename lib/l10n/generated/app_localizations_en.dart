@@ -128,10 +128,26 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSignUpError => 'Could not create your account.';
 
   @override
-  String get authPasswordMinLength => 'Password must be at least 6 characters.';
+  String get authPasswordMinLength => 'Password must be at least 8 characters.';
 
   @override
   String get authPasswordsDontMatch => 'Passwords do not match.';
+
+  @override
+  String get authTermsPrefix => 'I agree to the';
+
+  @override
+  String get authTermsLink => 'Terms of Service';
+
+  @override
+  String get authTermsAnd => 'and';
+
+  @override
+  String get authPrivacyLink => 'Privacy Policy';
+
+  @override
+  String get authTermsRequired =>
+      'Please accept the Terms of Service and Privacy Policy to continue.';
 
   @override
   String get authRequiredFields => 'Please enter your email and password.';
@@ -216,6 +232,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Security verification (captcha) is not configured.';
 
   @override
+  String get authCaptchaCancelled =>
+      'Security verification was cancelled or failed. Please try again.';
+
+  @override
   String get authCaptchaWindowTitle => 'Security check (captcha)';
 
   @override
@@ -261,6 +281,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get authSocialError => 'Couldn\'t sign in.';
 
   @override
+  String get authTwoFactorTitle => 'Verify your identity';
+
+  @override
+  String get authTwoFactorSubtitle =>
+      'Enter a verification code to finish signing in.';
+
+  @override
+  String get authTwoFactorAuthenticator => 'Authenticator';
+
+  @override
+  String get authTwoFactorEmail => 'Email';
+
+  @override
+  String get authTwoFactorBackup => 'Backup code';
+
+  @override
+  String get authTwoFactorCode => 'Verification code';
+
+  @override
+  String get authTwoFactorBackupCode => 'Backup code';
+
+  @override
+  String get authTwoFactorCodeRequired => 'Enter a valid verification code.';
+
+  @override
+  String get authTwoFactorSendCode => 'Send email code';
+
+  @override
+  String get authTwoFactorCodeSent =>
+      'A verification code was sent to your email.';
+
+  @override
+  String get authTwoFactorVerify => 'Verify and sign in';
+
+  @override
+  String get authTwoFactorBackToLogin => 'Back to sign in';
+
+  @override
   String get onboardingTitle => 'Welcome to Hosanna';
 
   @override
@@ -296,6 +354,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get onboardingLoadingInvites => 'Loading invitations…';
+
+  @override
+  String get onboardingVerifyEmailTitle => 'Verify your email';
+
+  @override
+  String get onboardingVerifyEmailDesc =>
+      'Confirm your email address using the link we sent to see your church invitations.';
+
+  @override
+  String get onboardingCheckAgain => 'I\'ve verified';
 
   @override
   String get onboardingSignOut => 'Sign Out';
@@ -479,7 +547,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'The tuner is not available for this instrument.';
 
   @override
-  String get tunerSearching => 'Searching for a stable pitch';
+  String get tunerSearching => 'Searching for a pitch';
 
   @override
   String get tunerInTune => 'In tune';
@@ -491,13 +559,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tunerSharp => 'Sharp';
 
   @override
-  String get tunerListening => 'Listening';
+  String get tunerListening => 'Tuner on';
 
   @override
   String get tunerStopped => 'Stopped';
 
   @override
-  String get tunerWaitForStablePitch => 'Play a string and hold a steady note.';
+  String get tunerPlayString => 'Play one string at a time.';
 
   @override
   String get tunerTarget => 'Target string';
@@ -931,7 +999,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get songsLintInvalidTime =>
-      'Time signature should look like 4/4 or 6/8.';
+      'Time signature needs a numerator from 1 to 16 and a denominator of 2, 4, 8, or 16.';
 
   @override
   String get songsLintInvalidDuration =>
@@ -2190,6 +2258,39 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsCancel => 'Cancel';
+
+  @override
+  String get settingsReading => 'Reading';
+
+  @override
+  String get settingsInstrumentCategory => 'Instrument';
+
+  @override
+  String get settingsStage => 'Services and stage';
+
+  @override
+  String get settingsPedal => 'Page-turner pedal';
+
+  @override
+  String get settingsSyncOffline => 'Sync and offline';
+
+  @override
+  String get settingsAppearanceLanguage => 'Appearance and language';
+
+  @override
+  String get settingsPrivacyAbout => 'Privacy and about';
+
+  @override
+  String get settingsOn => 'On';
+
+  @override
+  String get settingsOff => 'Off';
+
+  @override
+  String get settingsVersion => 'App version';
+
+  @override
+  String get settingsCopied => 'Copied';
 
   @override
   String get settingsSave => 'Save';

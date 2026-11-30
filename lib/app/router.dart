@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../core/analytics/analytics.dart';
+import '../core/auth/two_factor_required_exception.dart';
 import '../features/agenda/presentation/agenda_event_page.dart';
 import '../features/agenda/presentation/agenda_page.dart';
 import '../features/auth/domain/auth_controller.dart';
@@ -11,6 +12,7 @@ import '../features/auth/presentation/forgot_password_page.dart';
 import '../features/auth/presentation/reset_password_page.dart';
 import '../features/auth/presentation/sign_in_page.dart';
 import '../features/auth/presentation/sign_up_page.dart';
+import '../features/auth/presentation/two_factor_page.dart';
 import '../features/circle_of_fifths/presentation/circle_of_fifths_page.dart';
 import '../features/collections/presentation/collection_detail_page.dart';
 import '../features/collections/presentation/collections_page.dart';
@@ -24,6 +26,8 @@ import '../features/services/presentation/service_detail_page.dart';
 import '../features/services/presentation/service_list_page.dart';
 import '../features/tuner/presentation/tuner_page.dart';
 import '../features/settings/presentation/settings_page.dart';
+import '../features/settings/presentation/settings_home_page.dart';
+import '../l10n/generated/app_localizations.dart';
 import '../features/songs/presentation/ai_import/ai_import_models.dart';
 import '../features/songs/presentation/ai_import/ai_import_nav.dart';
 import '../features/songs/presentation/ai_import/ai_import_progress_page.dart';
@@ -40,7 +44,8 @@ bool _isAuthRoute(String path) {
       path == '/sign-up' ||
       path == '/forgot-password' ||
       path == '/reset-password' ||
-      path == '/verify-email';
+      path == '/verify-email' ||
+      path == '/two-factor';
 }
 
 final goRouterProvider = Provider<GoRouter>((ref) {
@@ -110,6 +115,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         path: '/verify-email',
         builder: (_, _) => const EmailVerificationPage(),
       ),
+      GoRoute(
+        path: '/two-factor',
+        builder: (_, state) => TwoFactorPage(
+          methods: state.extra is List<TwoFactorMethod>
+              ? state.extra! as List<TwoFactorMethod>
+              : TwoFactorMethod.values,
+        ),
+      ),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupPage()),
       // Branch order must match the constants in nav_branches.dart in
@@ -163,6 +176,14 @@ final goRouterProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/collections',
                 builder: (_, _) => const CollectionsPage(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) => CollectionDetailPage(
+                      collectionId: state.pathParameters['id']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -170,23 +191,117 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/settings',
-                builder: (_, state) {
+                redirect: (_, state) {
                   final tab = state.uri.queryParameters['tab'];
-                  return SettingsPage(
-                    initialTab: switch (tab) {
-                      'workspace' => SettingsTab.workspace,
-                      'service' || 'preferences' => SettingsTab.service,
-                      'appearance' => SettingsTab.appearance,
-                      _ => SettingsTab.account,
-                    },
-                  );
+                  return switch (tab) {
+                    'workspace' => '/settings/organisation',
+                    'service' || 'preferences' => '/settings/stage',
+                    'appearance' => '/settings/appearance',
+                    'account' => '/settings/account',
+                    _ => null,
+                  };
                 },
+                builder: (_, _) => const SettingsHomePage(),
+                routes: [
+                  GoRoute(
+                    path: 'account',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.account,
+                      title: AppLocalizations.of(context).authAccount,
+                      category: 'account',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'reading',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.song,
+                      title: AppLocalizations.of(context).settingsReading,
+                      category: 'reading',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'instrument',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.song,
+                      title: AppLocalizations.of(context)
+                          .settingsInstrumentCategory,
+                      category: 'instrument',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'stage',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.service,
+                      title: AppLocalizations.of(context).settingsStage,
+                      category: 'stage',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'pedal',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.service,
+                      title: AppLocalizations.of(context).settingsPedal,
+                      category: 'pedal',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'organisation',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.workspace,
+                      title: AppLocalizations.of(context).settingsOrganization,
+                      category: 'organisation',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'sync',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.workspace,
+                      title: AppLocalizations.of(context).settingsSyncOffline,
+                      category: 'sync',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'notifications',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.account,
+                      title: AppLocalizations.of(context).settingsNotifications,
+                      category: 'notifications',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'appearance',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.appearance,
+                      title: AppLocalizations.of(context)
+                          .settingsAppearanceLanguage,
+                      category: 'appearance',
+                    ),
+                  ),
+                  GoRoute(
+                    path: 'privacy',
+                    builder: (context, _) => SettingsPage(
+                      initialTab: SettingsTab.account,
+                      title: AppLocalizations.of(context).settingsPrivacyAbout,
+                      category: 'privacy',
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
           StatefulShellBranch(
             routes: [
-              GoRoute(path: '/agenda', builder: (_, _) => const AgendaPage()),
+              GoRoute(
+                path: '/agenda',
+                builder: (_, _) => const AgendaPage(),
+                routes: [
+                  GoRoute(
+                    path: ':id',
+                    builder: (_, state) =>
+                        AgendaEventPage(eventId: state.pathParameters['id']!),
+                  ),
+                ],
+              ),
             ],
           ),
           StatefulShellBranch(
@@ -195,18 +310,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
-      ),
-      // Outside the shell (same pattern as /songs/:id) so the shell drawer
-      // stays available on the agenda list via ShellLeadingButton.
-      GoRoute(
-        path: '/collections/:id',
-        builder: (_, state) =>
-            CollectionDetailPage(collectionId: state.pathParameters['id']!),
-      ),
-      GoRoute(
-        path: '/agenda/:id',
-        builder: (_, state) =>
-            AgendaEventPage(eventId: state.pathParameters['id']!),
       ),
       // Static song paths before `/songs/:id` so "new" / "import" are not
       // swallowed as ids.

@@ -1,8 +1,20 @@
 import 'package:dio/dio.dart';
+import 'package:cookie_jar/cookie_jar.dart';
 
 import '../../../core/auth/auth_session.dart';
 import '../../../core/auth/social_auth_provider.dart';
+import '../../../core/auth/two_factor_required_exception.dart';
 import '../../../core/network/api_client.dart';
+import '../../../core/network/api_exception.dart';
+
+const String kCurrentTermsVersion = '2026-11-24';
+
+class SignUpResult {
+  const SignUpResult({required this.user, this.session});
+
+  final AuthUser user;
+  final AuthSession? session;
+}
 
 /// Thin client over Better Auth's `/api/auth/*` REST surface.
 ///
@@ -13,9 +25,10 @@ import '../../../core/network/api_client.dart';
 /// and (c) the organization-plugin endpoints — none of which the pub package
 /// covers cleanly.
 class AuthRepository {
-  AuthRepository(this._dio);
+  AuthRepository(this._dio, {this._cookieJar});
 
   final Dio _dio;
+  final CookieJar? _cookieJar;
 
   // ── Session ──────────────────────────────────────────────────────────────
 
@@ -39,41 +52,104 @@ class AuthRepository {
     required String email,
     required String password,
     String? captchaToken,
+    String? appCheckToken,
     String? fcm,
     bool? notify,
   }) async {
-    return _authRequest(
-      () => _dio.post<dynamic>(
-        '/api/auth/sign-in/email',
-        // The `fcm`/`notify` session additional fields are written onto the
-        // session this call creates, so they belong to the new device session.
-        data: {'email': email, 'password': password, 'fcm': ?fcm, 'notify': ?notify},
-        options: _captchaOptions(captchaToken),
+    return _requireToken(
+      await _authRequest(
+        () => _dio.post<dynamic>(
+          '/api/auth/sign-in/email',
+          // The `fcm`/`notify` session additional fields are written onto the
+          // session this call creates, so they belong to the new device session.
+          data: {
+            'email': email,
+            'password': password,
+            'fcm': ?fcm,
+            'notify': ?notify,
+          },
+          options: _verificationOptions(
+            captchaToken: captchaToken,
+            appCheckToken: appCheckToken,
+          ),
+        ),
       ),
     );
   }
 
-  Future<AuthSession> signUp({
+  Future<AuthSession> verifyTwoFactor({
+    required TwoFactorMethod method,
+    required String code,
+  }) async {
+    final path = switch (method) {
+      TwoFactorMethod.totp => '/api/auth/two-factor/verify-totp',
+      TwoFactorMethod.otp => '/api/auth/two-factor/verify-otp',
+      TwoFactorMethod.backup => '/api/auth/two-factor/verify-backup-code',
+    };
+    return _requireToken(
+      await _authRequest(
+        () => _dio.post<dynamic>(path, data: {'code': code.trim()}),
+      ),
+    );
+  }
+
+  Future<void> sendTwoFactorOtp() => _guard(
+    () => _dio.post<dynamic>('/api/auth/two-factor/send-otp', data: {}),
+  );
+
+  Future<SignUpResult> signUp({
     required String name,
     required String email,
     required String password,
     String? captchaToken,
+    String? appCheckToken,
     String? fcm,
     bool? notify,
+    String termsAcceptedVersion = kCurrentTermsVersion,
   }) async {
-    return _authRequest(
-      () => _dio.post<dynamic>(
+    try {
+      final res = await _dio.post<dynamic>(
         '/api/auth/sign-up/email',
         data: {
           'name': name,
           'email': email,
           'password': password,
+          'termsAcceptedVersion': termsAcceptedVersion,
           'fcm': ?fcm,
           'notify': ?notify,
         },
-        options: _captchaOptions(captchaToken),
-      ),
-    );
+        options: _verificationOptions(
+          captchaToken: captchaToken,
+          appCheckToken: appCheckToken,
+        ),
+      );
+      final data = res.data;
+      if (data is! Map) {
+        throw const ApiException(message: 'Unexpected sign-up response.');
+      }
+      final body = Map<String, dynamic>.from(data);
+      final headerToken = _extractBearerToken(res);
+      final parsed = AuthSession.fromJson(body);
+      final token =
+          parsed.sessionToken.isNotEmpty ? parsed.sessionToken : headerToken;
+      if (token.isEmpty) {
+        return SignUpResult(user: parsed.user);
+      }
+      final session = parsed.sessionToken.isNotEmpty
+          ? parsed
+          : AuthSession(
+              user: parsed.user,
+              sessionToken: token,
+              activeOrganizationId: parsed.activeOrganizationId,
+              organization: parsed.organization,
+              expiresAt: parsed.expiresAt,
+              fcm: parsed.fcm,
+              notify: parsed.notify,
+            );
+      return SignUpResult(user: session.user, session: session);
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
   }
 
   /// POST /api/auth/update-session
@@ -141,11 +217,13 @@ class AuthRepository {
   Future<AuthSession> signInWithSocial({
     required String providerId,
     required SocialAuthCredential credential,
-  }) {
-    return _authRequest(
-      () => _dio.post<dynamic>(
-        '/api/auth/sign-in/social',
-        data: {'provider': providerId, 'idToken': credential.toJson()},
+  }) async {
+    return _requireToken(
+      await _authRequest(
+        () => _dio.post<dynamic>(
+          '/api/auth/sign-in/social',
+          data: {'provider': providerId, 'idToken': credential.toJson()},
+        ),
       ),
     );
   }
@@ -155,6 +233,8 @@ class AuthRepository {
       await _dio.post<dynamic>('/api/auth/sign-out');
     } on DioException {
       // Sign-out is best-effort; a failed call still clears local state.
+    } finally {
+      await _cookieJar?.deleteAll();
     }
   }
 
@@ -163,12 +243,16 @@ class AuthRepository {
   Future<void> requestPasswordReset({
     required String email,
     String? captchaToken,
+    String? appCheckToken,
   }) async {
     await _guard(
       () => _dio.post<dynamic>(
         '/api/auth/request-password-reset',
         data: {'email': email},
-        options: _captchaOptions(captchaToken),
+        options: _verificationOptions(
+          captchaToken: captchaToken,
+          appCheckToken: appCheckToken,
+        ),
       ),
     );
   }
@@ -331,15 +415,29 @@ class AuthRepository {
 
   /// Pending invitations addressed to the signed-in user.
   Future<List<OrganizationInvitation>> listUserInvitations() async {
-    final res = await _dio.get<dynamic>(
-      '/api/auth/organization/list-user-invitations',
-    );
-    final data = res.data;
-    if (data is! List) return const [];
-    return data
-        .whereType<Map>()
-        .map((e) => OrganizationInvitation.fromJson(Map<String, dynamic>.from(e)))
-        .toList();
+    try {
+      final res = await _dio.get<dynamic>(
+        '/api/auth/organization/list-user-invitations',
+      );
+      final data = res.data;
+      final List<dynamic>? rawList;
+      if (data is List) {
+        rawList = data;
+      } else if (data is Map) {
+        final map = Map<String, dynamic>.from(data);
+        final nested = map['invitations'] ?? map['data'];
+        rawList = nested is List ? nested : null;
+      } else {
+        rawList = null;
+      }
+      if (rawList == null) return const [];
+      return rawList
+          .whereType<Map>()
+          .map((e) => OrganizationInvitation.fromJson(Map<String, dynamic>.from(e)))
+          .toList();
+    } on DioException catch (e) {
+      throw toApiException(e);
+    }
   }
 
   Future<void> acceptInvitation(String invitationId) async {
@@ -362,8 +460,12 @@ class AuthRepository {
 
   // ── Helpers ──────────────────────────────────────────────────────────────
 
-  Options _captchaOptions(String? token) => Options(extra: {
-        if (token != null && token.isNotEmpty) kCaptchaTokenExtraKey: token,
+  Options _verificationOptions({String? captchaToken, String? appCheckToken}) =>
+      Options(extra: {
+        if (captchaToken != null && captchaToken.isNotEmpty)
+          kCaptchaTokenExtraKey: captchaToken,
+        if (appCheckToken != null && appCheckToken.isNotEmpty)
+          kAppCheckTokenExtraKey: appCheckToken,
       });
 
   Future<AuthSession> _authRequest(
@@ -374,7 +476,20 @@ class AuthRepository {
       final token = _extractBearerToken(res);
       final data = res.data;
       if (data is Map) {
-        final session = AuthSession.fromJson(Map<String, dynamic>.from(data));
+        final body = Map<String, dynamic>.from(data);
+        if (body['twoFactorRedirect'] == true) {
+          final rawMethods = body['twoFactorMethods'];
+          final methods = rawMethods is List
+              ? rawMethods
+                    .map(_twoFactorMethod)
+                    .whereType<TwoFactorMethod>()
+                    .toList()
+              : const <TwoFactorMethod>[];
+          throw TwoFactorRequiredException(
+            methods.isEmpty ? TwoFactorMethod.values : methods,
+          );
+        }
+        final session = AuthSession.fromJson(body);
         if (token.isNotEmpty && session.sessionToken.isEmpty) {
           // Prefer the bearer header token when the body omitted it.
           return AuthSession(
@@ -398,10 +513,26 @@ class AuthRepository {
     }
   }
 
+  AuthSession _requireToken(AuthSession session) {
+    if (session.sessionToken.isEmpty) {
+      throw const ApiException(
+        message: 'Authentication succeeded without a session token.',
+      );
+    }
+    return session;
+  }
+
   String _extractBearerToken(Response<dynamic> res) {
     final header = res.headers.value('set-auth-token');
     return header ?? '';
   }
+
+  TwoFactorMethod? _twoFactorMethod(Object? value) => switch (value) {
+    'totp' => TwoFactorMethod.totp,
+    'otp' => TwoFactorMethod.otp,
+    'backup' || 'backupCode' => TwoFactorMethod.backup,
+    _ => null,
+  };
 
   Future<void> _guard(Future<Response<dynamic>> Function() request) async {
     try {

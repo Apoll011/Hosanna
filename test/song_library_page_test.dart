@@ -253,7 +253,7 @@ void main() {
       final element = tester.element(find.byType(SongLibraryPage));
       ProviderScope.containerOf(element)
           .read(libraryControllerProvider.notifier)
-          .selectSection(LibrarySection.collections);
+          .selectCollection('');
       await pumpFrames(tester);
 
       await openFilters(tester);

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/design/illustrations.dart';
+import '../../../app/keep_awake_controller.dart';
 import '../../../core/db/database.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -294,7 +295,7 @@ class _SongEditorPageState extends ConsumerState<SongEditorPage>
                   : _title.text.trim(),
             ),
           ),
-          body: SongReader(content: content),
+          body: KeepAwakeScope(child: SongReader(content: content)),
         ),
       ),
     );
@@ -373,6 +374,7 @@ class _SongEditorPageState extends ConsumerState<SongEditorPage>
     String? hintText,
   }) {
     return TextField(
+      key: ObjectKey(controller),
       controller: controller,
       keyboardType: keyboardType,
       inputFormatters: inputFormatters,
@@ -447,34 +449,38 @@ class _SongEditorPageState extends ConsumerState<SongEditorPage>
           ),
           const SizedBox(height: 12),
         ],
-        if (metaDiags.isNotEmpty) ...[
-          ...metaDiags.map((d) {
-            final scheme = Theme.of(context).colorScheme;
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    LucideIcons.alertTriangle,
-                    size: 16,
-                    color: scheme.tertiary,
+        if (metaDiags.isEmpty)
+          const SizedBox.shrink()
+        else
+          Column(
+            children: [
+              ...metaDiags.map((d) {
+                final scheme = Theme.of(context).colorScheme;
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        LucideIcons.alertTriangle,
+                        size: 16,
+                        color: scheme.tertiary,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          d.message,
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: scheme.onSurfaceVariant),
+                        ),
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      d.message,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
-          const SizedBox(height: 4),
-        ],
+                );
+              }),
+              const SizedBox(height: 4),
+            ],
+          ),
         _field(_title, l10n.songsFieldTitle),
         const SizedBox(height: 10),
         _field(_subtitle, l10n.songsFieldSubtitle),

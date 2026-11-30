@@ -4,10 +4,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/analytics/analytics.dart';
+import '../../../core/auth/app_check_service.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/auth/captcha_required_exception.dart';
 import '../../../core/auth/session_store.dart';
 import '../../../core/auth/social_auth_exception.dart';
+import '../../../core/auth/two_factor_required_exception.dart';
 import '../../../core/auth/social_auth_provider.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/network/api_client.dart';
@@ -78,8 +80,10 @@ class AuthController extends StateNotifier<AuthState> {
     this._config, {
     FcmService? fcm,
     NotificationConsentStore? consentStore,
+    AppCheckService? appCheck,
   })  : _fcm = fcm ?? FcmService(),
         _consent = consentStore ?? InMemoryNotificationConsentStore(),
+        _appCheck = appCheck ?? AppCheckService(),
         super(const AuthState(status: AuthStatus.loading)) {
     // Firebase may rotate the device token at any time; when it does, push the
     // new token onto the **current** session only.
@@ -92,6 +96,7 @@ class AuthController extends StateNotifier<AuthState> {
   final AppConfig _config;
   final FcmService _fcm;
   final NotificationConsentStore _consent;
+  final AppCheckService _appCheck;
 
   StreamSubscription<String>? _fcmSubscription;
 
@@ -105,9 +110,14 @@ class AuthController extends StateNotifier<AuthState> {
     final cached = await _store.readSession();
     final cachedToken = await _store.readToken();
     final cachedRole = await _store.readMemberRole();
+    final effectiveCachedToken = (cachedToken != null && cachedToken.isNotEmpty)
+        ? cachedToken
+        : (cached?.sessionToken ?? '');
+    final hasValidCache =
+        cached != null && !cached.isExpired && effectiveCachedToken.isNotEmpty;
 
-    if (cached != null) {
-      _tokenStore.update(cachedToken);
+    if (hasValidCache) {
+      _tokenStore.update(effectiveCachedToken);
       // Restore RBAC offline: song edit/create gates use [memberRole], and
       // song writes already persist locally as dirty until sync resumes.
       final roleForOrg = cachedRole != null &&
@@ -128,31 +138,62 @@ class AuthController extends StateNotifier<AuthState> {
         await _clearSession();
         return;
       }
-      await _applySession(fresh, token: fresh.sessionToken);
+      final resolvedToken = fresh.sessionToken.isNotEmpty
+          ? fresh.sessionToken
+          : effectiveCachedToken;
+      if (resolvedToken.isEmpty) {
+        await _clearSession();
+        return;
+      }
+      await _applySession(fresh, token: resolvedToken);
       await _resolveOrganization(fresh);
       // Sessions created before FCM support carry no token; sync this device's
       // token onto the session on every authenticated startup.
       await syncFcmToken();
     } on ApiException catch (e) {
-      // Explicit auth rejection → sign out; network error → keep cache.
+      // Explicit auth rejection -> sign out; network error -> keep valid cache.
       if (_isAuthRejection(e)) {
         await _clearSession();
-      } else if (cached != null) {
+      } else if (hasValidCache) {
         // Keep the cached (offline) session + role.
       } else {
         await _clearSession();
       }
     } catch (_) {
-      if (cached == null) await _clearSession();
+      if (!hasValidCache) await _clearSession();
     }
+  }
+
+  /// Re-fetches the current session from the server (for example, to pick up
+  /// `emailVerified` changes after the user clicks a verification link).
+  Future<void> refreshSession() async {
+    final fresh = await _repository.getSession();
+    if (fresh == null) {
+      await _clearSession();
+      return;
+    }
+    final fallbackToken = _tokenStore.token ?? state.session?.sessionToken ?? '';
+    final resolvedToken =
+        fresh.sessionToken.isNotEmpty ? fresh.sessionToken : fallbackToken;
+    if (resolvedToken.isEmpty) {
+      await _clearSession();
+      return;
+    }
+    await _applySession(fresh, token: resolvedToken);
+    await _resolveOrganization(fresh);
   }
 
   Future<void> signIn({
     required String email,
     required String password,
     String? captchaToken,
+    String? appCheckToken,
   }) async {
-    _requireCaptchaIfNeeded(captchaToken);
+    final resolvedAppCheck = appCheckToken ?? await _appCheck.getToken();
+    _requireVerificationIfNeeded(
+      captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
+    );
     unawaited(
       AnalyticsService.instance.track(const SignInStarted(method: 'email')),
     );
@@ -164,6 +205,7 @@ class AuthController extends StateNotifier<AuthState> {
       email: email.trim(),
       password: password,
       captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
       fcm: fcm,
       // No explicit consent yet → the session starts with notifications off.
       notify: consented == true,
@@ -186,26 +228,13 @@ class AuthController extends StateNotifier<AuthState> {
     );
   }
 
-  Future<void> signUp({
-    required String name,
-    required String email,
-    required String password,
-    String? captchaToken,
+  Future<void> verifyTwoFactor({
+    required TwoFactorMethod method,
+    required String code,
   }) async {
-    _requireCaptchaIfNeeded(captchaToken);
-    unawaited(
-      AnalyticsService.instance.track(const SignUpStarted(method: 'email')),
-    );
-    final fcm = await _fcm.getToken();
-    final consented = await _consent.read();
-    final session = await _repository.signUp(
-      name: name.trim(),
-      email: email.trim(),
-      password: password,
-      captchaToken: captchaToken,
-      fcm: fcm,
-      // No explicit consent yet → the session starts with notifications off.
-      notify: consented == true,
+    final session = await _repository.verifyTwoFactor(
+      method: method,
+      code: code,
     );
     await _applySession(session, token: session.sessionToken);
     await _resolveOrganization(session);
@@ -213,9 +242,95 @@ class AuthController extends StateNotifier<AuthState> {
     await syncFcmToken();
     unawaited(
       AnalyticsService.instance.track(
-        SignUpSucceeded(method: 'email', userId: session.user.id),
+        SignInSucceeded(method: 'email', userId: session.user.id),
       ),
     );
+    unawaited(
+      AnalyticsService.instance.identify(
+        session.user.id,
+        email: session.user.email,
+        name: session.user.name,
+      ),
+    );
+  }
+
+  Future<void> sendTwoFactorOtp() => _repository.sendTwoFactorOtp();
+
+  Future<void> signUp({
+    required String name,
+    required String email,
+    required String password,
+    String? captchaToken,
+    String? appCheckToken,
+    String termsAcceptedVersion = kCurrentTermsVersion,
+    Future<String?> Function()? requestSignInCaptcha,
+  }) async {
+    final resolvedAppCheck = appCheckToken ?? await _appCheck.getToken();
+    _requireVerificationIfNeeded(
+      captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
+    );
+    unawaited(
+      AnalyticsService.instance.track(const SignUpStarted(method: 'email')),
+    );
+    final fcm = await _fcm.getToken();
+    final consented = await _consent.read();
+    final trimmedEmail = email.trim();
+    final result = await _repository.signUp(
+      name: name.trim(),
+      email: trimmedEmail,
+      password: password,
+      captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
+      fcm: fcm,
+      // No explicit consent yet -> the session starts with notifications off.
+      notify: consented == true,
+      termsAcceptedVersion: termsAcceptedVersion,
+    );
+    unawaited(
+      AnalyticsService.instance.track(
+        SignUpSucceeded(method: 'email', userId: result.user.id),
+      ),
+    );
+
+    final AuthSession session;
+    if (result.session != null && result.session!.sessionToken.isNotEmpty) {
+      session = result.session!;
+    } else {
+      // Better Auth is configured with `autoSignIn: false`, so sign-up creates
+      // the user without returning a session token. On mobile, reuse/refresh
+      // the App Check token; otherwise obtain a fresh single-use Turnstile token.
+      final signInAppCheck =
+          (resolvedAppCheck != null && resolvedAppCheck.isNotEmpty)
+              ? (await _appCheck.getToken() ?? resolvedAppCheck)
+              : null;
+      final signInCaptcha =
+          (signInAppCheck == null && _config.isTurnstileConfigured)
+              ? await requestSignInCaptcha?.call()
+              : null;
+      _requireVerificationIfNeeded(
+        captchaToken: signInCaptcha,
+        appCheckToken: signInAppCheck,
+      );
+      session = await _repository.signIn(
+        email: trimmedEmail,
+        password: password,
+        captchaToken: signInCaptcha,
+        appCheckToken: signInAppCheck,
+        fcm: fcm,
+        notify: consented == true,
+      );
+      unawaited(
+        AnalyticsService.instance.track(
+          SignInSucceeded(method: 'email', userId: session.user.id),
+        ),
+      );
+    }
+
+    await _applySession(session, token: session.sessionToken);
+    await _resolveOrganization(session);
+    await _applyNotificationConsent();
+    await syncFcmToken();
     unawaited(
       AnalyticsService.instance.identify(
         session.user.id,
@@ -284,9 +399,12 @@ class AuthController extends StateNotifier<AuthState> {
         // Best-effort — session revoke hooks also detach devices by sessionId.
       }
     }
-    await _repository.signOut();
-    await AnalyticsService.instance.reset();
-    await _clearSession();
+    try {
+      await _repository.signOut();
+    } finally {
+      await AnalyticsService.instance.reset();
+      await _clearSession();
+    }
   }
 
   // ── FCM / per-session notifications ──────────────────────────────────────
@@ -427,11 +545,17 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> requestPasswordReset({
     required String email,
     String? captchaToken,
+    String? appCheckToken,
   }) async {
-    _requireCaptchaIfNeeded(captchaToken);
+    final resolvedAppCheck = appCheckToken ?? await _appCheck.getToken();
+    _requireVerificationIfNeeded(
+      captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
+    );
     await _repository.requestPasswordReset(
       email: email.trim(),
       captchaToken: captchaToken,
+      appCheckToken: resolvedAppCheck,
     );
   }
 
@@ -492,10 +616,18 @@ class AuthController extends StateNotifier<AuthState> {
 
   // ── Internals ────────────────────────────────────────────────────────────
 
+  void _requireVerificationIfNeeded({
+    String? captchaToken,
+    String? appCheckToken,
+  }) {
+    if (appCheckToken != null && appCheckToken.isNotEmpty) return;
+    _requireCaptchaIfNeeded(captchaToken);
+  }
+
   void _requireCaptchaIfNeeded(String? captchaToken) {
-    if (!_config.isTurnstileConfigured &&
+    if (_config.isTurnstileConfigured &&
         (captchaToken == null || captchaToken.isEmpty)) {
-      throw const CaptchaRequiredException();
+      throw const CaptchaRequiredException(cancelled: true);
     }
   }
 
@@ -509,6 +641,11 @@ class AuthController extends StateNotifier<AuthState> {
       fcm: session.fcm,
       notify: session.notify,
     );
+    if (merged.sessionToken.isEmpty) {
+      throw const ApiException(
+        message: 'Authentication succeeded without a session token.',
+      );
+    }
     _tokenStore.update(merged.sessionToken);
     await _store.writeToken(merged.sessionToken);
     await _store.writeSession(merged);
@@ -648,6 +785,7 @@ final authControllerProvider =
     ref.watch(appConfigProvider),
     fcm: ref.watch(fcmServiceProvider),
     consentStore: ref.watch(notificationConsentStoreProvider),
+    appCheck: ref.watch(appCheckServiceProvider),
   );
 });
 

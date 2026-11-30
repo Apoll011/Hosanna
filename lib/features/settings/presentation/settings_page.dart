@@ -4,18 +4,18 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../../app/design/illustrations.dart';
-import '../../../app/design/tokens.dart';
 import '../../../app/providers.dart';
 import '../../../app/settings_controller.dart';
 import '../../../core/analytics/analytics.dart';
-import '../../../app/shell_leading_button.dart';
 import '../../../app/theme.dart';
 import '../../../core/auth/auth_session.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../../shared/widgets/shell_modal.dart';
 import '../../auth/domain/auth_controller.dart';
 import '../../input/pedal_bindings.dart';
 import '../../services/data/service_repository.dart';
@@ -30,131 +30,130 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum SettingsTab { account, workspace, service, song, appearance }
 
-/// Tabbed settings: Account / Organization / Service / Song / Appearance.
-/// Tools (metronome, circle of fifths) live in the navigation drawer, not here.
+String _pedalPresetName(PedalPreset preset, AppLocalizations l10n) =>
+    switch (preset) {
+      PedalPreset.universal => l10n.settingsPedalPresetUniversal,
+      PedalPreset.airTurn => l10n.settingsPedalPresetAirTurn,
+      PedalPreset.blueTurn => l10n.settingsPedalPresetBlueTurn,
+      PedalPreset.donner => l10n.settingsPedalPresetDonner,
+      PedalPreset.custom => l10n.settingsPedalPresetCustom,
+    };
+
+Future<void> showSettingsChoiceSheet<T>({
+  required BuildContext context,
+  required String title,
+  required T selected,
+  required List<(T, String)> options,
+  required ValueChanged<T> onSelected,
+}) async {
+  await showShellModalBottomSheet<void>(
+    context: context,
+    builder: (sheetContext) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              child: Text(title, style: Theme.of(context).textTheme.titleLarge),
+            ),
+            RadioGroup<T>(
+              groupValue: selected,
+              onChanged: (value) {
+                if (value == null) return;
+                onSelected(value);
+                Navigator.of(sheetContext).pop();
+              },
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final (value, label) in options)
+                    RadioListTile<T>(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(label),
+                      value: value,
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class SettingsChoiceRow<T> extends StatelessWidget {
+  const SettingsChoiceRow({
+    super.key,
+    required this.title,
+    required this.valueLabel,
+    required this.selected,
+    required this.options,
+    required this.onSelected,
+  });
+
+  final String title;
+  final String valueLabel;
+  final T selected;
+  final List<(T, String)> options;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    type: MaterialType.transparency,
+    child: ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: Text(valueLabel),
+      trailing: const Icon(LucideIcons.chevronRight, size: 18),
+      onTap: () => showSettingsChoiceSheet<T>(
+        context: context,
+        title: title,
+        selected: selected,
+        options: options,
+        onSelected: onSelected,
+      ),
+    ),
+  );
+}
+
 class SettingsPage extends ConsumerStatefulWidget {
-  const SettingsPage({super.key, this.initialTab = SettingsTab.account});
+  const SettingsPage({
+    super.key,
+    this.initialTab = SettingsTab.account,
+    this.title,
+    this.category,
+  });
 
   final SettingsTab initialTab;
+  final String? title;
+  final String? category;
 
   @override
   ConsumerState<SettingsPage> createState() => _SettingsPageState();
 }
 
 class _SettingsPageState extends ConsumerState<SettingsPage> {
-  late SettingsTab _tab = widget.initialTab;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
 
     return Scaffold(
-      appBar: AppBar(
-        title: Text(l10n.settingsTitle),
-        // Settings is a shell branch (like the tools), so the leading button
-        // toggles the drawer/sidebar instead of popping.
-        leading: const ShellLeadingButton(),
-      ),
-      body: Column(
-        children: [
-          _TabBar(selected: _tab, onChanged: (t) => setState(() => _tab = t)),
-          Expanded(
-            child: switch (_tab) {
-              SettingsTab.account => const _AccountTab(),
-              SettingsTab.workspace => const _WorkspaceTab(),
-              SettingsTab.service => const _ServiceTab(),
-              SettingsTab.song => const _SongTab(),
-              SettingsTab.appearance => const _AppearanceTab(),
-            },
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _TabBar extends StatelessWidget {
-  const _TabBar({required this.selected, required this.onChanged});
-
-  final SettingsTab selected;
-  final ValueChanged<SettingsTab> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-
-    final tabs = [
-      (SettingsTab.account, l10n.settingsTabAccount, LucideIcons.user),
-      (SettingsTab.workspace, l10n.settingsTabWorkspace, LucideIcons.building),
-      (SettingsTab.service, l10n.settingsTabService, LucideIcons.calendarDays),
-      (SettingsTab.song, l10n.settingsTabSong, LucideIcons.music),
-      (SettingsTab.appearance, l10n.settingsTabAppearance, LucideIcons.palette),
-    ];
-
-    final tokens = HosannaTokens.of(context);
-    return Container(
-      margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: tokens.subtleFill,
-        borderRadius: BorderRadius.circular(HosannaRadii.md),
-        border: Border.all(color: tokens.cardBorder),
-      ),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final (tab, label, icon) in tabs)
-              SizedBox(
-                width: 88,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => onChanged(tab),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    curve: Curves.easeOut,
-                    padding: const EdgeInsets.symmetric(
-                      vertical: 10,
-                      horizontal: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: selected == tab
-                          ? theme.colorScheme.primary
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          icon,
-                          size: 20,
-                          color: selected == tab
-                              ? theme.colorScheme.onPrimary
-                              : theme.colorScheme.onSurfaceVariant,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: selected == tab
-                                ? theme.colorScheme.onPrimary
-                                : theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      appBar: AppBar(title: Text(widget.title ?? l10n.settingsTitle)),
+      body: switch (widget.category) {
+        'notifications' => const _NotificationsPage(),
+        'privacy' => const _PrivacyPage(),
+        _ => switch (widget.initialTab) {
+          SettingsTab.account => _AccountTab(section: widget.category),
+          SettingsTab.workspace => _WorkspaceTab(section: widget.category),
+          SettingsTab.service => _ServiceTab(section: widget.category),
+          SettingsTab.song => _SongTab(section: widget.category),
+          SettingsTab.appearance => const _AppearanceTab(),
+        },
+      },
     );
   }
 }
@@ -162,7 +161,9 @@ class _TabBar extends StatelessWidget {
 // ── Account tab ─────────────────────────────────────────────────────────────
 
 class _AccountTab extends ConsumerStatefulWidget {
-  const _AccountTab();
+  const _AccountTab({this.section});
+
+  final String? section;
 
   @override
   ConsumerState<_AccountTab> createState() => _AccountTabState();
@@ -239,7 +240,7 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
 
   Future<void> _savePassword() async {
     final l10n = AppLocalizations.of(context);
-    if (_newPwdCtrl.text.length < 6) {
+    if (_newPwdCtrl.text.length < 8) {
       setState(() => _error = l10n.authPasswordMinLength);
       return;
     }
@@ -285,76 +286,54 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
       children: [
         // Profile card.
         _Card(
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final isNarrow =
-                  constraints.maxWidth < 360; // tweak breakpoint as needed
-
-              final avatarAndInfo = Row(
-                children: [
-                  Builder(
-                    builder: (context) {
-                      final hasImage = imageUrl != null && imageUrl.isNotEmpty;
-                      return CircleAvatar(
-                        radius: 30,
-                        foregroundImage: hasImage
-                            ? CachedNetworkImageProvider(imageUrl)
-                            : null,
-                        onForegroundImageError: hasImage
-                            ? (exception, stackTrace) {
-                                debugPrint('Failed to load avatar: $exception');
-                              }
-                            : null,
-                        child: Text(
-                          _initials(user?.name ?? ''),
-                          style: theme.textTheme.titleLarge,
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          user?.name ?? '—',
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          user?.email ?? '—',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+          child: Row(
+            children: [
+              Builder(
+                builder: (context) {
+                  final hasImage = imageUrl != null && imageUrl.isNotEmpty;
+                  return CircleAvatar(
+                    radius: 30,
+                    foregroundImage: hasImage
+                        ? CachedNetworkImageProvider(imageUrl)
+                        : null,
+                    onForegroundImageError: hasImage
+                        ? (exception, stackTrace) {
+                            debugPrint('Failed to load avatar: $exception');
+                          }
+                        : null,
+                    child: Text(
+                      _initials(user?.name ?? ''),
+                      style: theme.textTheme.titleLarge,
                     ),
-                  ),
-                  if (!isNarrow) ...[
-                    const SizedBox(width: 16),
-                    _signOutButton(theme, l10n),
+                  );
+                },
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      user?.name ?? '—',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      user?.email ?? '—',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ],
-                ],
-              );
-
-              if (!isNarrow) return avatarAndInfo;
-
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  avatarAndInfo,
-                  const SizedBox(height: 12),
-                  _signOutButton(theme, l10n),
-                ],
-              );
-            },
+                ),
+              ),
+            ],
           ),
         ),
         const SizedBox(height: 16),
@@ -489,7 +468,18 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
             children: [
               _SectionLabel(l10n.authAccount),
               const SizedBox(height: 12),
-              _InfoRow(label: l10n.settingsUserId, value: user?.id ?? '—'),
+              _InfoRow(
+                label: l10n.settingsUserId,
+                value: user?.id ?? '—',
+                onTap: user == null
+                    ? null
+                    : () {
+                        Clipboard.setData(ClipboardData(text: user.id));
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(l10n.settingsCopied)),
+                        );
+                      },
+              ),
               const SizedBox(height: 8),
               _InfoRow(
                 label: l10n.settingsActiveOrg,
@@ -499,67 +489,42 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
           ),
         ),
         const SizedBox(height: 12),
-        const _NotificationsCard(),
-        const SizedBox(height: 12),
         _Card(
-          child: SwitchListTile(
-            secondary: const Icon(LucideIcons.chartNoAxesColumn),
-            title: Text(l10n.settingsAnalytics),
-            subtitle: Text(l10n.settingsAnalyticsDescription),
-            value: ref.watch(settingsControllerProvider).analyticsEnabled,
-            onChanged: (enabled) async {
-              ref
-                  .read(settingsControllerProvider.notifier)
-                  .setAnalyticsEnabled(enabled);
-              final config = ref.read(appConfigProvider);
-              final analytics = AnalyticsService.instance;
-              if (enabled && config.postHogApiKey.isNotEmpty) {
-                await analytics.init(
-                  apiKey: config.postHogApiKey,
-                  host: config.postHogHost,
-                );
-              }
-              await analytics.setEnabled(enabled);
-              if (enabled) await analytics.track(const AppLaunched());
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        _Card(
-          child: Column(
-            children: [
-              ListTile(
-                leading: const Icon(LucideIcons.shieldCheck),
-                title: Text(l10n.settingsPrivacyPolicy),
-                trailing: const Icon(LucideIcons.externalLink, size: 18),
-                onTap: () => launchUrl(
-                  Uri.parse('https://hosanna.live/privacy'),
-                  mode: LaunchMode.externalApplication,
-                ),
-              ),
-              ListTile(
-                leading: const Icon(LucideIcons.fileText),
-                title: Text(l10n.settingsTermsOfService),
-                trailing: const Icon(LucideIcons.externalLink, size: 18),
-                onTap: () => launchUrl(
-                  Uri.parse('https://hosanna.live/terms'),
-                  mode: LaunchMode.externalApplication,
-                ),
-              ),
-            ],
+          child: ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: Icon(LucideIcons.logOut, color: theme.colorScheme.error),
+            title: Text(
+              l10n.authSignOut,
+              style: TextStyle(color: theme.colorScheme.error),
+            ),
+            onTap: () => _confirmSignOut(context),
           ),
         ),
       ],
     );
   }
 
-  Widget _signOutButton(ThemeData theme, AppLocalizations l10n) {
-    return OutlinedButton.icon(
-      style: OutlinedButton.styleFrom(foregroundColor: theme.colorScheme.error),
-      icon: const Icon(LucideIcons.logOut, size: 16),
-      label: Text(l10n.authSignOut),
-      onPressed: () => ref.read(authControllerProvider.notifier).signOut(),
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
+    final shouldSignOut = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.authSignOut),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(l10n.settingsCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.authSignOut),
+          ),
+        ],
+      ),
     );
+    if (shouldSignOut == true) {
+      await ref.read(authControllerProvider.notifier).signOut();
+    }
   }
 
   String _initials(String name) {
@@ -572,7 +537,9 @@ class _AccountTabState extends ConsumerState<_AccountTab> {
 // ── Workspace tab ────────────────────────────────────────────────────────────
 
 class _WorkspaceTab extends ConsumerStatefulWidget {
-  const _WorkspaceTab();
+  const _WorkspaceTab({this.section});
+
+  final String? section;
 
   @override
   ConsumerState<_WorkspaceTab> createState() => _WorkspaceTabState();
@@ -645,193 +612,206 @@ class _WorkspaceTabState extends ConsumerState<_WorkspaceTab> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        if (!auth.hasActiveSubscription) ...[
+        if (widget.section != 'sync') ...[
+          if (!auth.hasActiveSubscription) ...[
+            _Card(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    LucideIcons.alertTriangle,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          l10n.settingsSubscriptionInactive,
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontWeight: FontWeight.w800,
+                            color: theme.colorScheme.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          l10n.settingsSubscriptionInactiveDesc,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+          // Organization overview.
           _Card(
-            child: Row(
+            child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(LucideIcons.alertTriangle, color: theme.colorScheme.error),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.settingsSubscriptionInactive,
-                        style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
-                          color: theme.colorScheme.error,
+                Row(
+                  children: [
+                    Icon(
+                      LucideIcons.building,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            org?.name ?? l10n.settingsOrganization,
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            'Slug: ${org?.slug ?? '—'}',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (org != null)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.tertiaryContainer,
+                          borderRadius: BorderRadius.circular(999),
+                          border: Border.all(
+                            color: theme.colorScheme.tertiary.withValues(
+                              alpha: 0.45,
+                            ),
+                          ),
+                        ),
+                        child: Text(
+                          l10n.settingsActive,
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: theme.colorScheme.onTertiaryContainer,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        l10n.settingsSubscriptionInactiveDesc,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+                  ],
+                ),
+
+                // Org switcher (only if user belongs to several).
+                if (_orgs.length > 1) ...[
+                  const Divider(height: 24),
+                  _SectionLabel(l10n.settingsSwitchOrg),
+                  const SizedBox(height: 8),
+                  for (final o in _orgs)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      title: Text(o.name),
+                      subtitle: Text(o.slug),
+                      trailing: o.slug == org?.slug
+                          ? Icon(
+                              LucideIcons.checkCircle2,
+                              color: theme.colorScheme.primary,
+                            )
+                          : const Icon(LucideIcons.circle),
+                      enabled:
+                          !_switching && !sync.isSyncing && o.slug != org?.slug,
+                      onTap: () => _switchOrg(o.slug),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+
+        if (widget.section != 'organisation') ...[
+          // Sync.
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      LucideIcons.database,
+                      color: theme.colorScheme.primary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.settingsSyncLibrary,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          Text(
+                            l10n.settingsSyncLibraryDesc,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.center,
+                  child: FilledButton.icon(
+                    onPressed: sync.isSyncing
+                        ? null
+                        : () => syncController.syncAll(),
+                    icon: sync.isSyncing
+                        ? const SizedBox(
+                            height: 16,
+                            width: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(LucideIcons.refreshCw),
+                    label: Text(l10n.settingsSyncNow),
                   ),
+                ),
+                const SizedBox(height: 12),
+                _InfoRow(label: l10n.settingsLastSync, value: lastSync),
+                const SizedBox(height: 8),
+                _InfoRow(
+                  label: l10n.settingsSyncState,
+                  value: switch (sync.status) {
+                    SyncStatus.syncing => l10n.syncSyncing,
+                    SyncStatus.synced => l10n.syncSynced,
+                    SyncStatus.error => l10n.syncError,
+                    SyncStatus.offline => l10n.syncOffline,
+                    SyncStatus.idle => l10n.syncSynced,
+                  },
+                ),
+                const SizedBox(height: 8),
+                _InfoRow(
+                  label: l10n.settingsLocalSongs,
+                  value: '${songs.length}',
+                ),
+                const SizedBox(height: 8),
+                _InfoRow(
+                  label: l10n.settingsSavedServices,
+                  value: '${services.length}',
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
         ],
-        // Organization overview.
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(LucideIcons.building, color: theme.colorScheme.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          org?.name ?? l10n.settingsOrganization,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          'Slug: ${org?.slug ?? '—'}',
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (org != null)
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.tertiaryContainer,
-                        borderRadius: BorderRadius.circular(999),
-                        border: Border.all(
-                          color: theme.colorScheme.tertiary.withValues(
-                            alpha: 0.45,
-                          ),
-                        ),
-                      ),
-                      child: Text(
-                        l10n.settingsActive,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onTertiaryContainer,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-
-              // Org switcher (only if user belongs to several).
-              if (_orgs.length > 1) ...[
-                const Divider(height: 24),
-                _SectionLabel(l10n.settingsSwitchOrg),
-                const SizedBox(height: 8),
-                for (final o in _orgs)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(o.name),
-                    subtitle: Text(o.slug),
-                    trailing: o.slug == org?.slug
-                        ? Icon(
-                            LucideIcons.checkCircle2,
-                            color: theme.colorScheme.primary,
-                          )
-                        : const Icon(LucideIcons.circle),
-                    enabled:
-                        !_switching && !sync.isSyncing && o.slug != org?.slug,
-                    onTap: () => _switchOrg(o.slug),
-                  ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-
-        // Sync.
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(LucideIcons.database, color: theme.colorScheme.primary),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.settingsSyncLibrary,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        Text(
-                          l10n.settingsSyncLibraryDesc,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.center,
-                child: FilledButton.icon(
-                  onPressed: sync.isSyncing
-                      ? null
-                      : () => syncController.syncAll(),
-                  icon: sync.isSyncing
-                      ? const SizedBox(
-                          height: 16,
-                          width: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(LucideIcons.refreshCw),
-                  label: Text(l10n.settingsSyncNow),
-                ),
-              ),
-              const SizedBox(height: 12),
-              _InfoRow(label: l10n.settingsLastSync, value: lastSync),
-              const SizedBox(height: 8),
-              _InfoRow(
-                label: l10n.settingsSyncState,
-                value: switch (sync.status) {
-                  SyncStatus.syncing => l10n.syncSyncing,
-                  SyncStatus.synced => l10n.syncSynced,
-                  SyncStatus.error => l10n.syncError,
-                  SyncStatus.offline => l10n.syncOffline,
-                  SyncStatus.idle => l10n.syncSynced,
-                },
-              ),
-              const SizedBox(height: 8),
-              _InfoRow(
-                label: l10n.settingsLocalSongs,
-                value: '${songs.length}',
-              ),
-              const SizedBox(height: 8),
-              _InfoRow(
-                label: l10n.settingsSavedServices,
-                value: '${services.length}',
-              ),
-            ],
-          ),
-        ),
       ],
     );
   }
@@ -840,7 +820,9 @@ class _WorkspaceTabState extends ConsumerState<_WorkspaceTab> {
 // ── Service tab ─────────────────────────────────────────────────────────────
 
 class _ServiceTab extends ConsumerWidget {
-  const _ServiceTab();
+  const _ServiceTab({this.section});
+
+  final String? section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -853,231 +835,241 @@ class _ServiceTab extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _Card(
-          child: _SwitchRow(
-            icon: LucideIcons.music,
-            iconColor: theme.colorScheme.primary,
-            title: l10n.settingsMusicianMode,
-            subtitle: l10n.settingsMusicianModeDesc,
-            value: settings.musicianMode,
-            onChanged: (value) {
-              settingsController.setMusicianMode(value);
-              // Musician mode implies chords; turning it off hides them too.
-              displayController.setShowChords(value);
-            },
-          ),
-        ),
-        const SizedBox(height: 12),
-        _Card(
-          child: _SwitchRow(
-            icon: LucideIcons.panelLeft,
-            iconColor: theme.colorScheme.secondary,
-            title: l10n.settingsServiceOrderSidePanel,
-            subtitle: l10n.settingsServiceOrderSidePanelDesc,
-            value: settings.serviceOrderSidePanel,
-            onChanged: settingsController.setServiceOrderSidePanel,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _Card(
-          child: _SwitchRow(
-            icon: LucideIcons.smartphone,
-            iconColor: theme.colorScheme.tertiary,
-            title: l10n.settingsKeepAwake,
-            subtitle: l10n.settingsKeepAwakeDesc,
-            value: settings.keepScreenAwake,
-            onChanged: settingsController.setKeepScreenAwake,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _Card(
-          child: _SwitchRow(
-            icon: LucideIcons.pencil,
-            iconColor: theme.colorScheme.primary,
-            title: l10n.settingsSyncAnnotations,
-            subtitle: l10n.settingsSyncAnnotationsDesc,
-            value: settings.syncAnnotations,
-            onChanged: settingsController.setSyncAnnotations,
-          ),
-        ),
-        const SizedBox(height: 12),
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _SwitchRow(
-                icon: LucideIcons.keyboard,
-                iconColor: theme.colorScheme.secondary,
-                title: l10n.settingsPedalEnabled,
-                subtitle: l10n.settingsPedalEnabledDesc,
-                value: settings.pedalEnabled,
-                onChanged: settingsController.setPedalEnabled,
-              ),
-              if (settings.pedalEnabled) ...[
-                const SizedBox(height: 8),
-                const Divider(height: 1),
-                const SizedBox(height: 8),
-                Text(
-                  l10n.settingsPedalActionMode,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                RadioGroup<PedalActionMode>(
-                  groupValue: settings.pedalActionMode,
-                  onChanged: (value) {
-                    if (value == null) return;
-                    settingsController.setPedalActionMode(value);
-                  },
-                  child: Column(
-                    children: [
-                      RadioListTile<PedalActionMode>(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(l10n.settingsPedalActionNavigate),
-                        value: PedalActionMode.navigateSongs,
-                      ),
-                      RadioListTile<PedalActionMode>(
-                        contentPadding: EdgeInsets.zero,
-                        dense: true,
-                        title: Text(l10n.settingsPedalActionScroll),
-                        value: PedalActionMode.scrollPage,
-                      ),
-                    ],
-                  ),
-                ),
-                ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(l10n.settingsPedalPreset),
-                  trailing: DropdownButton<PedalPreset>(
-                    value: settings.pedalPreset,
-                    underline: const SizedBox.shrink(),
-                    items: [
-                      DropdownMenuItem(
-                        value: PedalPreset.universal,
-                        child: Text(l10n.settingsPedalPresetUniversal),
-                      ),
-                      DropdownMenuItem(
-                        value: PedalPreset.airTurn,
-                        child: Text(l10n.settingsPedalPresetAirTurn),
-                      ),
-                      DropdownMenuItem(
-                        value: PedalPreset.blueTurn,
-                        child: Text(l10n.settingsPedalPresetBlueTurn),
-                      ),
-                      DropdownMenuItem(
-                        value: PedalPreset.donner,
-                        child: Text(l10n.settingsPedalPresetDonner),
-                      ),
-                      DropdownMenuItem(
-                        value: PedalPreset.custom,
-                        child: Text(l10n.settingsPedalPresetCustom),
-                      ),
-                    ],
-                    onChanged: (value) {
-                      if (value == null) return;
-                      settingsController.setPedalPreset(value);
-                    },
-                  ),
-                ),
-                if (settings.pedalPreset == PedalPreset.custom) ...[
-                  _PedalCustomKeyRow(
-                    label: l10n.settingsPedalCustomPrev,
-                    keyId: settings.pedalCustomPrevKeyId,
-                    onCapture: () async {
-                      final keyId = await _capturePedalKey(context);
-                      if (keyId != null) {
-                        settingsController.setPedalCustomPrevKeyId(keyId);
-                      }
-                    },
-                  ),
-                  _PedalCustomKeyRow(
-                    label: l10n.settingsPedalCustomNext,
-                    keyId: settings.pedalCustomNextKeyId,
-                    onCapture: () async {
-                      final keyId = await _capturePedalKey(context);
-                      if (keyId != null) {
-                        settingsController.setPedalCustomNextKeyId(keyId);
-                      }
-                    },
-                  ),
-                ],
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Material(
-          color: theme.colorScheme.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-            side: BorderSide(
-              color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
+        if (section != 'pedal') ...[
+          _Card(
+            child: _SwitchRow(
+              icon: LucideIcons.music,
+              iconColor: theme.colorScheme.onSurfaceVariant,
+              title: l10n.settingsMusicianMode,
+              subtitle: l10n.settingsMusicianModeDesc,
+              value: settings.musicianMode,
+              onChanged: (value) {
+                settingsController.setMusicianMode(value);
+                // Musician mode implies chords; turning it off hides them too.
+                displayController.setShowChords(value);
+              },
             ),
           ),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: () async {
-              await ref.read(setupControllerProvider.notifier).reset();
-              if (!context.mounted) return;
-              context.go('/setup');
-            },
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(14),
-                    child: Image.asset(
-                      HosannaIllustrations.setupWelcome,
-                      width: 72,
-                      height: 72,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        width: 72,
-                        height: 72,
-                        color: theme.colorScheme.primary.withValues(
-                          alpha: 0.12,
-                        ),
-                        child: Icon(
-                          LucideIcons.sparkles,
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 14),
-                  Expanded(
+          const SizedBox(height: 12),
+        ],
+        if (section != 'pedal') ...[
+          _Card(
+            child: _SwitchRow(
+              icon: LucideIcons.panelLeft,
+              iconColor: theme.colorScheme.onSurfaceVariant,
+              title: l10n.settingsServiceOrderSidePanel,
+              subtitle: l10n.settingsServiceOrderSidePanelDesc,
+              value: settings.serviceOrderSidePanel,
+              onChanged: settingsController.setServiceOrderSidePanel,
+            ),
+          ),
+        ],
+        if (section != 'pedal') ...[
+          const SizedBox(height: 12),
+          _Card(
+            child: _SwitchRow(
+              icon: LucideIcons.smartphone,
+              iconColor: theme.colorScheme.onSurfaceVariant,
+              title: l10n.settingsKeepAwake,
+              subtitle: l10n.settingsKeepAwakeDesc,
+              value: settings.keepScreenAwake,
+              onChanged: settingsController.setKeepScreenAwake,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _Card(
+            child: _SwitchRow(
+              icon: LucideIcons.pencil,
+              iconColor: theme.colorScheme.onSurfaceVariant,
+              title: l10n.settingsSyncAnnotations,
+              subtitle: l10n.settingsSyncAnnotationsDesc,
+              value: settings.syncAnnotations,
+              onChanged: settingsController.setSyncAnnotations,
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (section != 'stage') ...[
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SwitchRow(
+                  icon: LucideIcons.keyboard,
+                  iconColor: theme.colorScheme.onSurfaceVariant,
+                  title: l10n.settingsPedalEnabled,
+                  subtitle: l10n.settingsPedalEnabledDesc,
+                  value: settings.pedalEnabled,
+                  onChanged: settingsController.setPedalEnabled,
+                ),
+                Opacity(
+                  opacity: settings.pedalEnabled ? 1 : 0.45,
+                  child: IgnorePointer(
+                    ignoring: !settings.pedalEnabled,
                     child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          l10n.settingsRedoSetup,
-                          style: theme.textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: -0.2,
-                          ),
+                        const SizedBox(height: 8),
+                        const Divider(height: 1),
+                        const SizedBox(height: 8),
+                        SettingsChoiceRow<PedalActionMode>(
+                          title: l10n.settingsPedalActionMode,
+                          valueLabel:
+                              settings.pedalActionMode ==
+                                  PedalActionMode.navigateSongs
+                              ? l10n.settingsPedalActionNavigate
+                              : l10n.settingsPedalActionScroll,
+                          selected: settings.pedalActionMode,
+                          options: [
+                            (
+                              PedalActionMode.navigateSongs,
+                              l10n.settingsPedalActionNavigate,
+                            ),
+                            (
+                              PedalActionMode.scrollPage,
+                              l10n.settingsPedalActionScroll,
+                            ),
+                          ],
+                          onSelected: settingsController.setPedalActionMode,
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          l10n.settingsRedoSetupDesc,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            height: 1.35,
+                        SettingsChoiceRow<PedalPreset>(
+                          title: l10n.settingsPedalPreset,
+                          valueLabel: _pedalPresetName(
+                            settings.pedalPreset,
+                            l10n,
                           ),
+                          selected: settings.pedalPreset,
+                          options: [
+                            (
+                              PedalPreset.universal,
+                              l10n.settingsPedalPresetUniversal,
+                            ),
+                            (
+                              PedalPreset.airTurn,
+                              l10n.settingsPedalPresetAirTurn,
+                            ),
+                            (
+                              PedalPreset.blueTurn,
+                              l10n.settingsPedalPresetBlueTurn,
+                            ),
+                            (
+                              PedalPreset.donner,
+                              l10n.settingsPedalPresetDonner,
+                            ),
+                            (
+                              PedalPreset.custom,
+                              l10n.settingsPedalPresetCustom,
+                            ),
+                          ],
+                          onSelected: settingsController.setPedalPreset,
                         ),
+                        if (settings.pedalPreset == PedalPreset.custom) ...[
+                          _PedalCustomKeyRow(
+                            label: l10n.settingsPedalCustomPrev,
+                            keyId: settings.pedalCustomPrevKeyId,
+                            onCapture: () async {
+                              final keyId = await _capturePedalKey(context);
+                              if (keyId != null) {
+                                settingsController.setPedalCustomPrevKeyId(
+                                  keyId,
+                                );
+                              }
+                            },
+                          ),
+                          _PedalCustomKeyRow(
+                            label: l10n.settingsPedalCustomNext,
+                            keyId: settings.pedalCustomNextKeyId,
+                            onCapture: () async {
+                              final keyId = await _capturePedalKey(context);
+                              if (keyId != null) {
+                                settingsController.setPedalCustomNextKeyId(
+                                  keyId,
+                                );
+                              }
+                            },
+                          ),
+                        ],
                       ],
                     ),
                   ),
-                  Icon(
-                    LucideIcons.chevronRight,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (section != 'pedal') ...[
+          Material(
+            color: theme.colorScheme.surface,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: BorderSide(
+                color: theme.colorScheme.outlineVariant.withValues(alpha: 0.55),
+              ),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: () async {
+                await ref.read(setupControllerProvider.notifier).reset();
+                if (!context.mounted) return;
+                context.go('/setup');
+              },
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.asset(
+                        HosannaIllustrations.setupWelcome,
+                        width: 72,
+                        height: 72,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Container(
+                          width: 72,
+                          height: 72,
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.12,
+                          ),
+                          child: Icon(
+                            LucideIcons.sparkles,
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l10n.settingsRedoSetup,
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -0.2,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.settingsRedoSetupDesc,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      LucideIcons.chevronRight,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -1103,27 +1095,20 @@ class _AppearanceTab extends ConsumerWidget {
             children: [
               _SectionLabel(l10n.settingsTheme),
               const SizedBox(height: 12),
-              SegmentedButton<AppThemeMode>(
-                segments: [
-                  ButtonSegment(
-                    value: AppThemeMode.system,
-                    label: Text(l10n.settingsThemeSystem),
-                    icon: const Icon(LucideIcons.sunMedium),
-                  ),
-                  ButtonSegment(
-                    value: AppThemeMode.light,
-                    label: Text(l10n.settingsThemeLight),
-                    icon: const Icon(LucideIcons.sun),
-                  ),
-                  ButtonSegment(
-                    value: AppThemeMode.dark,
-                    label: Text(l10n.settingsThemeDark),
-                    icon: const Icon(LucideIcons.moon),
-                  ),
+              SettingsChoiceRow<AppThemeMode>(
+                title: l10n.settingsTheme,
+                valueLabel: switch (settings.themeMode) {
+                  AppThemeMode.system => l10n.settingsThemeSystem,
+                  AppThemeMode.light => l10n.settingsThemeLight,
+                  AppThemeMode.dark => l10n.settingsThemeDark,
+                },
+                selected: settings.themeMode,
+                options: [
+                  (AppThemeMode.system, l10n.settingsThemeSystem),
+                  (AppThemeMode.light, l10n.settingsThemeLight),
+                  (AppThemeMode.dark, l10n.settingsThemeDark),
                 ],
-                selected: {settings.themeMode},
-                onSelectionChanged: (s) =>
-                    settingsController.setThemeMode(s.first),
+                onSelected: settingsController.setThemeMode,
               ),
               const SizedBox(height: 16),
               SwitchListTile(
@@ -1137,24 +1122,22 @@ class _AppearanceTab extends ConsumerWidget {
         ),
         const SizedBox(height: 12),
         _Card(
-          child: ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(LucideIcons.globe),
-            title: Text(l10n.settingsLanguageLabel),
-            trailing: DropdownButton<String?>(
-              value: settings.localeCode,
-              underline: const SizedBox.shrink(),
-              items: [
-                DropdownMenuItem(
-                  value: null,
-                  child: Text(l10n.settingsLanguageSystem),
-                ),
-                const DropdownMenuItem(value: 'pt', child: Text('Português')),
-                const DropdownMenuItem(value: 'en', child: Text('English')),
-                const DropdownMenuItem(value: 'es', child: Text('Español')),
-              ],
-              onChanged: settingsController.setLocale,
-            ),
+          child: SettingsChoiceRow<String?>(
+            title: l10n.settingsLanguageLabel,
+            valueLabel: switch (settings.localeCode) {
+              'pt' => 'Português',
+              'en' => 'English',
+              'es' => 'Español',
+              _ => l10n.settingsLanguageSystem,
+            },
+            selected: settings.localeCode,
+            options: [
+              (null, l10n.settingsLanguageSystem),
+              ('pt', 'Português'),
+              ('en', 'English'),
+              ('es', 'Español'),
+            ],
+            onSelected: (code) => settingsController.setLocale(code),
           ),
         ),
       ],
@@ -1163,7 +1146,9 @@ class _AppearanceTab extends ConsumerWidget {
 }
 
 class _SongTab extends ConsumerWidget {
-  const _SongTab();
+  const _SongTab({this.section});
+
+  final String? section;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -1172,144 +1157,112 @@ class _SongTab extends ConsumerWidget {
     final display = ref.watch(songDisplaySettingsProvider);
     final controller = ref.read(songDisplaySettingsProvider.notifier);
     final notation = ChordNotationRegistry.resolve(display.chordNotationId);
+    final instrument = instrumentRegistry.resolve(display.instrument);
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                l10n.songChordNotation,
-                style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                l10n.songChordNotationDescription,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: notation.id,
-                decoration: const InputDecoration(isDense: true),
-                items: [
-                  for (final system in ChordNotationRegistry.systems)
-                    DropdownMenuItem(
-                      value: system.id,
-                      child: Text(_notationName(system.id, l10n)),
-                    ),
-                ],
-                onChanged: (id) {
-                  if (id != null) controller.setChordNotation(id);
-                },
-              ),
-            ],
+        if (section != 'instrument') ...[
+          _Card(
+            child: SettingsChoiceRow<String>(
+              title: l10n.songChordNotation,
+              valueLabel: _notationName(notation.id, l10n),
+              selected: notation.id,
+              options: [
+                for (final system in ChordNotationRegistry.systems)
+                  (system.id, _notationName(system.id, l10n)),
+              ],
+              onSelected: controller.setChordNotation,
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        _Card(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  _SectionLabel(
-                    '${l10n.songFontSize} (${display.fontSize.toInt()}px)',
-                  ),
-                  Text(
-                    l10n.settingsFontPreview,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: display.fontSize,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: display.fontSize
-                    .clamp(
-                      SongDisplaySettings.minFontSize,
-                      SongDisplaySettings.maxFontSize,
-                    )
-                    .toDouble(),
-                min: SongDisplaySettings.minFontSize,
-                max: SongDisplaySettings.maxFontSize,
-                divisions:
-                    ((SongDisplaySettings.maxFontSize -
-                                SongDisplaySettings.minFontSize) /
-                            2)
-                        .round(),
-                label: display.fontSize.toInt().toString(),
-                onChanged: controller.setFontSize,
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        _Card(
-          child: Column(
-            children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.songShowChords),
-                value: display.showChords,
-                onChanged: (_) => controller.toggleShowChords(),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.songShowDiagrams),
-                value: display.showDiagrams,
-                onChanged: (_) => controller.toggleDiagrams(),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(l10n.songTwoColumn),
-                value: display.twoColumn,
-                onChanged: (_) => controller.toggleTwoColumn(),
-              ),
-              const Divider(),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          const SizedBox(height: 12),
+          _Card(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(LucideIcons.music, size: 20),
-                        const SizedBox(width: 8),
-                        Text(
-                          l10n.songInstrument,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    _SectionLabel(
+                      '${l10n.songFontSize} (${display.fontSize.toInt()}px)',
                     ),
-                    const SizedBox(height: 8),
-                    InstrumentSelector(
-                      selected: display.instrument,
-                      onChanged: controller.setInstrument,
+                    Text(
+                      l10n.settingsFontPreview,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontSize: display.fontSize,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ],
                 ),
-              ),
-            ],
+                Slider(
+                  value: display.fontSize
+                      .clamp(
+                        SongDisplaySettings.minFontSize,
+                        SongDisplaySettings.maxFontSize,
+                      )
+                      .toDouble(),
+                  min: SongDisplaySettings.minFontSize,
+                  max: SongDisplaySettings.maxFontSize,
+                  divisions:
+                      ((SongDisplaySettings.maxFontSize -
+                                  SongDisplaySettings.minFontSize) /
+                              2)
+                          .round(),
+                  label: display.fontSize.toInt().toString(),
+                  onChanged: controller.setFontSize,
+                ),
+              ],
+            ),
           ),
-        ),
-        const SizedBox(height: 12),
-        _InstrumentSettingsCard(
-          instrumentId: display.instrument,
-          preference: display.currentInstrumentPreference,
-          onChanged: (pref) =>
-              controller.updateInstrumentPreference(display.instrument, pref),
-        ),
+          const SizedBox(height: 12),
+          _Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.songShowChords),
+                  value: display.showChords,
+                  onChanged: (_) => controller.toggleShowChords(),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.songShowDiagrams),
+                  value: display.showDiagrams,
+                  onChanged: (_) => controller.toggleDiagrams(),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(l10n.songTwoColumn),
+                  value: display.twoColumn,
+                  onChanged: (_) => controller.toggleTwoColumn(),
+                ),
+              ],
+            ),
+          ),
+        ],
+        if (section != 'reading') ...[
+          const SizedBox(height: 12),
+          _Card(
+            child: SettingsChoiceRow<String>(
+              title: l10n.songInstrument,
+              valueLabel: instrument.localizedLabel(l10n),
+              selected: instrument.id,
+              options: [
+                for (final item in instrumentRegistry.instruments)
+                  (item.id, item.localizedLabel(l10n)),
+              ],
+              onSelected: controller.setInstrument,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _InstrumentSettingsCard(
+            instrumentId: display.instrument,
+            preference: display.currentInstrumentPreference,
+            onChanged: (pref) =>
+                controller.updateInstrumentPreference(display.instrument, pref),
+          ),
+        ],
       ],
     );
   }
@@ -1645,7 +1598,7 @@ class _NotificationsCardState extends ConsumerState<_NotificationsCard> {
     return _Card(
       child: _SwitchRow(
         icon: LucideIcons.bellRing,
-        iconColor: theme.colorScheme.primary,
+        iconColor: theme.colorScheme.onSurfaceVariant,
         title: l10n.settingsNotifications,
         subtitle: l10n.settingsNotificationsDesc,
         value: notify,
@@ -1656,25 +1609,129 @@ class _NotificationsCardState extends ConsumerState<_NotificationsCard> {
   }
 }
 
+class _NotificationsPage extends StatelessWidget {
+  const _NotificationsPage();
+
+  @override
+  Widget build(BuildContext context) => ListView(
+    padding: const EdgeInsets.all(16),
+    children: const [_NotificationsCard()],
+  );
+}
+
+class _PrivacyPage extends ConsumerWidget {
+  const _PrivacyPage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const _AnalyticsPreferenceCard(),
+        const SizedBox(height: 12),
+        _Card(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Column(
+            children: [
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 48,
+                leading: const Icon(LucideIcons.shieldCheck),
+                title: Text(l10n.settingsPrivacyPolicy),
+                trailing: const Icon(LucideIcons.externalLink, size: 18),
+                onTap: () => launchUrl(
+                  Uri.parse('https://hosanna.live/privacy'),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                minTileHeight: 48,
+                leading: const Icon(LucideIcons.fileText),
+                title: Text(l10n.settingsTermsOfService),
+                trailing: const Icon(LucideIcons.externalLink, size: 18),
+                onTap: () => launchUrl(
+                  Uri.parse('https://hosanna.live/terms'),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+        _Card(
+          child: FutureBuilder<PackageInfo>(
+            future: PackageInfo.fromPlatform(),
+            builder: (context, snapshot) => _InfoRow(
+              label: l10n.settingsVersion,
+              value: snapshot.data == null
+                  ? '—'
+                  : '${snapshot.data!.version} (${snapshot.data!.buildNumber})',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AnalyticsPreferenceCard extends ConsumerWidget {
+  const _AnalyticsPreferenceCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    return _Card(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: SwitchListTile(
+        contentPadding: EdgeInsets.zero,
+        secondary: const Icon(LucideIcons.chartNoAxesColumn),
+        title: Text(l10n.settingsAnalytics),
+        subtitle: Text(l10n.settingsAnalyticsDescription),
+        value: ref.watch(settingsControllerProvider).analyticsEnabled,
+        onChanged: (enabled) async {
+          ref
+              .read(settingsControllerProvider.notifier)
+              .setAnalyticsEnabled(enabled);
+          final config = ref.read(appConfigProvider);
+          final analytics = AnalyticsService.instance;
+          if (enabled && config.postHogApiKey.isNotEmpty) {
+            await analytics.init(
+              apiKey: config.postHogApiKey,
+              host: config.postHogHost,
+            );
+          }
+          await analytics.setEnabled(enabled);
+          if (enabled) await analytics.track(const AppLaunched());
+        },
+      ),
+    );
+  }
+}
+
 // ── Shared widgets ──────────────────────────────────────────────────────────
 
 class _Card extends StatelessWidget {
-  const _Card({required this.child});
+  const _Card({required this.child, this.padding = const EdgeInsets.all(16)});
 
   final Widget child;
+  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+      child: Material(
         color: theme.colorScheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(20),
+          side: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(padding: padding, child: child),
       ),
-      child: child,
     );
   }
 }
@@ -1699,32 +1756,48 @@ class _SectionLabel extends StatelessWidget {
 }
 
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({required this.label, required this.value, this.onTap});
 
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          '$label: ',
-          style: theme.textTheme.bodySmall?.copyWith(
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        Expanded(
-          child: Text(
-            value,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '$label: ',
+              style: theme.textTheme.bodySmall?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
             ),
-          ),
+            Expanded(
+              child: Text(
+                value,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 8),
+              Icon(
+                LucideIcons.copy,
+                size: 16,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ],
         ),
-      ],
+      ),
     );
   }
 }
@@ -1841,39 +1914,45 @@ class _SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: iconColor.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(12),
+    return InkWell(
+      onTap: enabled ? () => onChanged(!value) : null,
+      borderRadius: BorderRadius.circular(12),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color: iconColor.withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Icon(icon, color: iconColor),
           ),
-          child: Icon(icon, color: iconColor),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                title,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w700,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ),
-              Text(
-                subtitle,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                Text(
+                  subtitle,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-        Switch(value: value, onChanged: enabled ? onChanged : null),
-      ],
+          Switch(value: value, onChanged: enabled ? onChanged : null),
+        ],
+      ),
     );
   }
 }

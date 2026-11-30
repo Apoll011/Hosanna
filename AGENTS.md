@@ -226,6 +226,12 @@ Product rules:
 - The ChordPro parser, transpose, and renderer are a Dart port under `lib/features/songs/domain/chordpro/`. Do not import the npm package.
 - Annotations use Firestore plus a REST fallback and a local `.fcv` cache. Keep the offline path intact.
 
+### Optimistic UI
+
+- For server-backed actions, update the UI immediately and assume the action succeeded rather than waiting for the response before showing the result.
+- If the request fails, restore or refresh the affected state and show a clear, actionable error. Do not leave the UI showing a success that the server rejected.
+- If the submitting modal was closed optimistically, reopen it on failure, preserve the user's input, and show the error in the modal. Use friendly copy, for example: "Sorry, we couldn't process your request. Please try again." Do not expose raw backend errors.
+
 ---
 
 ## 9. Tests and validation
@@ -259,6 +265,7 @@ Do not claim a change is tested if only static inspection was performed. Report 
 ## 10. Git and existing changes
 
 - Default branch: `develop`. Do not create feature branches unless explicitly told.
+- Commit completed, verified work in coherent batches as you go; do not wait for the user to ask for a commit unless they requested otherwise.
 - Commit in coherent batches with conventional commits (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`). Focus the subject on why.
 - Never co-author or co-sign commits. No `Co-authored-by`, no model attribution, no agent trailer.
 - Do not push unless asked. Do not force-push, skip hooks, or rewrite shared history.

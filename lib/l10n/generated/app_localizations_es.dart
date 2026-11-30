@@ -132,10 +132,26 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get authPasswordMinLength =>
-      'La contraseña debe tener al menos 6 caracteres.';
+      'La contraseña debe tener al menos 8 caracteres.';
 
   @override
   String get authPasswordsDontMatch => 'Las contraseñas no coinciden.';
+
+  @override
+  String get authTermsPrefix => 'Acepto los';
+
+  @override
+  String get authTermsLink => 'Términos de Servicio';
+
+  @override
+  String get authTermsAnd => 'y la';
+
+  @override
+  String get authPrivacyLink => 'Política de Privacidad';
+
+  @override
+  String get authTermsRequired =>
+      'Acepta los Términos de Servicio y la Política de Privacidad para continuar.';
 
   @override
   String get authRequiredFields => 'Introduce tu correo y contraseña.';
@@ -221,6 +237,10 @@ class AppLocalizationsEs extends AppLocalizations {
       'La verificación de seguridad (captcha) no está configurada.';
 
   @override
+  String get authCaptchaCancelled =>
+      'La verificación de seguridad se canceló o falló. Inténtalo de nuevo.';
+
+  @override
   String get authCaptchaWindowTitle => 'Verificación de seguridad (captcha)';
 
   @override
@@ -266,6 +286,45 @@ class AppLocalizationsEs extends AppLocalizations {
   String get authSocialError => 'No se pudo iniciar sesión.';
 
   @override
+  String get authTwoFactorTitle => 'Verifica tu identidad';
+
+  @override
+  String get authTwoFactorSubtitle =>
+      'Introduce un código de verificación para terminar de iniciar sesión.';
+
+  @override
+  String get authTwoFactorAuthenticator => 'Autenticador';
+
+  @override
+  String get authTwoFactorEmail => 'Correo';
+
+  @override
+  String get authTwoFactorBackup => 'Código de respaldo';
+
+  @override
+  String get authTwoFactorCode => 'Código de verificación';
+
+  @override
+  String get authTwoFactorBackupCode => 'Código de respaldo';
+
+  @override
+  String get authTwoFactorCodeRequired =>
+      'Introduce un código de verificación válido.';
+
+  @override
+  String get authTwoFactorSendCode => 'Enviar código por correo';
+
+  @override
+  String get authTwoFactorCodeSent =>
+      'Enviamos un código de verificación a tu correo.';
+
+  @override
+  String get authTwoFactorVerify => 'Verificar e iniciar sesión';
+
+  @override
+  String get authTwoFactorBackToLogin => 'Volver al inicio de sesión';
+
+  @override
   String get onboardingTitle => 'Bienvenido a Hosanna';
 
   @override
@@ -301,6 +360,16 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get onboardingLoadingInvites => 'Cargando invitaciones…';
+
+  @override
+  String get onboardingVerifyEmailTitle => 'Verifica tu correo';
+
+  @override
+  String get onboardingVerifyEmailDesc =>
+      'Confirma tu correo con el enlace que enviamos para ver las invitaciones de tu iglesia.';
+
+  @override
+  String get onboardingCheckAgain => 'Ya lo verifiqué';
 
   @override
   String get onboardingSignOut => 'Cerrar Sesión';
@@ -483,7 +552,7 @@ class AppLocalizationsEs extends AppLocalizations {
       'El afinador no está disponible para este instrumento.';
 
   @override
-  String get tunerSearching => 'Buscando una nota estable';
+  String get tunerSearching => 'Buscando una nota';
 
   @override
   String get tunerInTune => 'Afinado';
@@ -495,14 +564,13 @@ class AppLocalizationsEs extends AppLocalizations {
   String get tunerSharp => 'Agudo';
 
   @override
-  String get tunerListening => 'Escuchando';
+  String get tunerListening => 'Afinador activo';
 
   @override
   String get tunerStopped => 'Detenido';
 
   @override
-  String get tunerWaitForStablePitch =>
-      'Toca una cuerda y mantén una nota estable.';
+  String get tunerPlayString => 'Toca una cuerda a la vez.';
 
   @override
   String get tunerTarget => 'Cuerda objetivo';
@@ -934,7 +1002,8 @@ class AppLocalizationsEs extends AppLocalizations {
       'El cambio de tonalidad debe ser un número positivo.';
 
   @override
-  String get songsLintInvalidTime => 'El compás debe verse como 4/4 o 6/8.';
+  String get songsLintInvalidTime =>
+      'El compás necesita un numerador de 1 a 16 y un denominador de 2, 4, 8 o 16.';
 
   @override
   String get songsLintInvalidDuration =>
@@ -2198,6 +2267,39 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsCancel => 'Cancelar';
+
+  @override
+  String get settingsReading => 'Lectura';
+
+  @override
+  String get settingsInstrumentCategory => 'Instrumento';
+
+  @override
+  String get settingsStage => 'Cultos y escenario';
+
+  @override
+  String get settingsPedal => 'Pedal de paso de página';
+
+  @override
+  String get settingsSyncOffline => 'Sincronización y modo sin conexión';
+
+  @override
+  String get settingsAppearanceLanguage => 'Apariencia e idioma';
+
+  @override
+  String get settingsPrivacyAbout => 'Privacidad e información';
+
+  @override
+  String get settingsOn => 'Activadas';
+
+  @override
+  String get settingsOff => 'Desactivadas';
+
+  @override
+  String get settingsVersion => 'Versión de la aplicación';
+
+  @override
+  String get settingsCopied => 'Copiado';
 
   @override
   String get settingsSave => 'Guardar';

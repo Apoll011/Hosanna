@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../app/design/illustrations.dart';
 import '../../../app/design/tokens.dart';
+import '../../../app/shell_leading_button.dart';
 import '../../../core/db/database.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
@@ -11,6 +12,7 @@ import '../../../shared/widgets/app_bar_search_field.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/hosanna_surface.dart';
 import '../../../shared/widgets/shell_insets.dart';
+import '../../folders/domain/folder_customization.dart';
 import '../../folders/data/folder_repository.dart';
 import '../../songs/data/song_repository.dart';
 import '../../songs/domain/library_controller.dart';
@@ -18,6 +20,7 @@ import '../../songs/presentation/song_filter_widgets.dart';
 import '../../songs/presentation/song_filters.dart';
 import '../data/collection_repository.dart';
 import 'collection_visuals.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Songs inside one collection — same list patterns as the library, with a
@@ -147,16 +150,23 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
 
     return Scaffold(
       appBar: AppBar(
-        leading: IconButton(
-          icon: const BackButtonIcon(),
-          tooltip: l10n.commonBack,
-          onPressed: () {
-            if (context.canPop()) {
-              context.pop();
-            } else {
-              context.go('/collections');
-            }
-          },
+        leadingWidth: 104,
+        leading: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ShellLeadingButton(),
+            IconButton(
+              icon: const BackButtonIcon(),
+              tooltip: l10n.commonBack,
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go('/collections');
+                }
+              },
+            ),
+          ],
         ),
         title: _searchOpen
             ? AppBarSearchField(
@@ -231,8 +241,7 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
               child: visible.isEmpty
                   ? (hasFilters
                         ? EmptyState(
-                            illustrationAsset:
-                                HosannaIllustrations.emptySearch,
+                            illustrationAsset: HosannaIllustrations.emptySearch,
                             title: l10n.songsNoResults,
                             description: l10n.songsNoResultsDesc,
                             primaryLabel: hasQuery
@@ -241,9 +250,7 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
                             primaryIcon: hasQuery
                                 ? LucideIcons.searchX
                                 : LucideIcons.filterX,
-                            onPrimary: hasQuery
-                                ? _clearSearch
-                                : _resetFilters,
+                            onPrimary: hasQuery ? _clearSearch : _resetFilters,
                             scrollable: true,
                           )
                         : EmptyState(
@@ -305,8 +312,7 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
                               const SizedBox(width: HosannaSpacing.sm),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       song.title,
@@ -334,9 +340,7 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
                               ),
                               IconButton(
                                 icon: Icon(
-                                  isFav
-                                      ? LucideIcons.heart
-                                      : LucideIcons.heart,
+                                  isFav ? LucideIcons.heart : LucideIcons.heart,
                                   color: isFav ? Colors.red : null,
                                 ),
                                 tooltip: l10n.navFavorites,
@@ -372,55 +376,88 @@ class _CollectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final accent = folderColorOf(collection.color);
+    final radius = HosannaRadii.card;
 
     return HosannaSurface(
       elevated: false,
-      padding: const EdgeInsets.all(HosannaSpacing.sm),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      padding: EdgeInsets.zero,
+      borderRadius: radius,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (image != null)
-            ClipRRect(
-              borderRadius: BorderRadius.circular(HosannaRadii.sm),
-              child: Image(
-                image: image!,
-                width: 64,
-                height: 64,
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => CollectionAccentBadge(
-                  colorId: collection.color,
-                  iconId: collection.icon,
-                  size: 64,
-                ),
-              ),
-            )
-          else
-            CollectionAccentBadge(
-              colorId: collection.color,
-              iconId: collection.icon,
-              size: 64,
+          ClipRRect(
+            borderRadius: BorderRadius.vertical(
+              top: Radius.circular(radius.topLeft.x),
             ),
-          const SizedBox(width: HosannaSpacing.sm),
-          Expanded(
+            child: SizedBox(
+              height: 176,
+              child: image != null
+                  ? Image(
+                      image: image!,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, _, _) => ColoredBox(
+                        color: accent.withValues(alpha: 0.10),
+                        child: Center(
+                          child: CollectionAccentBadge(
+                            colorId: collection.color,
+                            iconId: collection.icon,
+                            size: 64,
+                          ),
+                        ),
+                      ),
+                    )
+                  : ColoredBox(
+                      color: accent.withValues(alpha: 0.10),
+                      child: Center(
+                        child: CollectionAccentBadge(
+                          colorId: collection.color,
+                          iconId: collection.icon,
+                          size: 64,
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.all(HosannaSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  songCountLabel,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.primary,
-                    fontWeight: FontWeight.w700,
+                  collection.name,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: HosannaSpacing.xs),
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(HosannaRadii.xs),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: HosannaSpacing.xs,
+                      vertical: HosannaSpacing.xxs,
+                    ),
+                    child: Text(
+                      songCountLabel,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
                 if (description != null && description!.isNotEmpty) ...[
-                  const SizedBox(height: 4),
+                  const SizedBox(height: HosannaSpacing.sm),
                   Text(
                     description!,
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
-                      height: 1.35,
+                      height: 1.4,
                     ),
                   ),
                 ],

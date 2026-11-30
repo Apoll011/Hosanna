@@ -17,7 +17,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// not a failure.
 String authErrorMessage(Object error, AppLocalizations l10n) {
   if (error is CaptchaRequiredException) {
-    return l10n.authCaptchaNotConfigured;
+    return error.cancelled
+        ? l10n.authCaptchaCancelled
+        : l10n.authCaptchaNotConfigured;
   }
   if (error is SocialAuthException) {
     return error.isCancellation ? '' : socialAuthErrorMessage(error, l10n);
@@ -45,6 +47,30 @@ String socialAuthErrorMessage(SocialAuthException error, AppLocalizations l10n) 
     SocialAuthErrorCode.server => l10n.authSocialServerError,
     SocialAuthErrorCode.unknown => l10n.authSocialError,
   };
+}
+
+typedef AuthVerification = ({String? captchaToken, String? appCheckToken});
+
+/// Resolves human/device verification for auth forms:
+/// - On Android/iOS with Firebase App Check available, mints an App Check token
+///   so the Turnstile WebView challenge is skipped.
+/// - Otherwise falls back to the hosted Turnstile WebView when configured.
+Future<AuthVerification> obtainAuthVerification(
+  WidgetRef ref,
+  BuildContext context,
+) async {
+  final appCheckToken = await ref.read(appCheckServiceProvider).getToken();
+  if (appCheckToken != null && appCheckToken.isNotEmpty) {
+    return (captchaToken: null, appCheckToken: appCheckToken);
+  }
+  if (!context.mounted) {
+    return (captchaToken: null, appCheckToken: null);
+  }
+  final captchaToken = await resolveCaptchaToken(
+    context,
+    ref.read(appConfigProvider),
+  );
+  return (captchaToken: captchaToken, appCheckToken: null);
 }
 
 /// Resolves a captcha token (navigating to the Turnstile WebView when the site

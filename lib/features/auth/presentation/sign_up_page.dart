@@ -1,13 +1,15 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../domain/auth_controller.dart';
 import 'auth_scaffold.dart';
 import 'auth_ui_utils.dart';
 import 'social_sign_in_button.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SignUpPage extends ConsumerStatefulWidget {
   const SignUpPage({super.key});
@@ -23,6 +25,7 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
   final _confirm = TextEditingController();
   bool _loading = false;
   bool _socialBusy = false;
+  bool _acceptedTerms = false;
   String? _error;
   bool _obscure = true;
 
@@ -51,12 +54,16 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
       setState(() => _error = l10n.authEmailInvalid);
       return;
     }
-    if (password.length < 6) {
+    if (password.length < 8) {
       setState(() => _error = l10n.authPasswordMinLength);
       return;
     }
     if (password != _confirm.text) {
       setState(() => _error = l10n.authPasswordsDontMatch);
+      return;
+    }
+    if (!_acceptedTerms) {
+      setState(() => _error = l10n.authTermsRequired);
       return;
     }
 
@@ -66,12 +73,15 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
     });
 
     try {
-      final captchaToken = await obtainCaptchaToken(ref, context);
+      final verification = await obtainAuthVerification(ref, context);
       await ref.read(authControllerProvider.notifier).signUp(
             name: name,
             email: email,
             password: password,
-            captchaToken: captchaToken,
+            captchaToken: verification.captchaToken,
+            appCheckToken: verification.appCheckToken,
+            requestSignInCaptcha: () async =>
+                mounted ? obtainCaptchaToken(ref, context) : null,
           );
     } catch (e) {
       if (!mounted) return;
@@ -148,7 +158,54 @@ class _SignUpPageState extends ConsumerState<SignUpPage> {
             decoration: InputDecoration(labelText: l10n.authConfirmPassword),
             onSubmitted: (_) => _submit(),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              Checkbox(
+                value: _acceptedTerms,
+                onChanged: _busy
+                    ? null
+                    : (v) => setState(() => _acceptedTerms = v ?? false),
+              ),
+              Expanded(
+                child: Text.rich(
+                  TextSpan(
+                    style: Theme.of(context).textTheme.bodySmall,
+                    children: [
+                      TextSpan(text: '${l10n.authTermsPrefix} '),
+                      TextSpan(
+                        text: l10n.authTermsLink,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () => launchUrl(
+                                Uri.parse('https://hosanna.live/terms'),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                      ),
+                      TextSpan(text: ' ${l10n.authTermsAnd} '),
+                      TextSpan(
+                        text: l10n.authPrivacyLink,
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                        recognizer: TapGestureRecognizer()
+                          ..onTap = () => launchUrl(
+                                Uri.parse('https://hosanna.live/privacy'),
+                                mode: LaunchMode.externalApplication,
+                              ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           AuthPrimaryButton(
             label: l10n.authSignUpButton,
             loading: _loading,
