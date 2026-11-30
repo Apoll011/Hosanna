@@ -261,14 +261,6 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     ),
                   ),
                   GoRoute(
-                    path: 'notifications',
-                    builder: (context, _) => SettingsPage(
-                      initialTab: SettingsTab.account,
-                      title: AppLocalizations.of(context).settingsNotifications,
-                      category: 'notifications',
-                    ),
-                  ),
-                  GoRoute(
                     path: 'appearance',
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.appearance,

@@ -2220,6 +2220,48 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsRole => 'Função';
 
   @override
+  String get settingsOrgRoleOwner => 'Proprietário';
+
+  @override
+  String get settingsOrgRoleAdmin => 'Administrador';
+
+  @override
+  String get settingsOrgRoleTeamLeader => 'Líder de equipa';
+
+  @override
+  String get settingsOrgRoleEditor => 'Editor';
+
+  @override
+  String get settingsOrgRoleMusician => 'Músico';
+
+  @override
+  String get settingsOrgRoleMember => 'Membro';
+
+  @override
+  String get settingsOrgRoleGuest => 'Convidado';
+
+  @override
+  String get settingsOrgPermissions => 'As suas permissões';
+
+  @override
+  String get settingsOrgId => 'ID da organização';
+
+  @override
+  String get settingsOrgPermissionSongAccess => 'Ver cânticos';
+
+  @override
+  String get settingsOrgPermissionSongEdit => 'Editar cânticos';
+
+  @override
+  String get settingsOrgPermissionSongManage => 'Gerir cânticos';
+
+  @override
+  String get settingsOrgPermissionAi => 'Usar ferramentas de IA';
+
+  @override
+  String get settingsOrgPermissionPdf => 'Exportar PDFs';
+
+  @override
   String get settingsActiveOrg => 'Organização Ativa';
 
   @override

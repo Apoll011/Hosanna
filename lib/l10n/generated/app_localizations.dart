@@ -4138,6 +4138,90 @@ abstract class AppLocalizations {
   /// **'Função'**
   String get settingsRole;
 
+  /// No description provided for @settingsOrgRoleOwner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Proprietário'**
+  String get settingsOrgRoleOwner;
+
+  /// No description provided for @settingsOrgRoleAdmin.
+  ///
+  /// In pt, this message translates to:
+  /// **'Administrador'**
+  String get settingsOrgRoleAdmin;
+
+  /// No description provided for @settingsOrgRoleTeamLeader.
+  ///
+  /// In pt, this message translates to:
+  /// **'Líder de equipa'**
+  String get settingsOrgRoleTeamLeader;
+
+  /// No description provided for @settingsOrgRoleEditor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editor'**
+  String get settingsOrgRoleEditor;
+
+  /// No description provided for @settingsOrgRoleMusician.
+  ///
+  /// In pt, this message translates to:
+  /// **'Músico'**
+  String get settingsOrgRoleMusician;
+
+  /// No description provided for @settingsOrgRoleMember.
+  ///
+  /// In pt, this message translates to:
+  /// **'Membro'**
+  String get settingsOrgRoleMember;
+
+  /// No description provided for @settingsOrgRoleGuest.
+  ///
+  /// In pt, this message translates to:
+  /// **'Convidado'**
+  String get settingsOrgRoleGuest;
+
+  /// No description provided for @settingsOrgPermissions.
+  ///
+  /// In pt, this message translates to:
+  /// **'As suas permissões'**
+  String get settingsOrgPermissions;
+
+  /// No description provided for @settingsOrgId.
+  ///
+  /// In pt, this message translates to:
+  /// **'ID da organização'**
+  String get settingsOrgId;
+
+  /// No description provided for @settingsOrgPermissionSongAccess.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver cânticos'**
+  String get settingsOrgPermissionSongAccess;
+
+  /// No description provided for @settingsOrgPermissionSongEdit.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editar cânticos'**
+  String get settingsOrgPermissionSongEdit;
+
+  /// No description provided for @settingsOrgPermissionSongManage.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gerir cânticos'**
+  String get settingsOrgPermissionSongManage;
+
+  /// No description provided for @settingsOrgPermissionAi.
+  ///
+  /// In pt, this message translates to:
+  /// **'Usar ferramentas de IA'**
+  String get settingsOrgPermissionAi;
+
+  /// No description provided for @settingsOrgPermissionPdf.
+  ///
+  /// In pt, this message translates to:
+  /// **'Exportar PDFs'**
+  String get settingsOrgPermissionPdf;
+
   /// No description provided for @settingsActiveOrg.
   ///
   /// In pt, this message translates to:
