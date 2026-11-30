@@ -69,56 +69,72 @@ void main() {
     );
   }
 
-  testWidgets('metronome button appears next to auto-scroll when valid tempo/time and annotation is hidden', (tester) async {
-    const songWithTempo = '''{title: Amazing Grace}
+  testWidgets(
+    'metronome button appears next to auto-scroll when valid tempo/time and annotation is hidden',
+    (tester) async {
+      const songWithTempo = '''{title: Amazing Grace}
 {tempo: 120}
 {time: 4/4}
 [G]Amazing [C]grace
 ''';
 
-    await tester.pumpWidget(buildTestWidget(content: songWithTempo));
-    await tester.pumpAndSettle();
+      await tester.pumpWidget(buildTestWidget(content: songWithTempo));
+      await tester.pumpAndSettle();
 
-    final metronomeFinder = find.byTooltip('Metronome');
-    expect(metronomeFinder, findsOneWidget);
+      final metronomeFinder = find.byTooltip('Metronome');
+      expect(metronomeFinder, findsOneWidget);
 
-    final autoScrollFinder = find.byIcon(LucideIcons.chevronsDown);
-    expect(autoScrollFinder, findsOneWidget);
+      final autoScrollFinder = find.byIcon(LucideIcons.chevronsDown);
+      expect(autoScrollFinder, findsOneWidget);
 
-    final metronomeCenter = tester.getCenter(metronomeFinder);
-    final autoScrollCenter = tester.getCenter(autoScrollFinder);
+      final metronomeCenter = tester.getCenter(metronomeFinder);
+      final autoScrollCenter = tester.getCenter(autoScrollFinder);
 
-    // Metronome must be to the left of auto-scroll button
-    expect(metronomeCenter.dx, lessThan(autoScrollCenter.dx));
-    // And on the same horizontal baseline (row)
-    expect((metronomeCenter.dy - autoScrollCenter.dy).abs(), lessThan(5.0));
-  });
+      // Metronome must be to the left of auto-scroll button
+      expect(metronomeCenter.dx, lessThan(autoScrollCenter.dx));
+      // And on the same horizontal baseline (row)
+      expect((metronomeCenter.dy - autoScrollCenter.dy).abs(), lessThan(5.0));
+    },
+  );
 
-  testWidgets('metronome button appears to the left of annotation button when annotation is enabled', (tester) async {
-    const songWithTempo = '''{title: Amazing Grace}
+  testWidgets(
+    'metronome button appears to the left of annotation button when annotation is enabled',
+    (tester) async {
+      const songWithTempo = '''{title: Amazing Grace}
 {tempo: 120}
 {time: 4/4}
 [G]Amazing [C]grace
 ''';
 
-    await tester.pumpWidget(buildTestWidget(
-      content: songWithTempo,
-      onToggleAnnotation: () {},
-    ));
+      await tester.pumpWidget(
+        buildTestWidget(content: songWithTempo, onToggleAnnotation: () {}),
+      );
+      await tester.pumpAndSettle();
+
+      final metronomeFinder = find.byTooltip('Metronome');
+      expect(metronomeFinder, findsOneWidget);
+
+      final annotationFinder = find.byIcon(LucideIcons.pencil);
+      expect(annotationFinder, findsOneWidget);
+
+      final metronomeCenter = tester.getCenter(metronomeFinder);
+      final annotationCenter = tester.getCenter(annotationFinder);
+
+      // Metronome is to the left of the annotation button
+      expect(metronomeCenter.dx, lessThan(annotationCenter.dx));
+      // And on the same horizontal baseline (row)
+      expect((metronomeCenter.dy - annotationCenter.dy).abs(), lessThan(5.0));
+    },
+  );
+
+  testWidgets('metronome button is hidden when the song has no tempo', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      buildTestWidget(content: '{title: Untimed song}\n{time: 3/4}\nSing'),
+    );
     await tester.pumpAndSettle();
 
-    final metronomeFinder = find.byTooltip('Metronome');
-    expect(metronomeFinder, findsOneWidget);
-
-    final annotationFinder = find.byIcon(LucideIcons.pencil);
-    expect(annotationFinder, findsOneWidget);
-
-    final metronomeCenter = tester.getCenter(metronomeFinder);
-    final annotationCenter = tester.getCenter(annotationFinder);
-
-    // Metronome is to the left of the annotation button
-    expect(metronomeCenter.dx, lessThan(annotationCenter.dx));
-    // And on the same horizontal baseline (row)
-    expect((metronomeCenter.dy - annotationCenter.dy).abs(), lessThan(5.0));
+    expect(find.byTooltip('Metronome'), findsNothing);
   });
 }
