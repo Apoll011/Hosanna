@@ -27,6 +27,11 @@ String? launcherLinkLocation(Uri uri) {
     // Resolved to a real service once the database is ready (see
     // NextServicePage) — static shortcuts can't know a service id.
     'services/next' => '/services/next',
+    'metronome' => '/metronome',
+    'tuner' => '/tuner',
+    'circle-of-fifths' => '/circle-of-fifths',
+    _ when segments.length == 2 && segments.first == 'songs' =>
+      '/songs/${segments.last}',
     _ => null,
   };
 }

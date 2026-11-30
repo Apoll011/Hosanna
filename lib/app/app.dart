@@ -4,15 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/analytics/analytics.dart';
+import '../core/db/database.dart';
 import '../core/sync/sync_controller.dart';
 import '../features/auth/domain/auth_controller.dart';
 import '../features/folders/domain/folder_explorer_controller.dart';
 import '../features/notifications/data/local_notification_service.dart';
 import '../features/notifications/presentation/foreground_notification_listener.dart';
 import '../features/notifications/presentation/notification_consent_gate.dart';
+import '../features/services/data/service_repository.dart';
 import '../features/setup/data/setup_controller.dart';
+import '../features/songs/data/song_repository.dart';
 import '../features/songs/domain/library_controller.dart';
 import '../l10n/generated/app_localizations.dart';
+import 'android_widget_bridge.dart';
 import 'launcher_links.dart';
 import 'keep_awake_controller.dart';
 import 'providers.dart';
@@ -34,6 +38,10 @@ class _HosannaAppState extends ConsumerState<HosannaApp>
   StreamSubscription<Uri>? _launcherLinks;
   StreamSubscription<String>? _notificationTaps;
   ProviderContainer? _container;
+  AndroidWidgetBridge? _androidWidgetBridge;
+  ProviderSubscription<LibraryState>? _widgetLibrarySubscription;
+  ProviderSubscription<AsyncValue<List<SongRow>>>? _widgetSongsSubscription;
+  ProviderSubscription<AsyncValue<List<ServiceRow>>>? _widgetServicesSubscription;
 
   /// Launcher shortcut target waiting for the session/organization to resolve.
   String? _pendingLocation;
@@ -44,6 +52,7 @@ class _HosannaAppState extends ConsumerState<HosannaApp>
     // Captured once so deferred callbacks can read providers without touching
     // the (possibly deactivated) element tree via `ref`.
     _container ??= ProviderScope.containerOf(context);
+    _androidWidgetBridge ??= AndroidWidgetBridge(_container!);
   }
 
   @override
@@ -70,6 +79,19 @@ class _HosannaAppState extends ConsumerState<HosannaApp>
         }
       },
     );
+    _widgetLibrarySubscription = ref.listenManual<LibraryState>(
+      libraryControllerProvider,
+      (previous, next) => _refreshAndroidWidgets(),
+    );
+    _widgetSongsSubscription = ref.listenManual<AsyncValue<List<SongRow>>>(
+      songsStreamProvider,
+      (previous, next) => _refreshAndroidWidgets(),
+    );
+    _widgetServicesSubscription = ref
+        .listenManual<AsyncValue<List<ServiceRow>>>(
+          servicesStreamProvider,
+          (previous, next) => _refreshAndroidWidgets(),
+        );
 
     // Deferred past the first frame: `checkSession`/`restore` mutate provider
     // state, and doing so synchronously in initState (i.e. during the tree's
@@ -82,6 +104,7 @@ class _HosannaAppState extends ConsumerState<HosannaApp>
       // Initialise the local notification plugin so foreground FCM messages
       // are shown as proper OS banners instead of in-app SnackBars.
       LocalNotificationService.instance.init();
+      _refreshAndroidWidgets();
     });
 
     // Launcher shortcuts (`hosanna://songs`, `hosanna://services/next`, …).
@@ -146,8 +169,16 @@ class _HosannaAppState extends ConsumerState<HosannaApp>
     _notificationTaps?.cancel();
     _authSubscription?.close();
     _setupSubscription?.close();
+    _widgetLibrarySubscription?.close();
+    _widgetSongsSubscription?.close();
+    _widgetServicesSubscription?.close();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
+  }
+
+  void _refreshAndroidWidgets() {
+    final bridge = _androidWidgetBridge;
+    if (bridge != null) unawaited(bridge.refresh());
   }
 
   void _onAuthChanged(AuthState? previous, AuthState next) {

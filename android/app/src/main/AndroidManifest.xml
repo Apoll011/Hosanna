@@ -67,6 +67,26 @@
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
             android:value="hosanna_default" />
+        <receiver android:name=".RecentSongsWidget" android:exported="true" android:label="@string/widget_recent_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_recent_info"/>
+        </receiver>
+        <receiver android:name=".FavoriteSongsWidget" android:exported="true" android:label="@string/widget_favorites_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_favorites_info"/>
+        </receiver>
+        <receiver android:name=".NextServiceWidget" android:exported="true" android:label="@string/widget_service_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_service_info"/>
+        </receiver>
+        <receiver android:name=".MetronomeWidget" android:exported="true" android:label="@string/widget_metronome_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_metronome_info"/>
+        </receiver>
+        <receiver android:name=".StageToolsWidget" android:exported="true" android:label="@string/widget_tools_title">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tools_info"/>
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and

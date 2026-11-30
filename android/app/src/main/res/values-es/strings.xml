@@ -1,5 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_recent_title">Abiertas recientemente</string>
+    <string name="widget_favorites_title">Canciones favoritas</string>
+    <string name="widget_service_title">Próximo servicio</string>
+    <string name="widget_metronome_title">Herramientas de escenario</string>
+    <string name="widget_tools_title">Herramientas de escenario</string>
+    <string name="widget_no_service">No hay próximos servicios</string>
+    <string name="widget_metronome_action">Abrir metrónomo</string>
+    <string name="widget_metronome_tuner">Abrir afinador</string>
+    <string name="widget_metronome_circle">Círculo de quintas</string>
+    <string name="widget_tool_metronome">Metrónomo</string>
+    <string name="widget_tool_tuner">Afinador</string>
+    <string name="widget_tool_circle">Círculo de quintas</string>
     <!-- Launcher shortcuts (long-press on the app icon). -->
     <string name="shortcut_library_short">Biblioteca</string>
     <string name="shortcut_library_long">Abrir la biblioteca de canciones</string>
