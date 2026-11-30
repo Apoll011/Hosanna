@@ -62,7 +62,7 @@ class SentinelClient {
             'requestId': requestId,
             'confidence': 0.52,
             'components': components,
-            'url': 'flutter://identify',
+            'url': 'react-native://identify',
             'incognito': false,
           },
           options: Options(
@@ -114,24 +114,18 @@ class SentinelClient {
 
   Future<Map<String, dynamic>> _nativeComponents() async {
     var locale = 'en';
-    var timezone = '';
     try {
-      locale = Platform.localeName;
-    } catch (_) {}
-    try {
-      timezone = DateTime.now().timeZoneName;
+      locale = Platform.localeName.replaceAll('_', '-');
     } catch (_) {}
     final components = <String, dynamic>{
-      'clientRuntime': 'flutter',
+      'clientRuntime': 'react-native',
       'platform': Platform.operatingSystem,
       'language': locale,
       'languages': [locale],
       'locale': locale,
-      'timezone': timezone,
       'timezoneOffset': DateTime.now().timeZoneOffset.inMinutes * -1,
       'touchSupport': true,
       'maxTouchPoints': Platform.isIOS ? 5 : 10,
-      'userAgent': 'Hosanna Flutter',
     };
     try {
       final view = ui.PlatformDispatcher.instance.views.first;
@@ -139,6 +133,7 @@ class SentinelClient {
           '${(view.physicalSize.width / view.devicePixelRatio).round()}x'
           '${(view.physicalSize.height / view.devicePixelRatio).round()}';
       components['pixelRatio'] = view.devicePixelRatio;
+      components['fontScale'] = ui.PlatformDispatcher.instance.textScaleFactor;
     } catch (_) {}
     try {
       final info = DeviceInfoPlugin();

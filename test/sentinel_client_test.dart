@@ -61,9 +61,16 @@ void main() {
 
       expect(identifyAdapter.requests, hasLength(1));
       expect(identifyAdapter.requests.single.path, endsWith('/identify'));
+      final identifyBody = identifyAdapter.requests.single.data as Map;
+      expect(identifyBody['visitorId'], client.visitorId);
+      expect(identifyBody['url'], 'react-native://identify');
       expect(
-        identifyAdapter.requests.single.data['visitorId'],
-        client.visitorId,
+        (identifyBody['components'] as Map)['clientRuntime'],
+        'react-native',
+      );
+      expect(
+        (identifyBody['components'] as Map).containsKey('userAgent'),
+        false,
       );
       final request = authAdapter.requests.single;
       expect(request.headers['X-Sentinel-Visitor-Id'], client.visitorId);
