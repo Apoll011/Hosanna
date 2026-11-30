@@ -2294,6 +2294,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get settingsOff => 'Desativadas';
 
   @override
+  String get settingsVersion => 'Versão da aplicação';
+
+  @override
+  String get settingsCopied => 'Copiado';
+
+  @override
   String get settingsSave => 'Guardar';
 
   @override

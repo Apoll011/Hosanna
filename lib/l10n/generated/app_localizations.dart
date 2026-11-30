@@ -4276,6 +4276,18 @@ abstract class AppLocalizations {
   /// **'Desativadas'**
   String get settingsOff;
 
+  /// No description provided for @settingsVersion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Versão da aplicação'**
+  String get settingsVersion;
+
+  /// No description provided for @settingsCopied.
+  ///
+  /// In pt, this message translates to:
+  /// **'Copiado'**
+  String get settingsCopied;
+
   /// No description provided for @settingsSave.
   ///
   /// In pt, this message translates to:

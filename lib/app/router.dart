@@ -208,6 +208,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.account,
                       title: AppLocalizations.of(context).authAccount,
+                      category: 'account',
                     ),
                   ),
                   GoRoute(
@@ -215,6 +216,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.song,
                       title: AppLocalizations.of(context).settingsReading,
+                      category: 'reading',
                     ),
                   ),
                   GoRoute(
@@ -223,6 +225,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                       initialTab: SettingsTab.song,
                       title: AppLocalizations.of(context)
                           .settingsInstrumentCategory,
+                      category: 'instrument',
                     ),
                   ),
                   GoRoute(
@@ -230,6 +233,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.service,
                       title: AppLocalizations.of(context).settingsStage,
+                      category: 'stage',
                     ),
                   ),
                   GoRoute(
@@ -237,6 +241,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.service,
                       title: AppLocalizations.of(context).settingsPedal,
+                      category: 'pedal',
                     ),
                   ),
                   GoRoute(
@@ -244,6 +249,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.workspace,
                       title: AppLocalizations.of(context).settingsOrganization,
+                      category: 'organisation',
                     ),
                   ),
                   GoRoute(
@@ -251,6 +257,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.workspace,
                       title: AppLocalizations.of(context).settingsSyncOffline,
+                      category: 'sync',
                     ),
                   ),
                   GoRoute(
@@ -258,6 +265,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.account,
                       title: AppLocalizations.of(context).settingsNotifications,
+                      category: 'notifications',
                     ),
                   ),
                   GoRoute(
@@ -266,6 +274,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                       initialTab: SettingsTab.appearance,
                       title: AppLocalizations.of(context)
                           .settingsAppearanceLanguage,
+                      category: 'appearance',
                     ),
                   ),
                   GoRoute(
@@ -273,6 +282,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
                     builder: (context, _) => SettingsPage(
                       initialTab: SettingsTab.account,
                       title: AppLocalizations.of(context).settingsPrivacyAbout,
+                      category: 'privacy',
                     ),
                   ),
                 ],

@@ -825,6 +825,8 @@
   "settingsPrivacyAbout": "Privacy and about",
   "settingsOn": "On",
   "settingsOff": "Off",
+  "settingsVersion": "App version",
+  "settingsCopied": "Copied",
   "settingsSave": "Save",
   "settingsSaving": "Saving…",
   "settingsNameEmpty": "Name cannot be empty.",

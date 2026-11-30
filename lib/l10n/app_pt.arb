@@ -833,6 +833,8 @@
   "settingsPrivacyAbout": "Privacidade e informações",
   "settingsOn": "Ativadas",
   "settingsOff": "Desativadas",
+  "settingsVersion": "Versão da aplicação",
+  "settingsCopied": "Copiado",
   "settingsSave": "Guardar",
   "settingsSaving": "A guardar…",
   "settingsNameEmpty": "O nome não pode estar vazio.",

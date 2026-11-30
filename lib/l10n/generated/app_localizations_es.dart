@@ -2296,6 +2296,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsOff => 'Desactivadas';
 
   @override
+  String get settingsVersion => 'Versión de la aplicación';
+
+  @override
+  String get settingsCopied => 'Copiado';
+
+  @override
   String get settingsSave => 'Guardar';
 
   @override

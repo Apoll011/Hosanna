@@ -12,6 +12,8 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/domain/auth_controller.dart';
 import '../../input/pedal_bindings.dart';
 import '../../songs/data/song_repository.dart';
+import '../../songs/domain/chordpro/instruments/instruments.dart';
+import '../../songs/presentation/chordpro/instrument_selector.dart';
 import '../../songs/presentation/chordpro/song_display_settings.dart';
 
 class SettingsHomePage extends ConsumerWidget {
@@ -43,7 +45,7 @@ class SettingsHomePage extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
-          _ProfileCard(
+          SettingsProfileCard(
             name: user?.name ?? '—',
             email: user?.email ?? '—',
             orgName: org?.name ?? l10n.settingsNoActiveOrg,
@@ -52,35 +54,38 @@ class SettingsHomePage extends ConsumerWidget {
             onTap: () => context.push('/settings/account'),
           ),
           const SizedBox(height: 20),
-          _SettingsCluster(
+          SettingsGroup(
             children: [
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.bookOpen,
                 title: l10n.settingsReading,
                 status:
                     '${l10n.songFontSize} ${display.fontSize.toInt()} · ${display.showChords ? l10n.songShowChords : l10n.settingsOff}',
                 onTap: () => context.push('/settings/reading'),
               ),
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.music2,
                 title: l10n.settingsInstrumentCategory,
-                status: display.instrument,
+                status: instrumentRegistry
+                    .resolve(display.instrument)
+                    .localizedLabel(l10n),
                 onTap: () => context.push('/settings/instrument'),
               ),
             ],
           ),
           const SizedBox(height: 12),
-          _SettingsCluster(
+          SettingsGroup(
             children: [
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.calendarDays,
                 title: l10n.settingsStage,
-                status: settings.musicianMode
-                    ? l10n.settingsMusicianMode
-                    : l10n.settingsOff,
+                status: [
+                  if (settings.musicianMode) l10n.settingsMusicianMode,
+                  if (settings.keepScreenAwake) l10n.settingsKeepAwake,
+                ].join(' · '),
                 onTap: () => context.push('/settings/stage'),
               ),
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.keyboard,
                 title: l10n.settingsPedal,
                 status: settings.pedalEnabled
@@ -91,9 +96,9 @@ class SettingsHomePage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          _SettingsCluster(
+          SettingsGroup(
             children: [
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.building2,
                 title: l10n.settingsOrganization,
                 status: auth.hasActiveSubscription
@@ -101,7 +106,7 @@ class SettingsHomePage extends ConsumerWidget {
                     : l10n.settingsSubscriptionInactive,
                 onTap: () => context.push('/settings/organisation'),
               ),
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.cloud,
                 title: l10n.settingsSyncOffline,
                 status: switch (sync.status) {
@@ -115,9 +120,9 @@ class SettingsHomePage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          _SettingsCluster(
+          SettingsGroup(
             children: [
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.bell,
                 title: l10n.settingsNotifications,
                 status: auth.session?.notify == false
@@ -125,14 +130,14 @@ class SettingsHomePage extends ConsumerWidget {
                     : l10n.settingsOn,
                 onTap: () => context.push('/settings/notifications'),
               ),
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.palette,
                 title: l10n.settingsAppearanceLanguage,
                 status:
                     '${_themeName(settings.themeMode, l10n)} · ${localeName()}',
                 onTap: () => context.push('/settings/appearance'),
               ),
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.shield,
                 title: l10n.settingsPrivacyAbout,
                 status: l10n.settingsAnalytics,
@@ -141,9 +146,9 @@ class SettingsHomePage extends ConsumerWidget {
             ],
           ),
           const SizedBox(height: 12),
-          _SettingsCluster(
+          SettingsGroup(
             children: [
-              _SettingsNavRow(
+              SettingsNavRow(
                 icon: LucideIcons.logOut,
                 title: l10n.authSignOut,
                 status: '',
@@ -197,8 +202,9 @@ class SettingsHomePage extends ConsumerWidget {
   }
 }
 
-class _ProfileCard extends StatelessWidget {
-  const _ProfileCard({
+class SettingsProfileCard extends StatelessWidget {
+  const SettingsProfileCard({
+    super.key,
     required this.name,
     required this.email,
     required this.orgName,
@@ -271,8 +277,8 @@ class _ProfileCard extends StatelessWidget {
   }
 }
 
-class _SettingsCluster extends StatelessWidget {
-  const _SettingsCluster({required this.children});
+class SettingsGroup extends StatelessWidget {
+  const SettingsGroup({super.key, required this.children});
 
   final List<Widget> children;
 
@@ -300,8 +306,9 @@ class _SettingsCluster extends StatelessWidget {
   }
 }
 
-class _SettingsNavRow extends StatelessWidget {
-  const _SettingsNavRow({
+class SettingsNavRow extends StatelessWidget {
+  const SettingsNavRow({
+    super.key,
     required this.icon,
     required this.title,
     required this.status,

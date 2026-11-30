@@ -2287,6 +2287,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOff => 'Off';
 
   @override
+  String get settingsVersion => 'App version';
+
+  @override
+  String get settingsCopied => 'Copied';
+
+  @override
   String get settingsSave => 'Save';
 
   @override
