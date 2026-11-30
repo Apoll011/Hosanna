@@ -1829,6 +1829,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get servicesNotesAddItem => 'Add item note';
 
   @override
+  String get servicesNotesDestinationSelect => 'Send notes here';
+
+  @override
+  String get servicesNotesDestinationSelected => 'Notes go here';
+
+  @override
   String get servicesStartService => 'Start service';
 
   @override

@@ -1837,6 +1837,12 @@ class AppLocalizationsEs extends AppLocalizations {
   String get servicesNotesAddItem => 'Añadir nota del elemento';
 
   @override
+  String get servicesNotesDestinationSelect => 'Enviar notas aquí';
+
+  @override
+  String get servicesNotesDestinationSelected => 'Las notas van aquí';
+
+  @override
   String get servicesStartService => 'Iniciar servicio';
 
   @override

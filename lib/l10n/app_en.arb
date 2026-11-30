@@ -660,6 +660,8 @@
   "servicesNotesServiceSection": "Whole service",
   "servicesNotesServiceSectionDesc": "Notes visible for the entire service, not tied to this item.",
   "servicesNotesAddService": "Add service note",
+  "servicesNotesDestinationSelect": "Send notes here",
+  "servicesNotesDestinationSelected": "Notes go here",
   "servicesNotesAddItem": "Add item note",
   "servicesStartService": "Start service",
   "servicesStartServiceDesc": "Start the live timer when the service begins.",

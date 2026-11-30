@@ -1835,6 +1835,12 @@ class AppLocalizationsPt extends AppLocalizations {
   String get servicesNotesAddItem => 'Adicionar nota do item';
 
   @override
+  String get servicesNotesDestinationSelect => 'Enviar aqui';
+
+  @override
+  String get servicesNotesDestinationSelected => 'Notas vão aqui';
+
+  @override
   String get servicesStartService => 'Iniciar culto';
 
   @override

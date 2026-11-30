@@ -152,8 +152,8 @@ class _ServiceNotesPanelState extends ConsumerState<ServiceNotesPanel> {
           children: [
             _NotesSectionHeader(
               title: title ?? l10n.servicesItemNotes,
-              onAdd: () => setState(() => _composeElementId = elementId),
-              addTooltip: l10n.servicesNotesAddItem,
+              selected: _composeElementId == elementId,
+              onSelect: () => setState(() => _composeElementId = elementId),
             ),
             if (elementNotes.isEmpty)
               _NotesEmptyInline(l10n: l10n)
@@ -173,8 +173,8 @@ class _ServiceNotesPanelState extends ConsumerState<ServiceNotesPanel> {
             _NotesSectionHeader(
               title: l10n.servicesNotesServiceSection,
               subtitle: l10n.servicesNotesServiceSectionDesc,
-              onAdd: () => setState(() => _composeElementId = null),
-              addTooltip: l10n.servicesNotesAddService,
+              selected: _composeElementId == null,
+              onSelect: () => setState(() => _composeElementId = null),
             ),
             if (serviceNotes.isEmpty)
               _NotesEmptyInline(l10n: l10n)
@@ -454,14 +454,14 @@ class _NotesSectionHeader extends StatelessWidget {
   const _NotesSectionHeader({
     required this.title,
     this.subtitle,
-    required this.onAdd,
-    required this.addTooltip,
+    required this.selected,
+    required this.onSelect,
   });
 
   final String title;
   final String? subtitle;
-  final VoidCallback onAdd;
-  final String addTooltip;
+  final bool selected;
+  final VoidCallback onSelect;
 
   @override
   Widget build(BuildContext context) {
@@ -493,10 +493,15 @@ class _NotesSectionHeader extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            tooltip: addTooltip,
-            onPressed: onAdd,
-            icon: const Icon(LucideIcons.messageSquarePlus),
+          ChoiceChip(
+            selected: selected,
+            onSelected: (_) => onSelect(),
+            label: Text(
+              selected
+                  ? AppLocalizations.of(context)
+                        .servicesNotesDestinationSelected
+                  : AppLocalizations.of(context).servicesNotesDestinationSelect,
+            ),
           ),
         ],
       ),

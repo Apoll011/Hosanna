@@ -3382,6 +3382,18 @@ abstract class AppLocalizations {
   /// **'Adicionar nota do item'**
   String get servicesNotesAddItem;
 
+  /// No description provided for @servicesNotesDestinationSelect.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar aqui'**
+  String get servicesNotesDestinationSelect;
+
+  /// No description provided for @servicesNotesDestinationSelected.
+  ///
+  /// In pt, this message translates to:
+  /// **'Notas vão aqui'**
+  String get servicesNotesDestinationSelected;
+
   /// No description provided for @servicesStartService.
   ///
   /// In pt, this message translates to:

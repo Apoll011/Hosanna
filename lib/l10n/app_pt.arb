@@ -669,6 +669,8 @@
   "servicesNotesServiceSectionDesc": "Notas visíveis para todo o culto, não ligadas a este item.",
   "servicesNotesAddService": "Adicionar nota do culto",
   "servicesNotesAddItem": "Adicionar nota do item",
+  "servicesNotesDestinationSelect": "Enviar aqui",
+  "servicesNotesDestinationSelected": "Notas vão aqui",
   "servicesStartService": "Iniciar culto",
   "servicesStartServiceDesc": "Inicie o temporizador quando o culto começar.",
   "servicesScheduledWindow": "Agendado {window}",

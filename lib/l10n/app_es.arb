@@ -660,6 +660,8 @@
   "servicesNotesServiceSection": "Servicio completo",
   "servicesNotesServiceSectionDesc": "Notas visibles para todo el servicio, no ligadas a este elemento.",
   "servicesNotesAddService": "Añadir nota del servicio",
+  "servicesNotesDestinationSelect": "Enviar notas aquí",
+  "servicesNotesDestinationSelected": "Las notas van aquí",
   "servicesNotesAddItem": "Añadir nota del elemento",
   "servicesStartService": "Iniciar servicio",
   "servicesStartServiceDesc": "Inicia el temporizador cuando comience el servicio.",
