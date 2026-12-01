@@ -130,8 +130,9 @@ class AuthRepository {
       final body = Map<String, dynamic>.from(data);
       final headerToken = _extractBearerToken(res);
       final parsed = AuthSession.fromJson(body);
-      final token =
-          parsed.sessionToken.isNotEmpty ? parsed.sessionToken : headerToken;
+      final token = parsed.sessionToken.isNotEmpty
+          ? parsed.sessionToken
+          : headerToken;
       if (token.isEmpty) {
         return SignUpResult(user: parsed.user);
       }
@@ -161,17 +162,11 @@ class AuthRepository {
     return _authRequest(
       () => _dio.post<dynamic>(
         '/api/auth/update-session',
-        data: {
-          'fcm': ?fcm,
-          'notify': ?notify,
-        },
+        data: {'fcm': ?fcm, 'notify': ?notify},
       ),
     );
   }
 
-  /// POST /api/notifications/devices — register/rotate this device's FID.
-  ///
-  /// Legacy registration tokens remain accepted while clients migrate.
   Future<void> registerPushDevice({
     String? fid,
     String? token,
@@ -186,8 +181,8 @@ class AuthRepository {
       () => _dio.post<dynamic>(
         '/api/notifications/devices',
         data: {
-          if (fid != null) 'fid': fid,
-          if (token != null) 'token': token,
+          'fid': ?fid,
+          'token': ?token,
           'enabled': enabled,
           'platform': platform,
           'appId': appId,
@@ -196,7 +191,6 @@ class AuthRepository {
     );
   }
 
-  /// DELETE /api/notifications/devices — disable a device target for this user.
   Future<void> disablePushDevice({String? fid, String? token}) async {
     if ((fid == null) == (token == null)) {
       throw ArgumentError('Provide exactly one of fid or token.');
@@ -204,11 +198,7 @@ class AuthRepository {
     await _guard(
       () => _dio.delete<dynamic>(
         '/api/notifications/devices',
-        data: {
-          if (fid != null) 'fid': fid,
-          'token': ?token,
-          'enabled': false,
-        },
+        data: {'fid': ?fid, 'token': ?token, 'enabled': false},
       ),
     );
   }
@@ -292,10 +282,7 @@ class AuthRepository {
     return _authRequest(
       () => _dio.post<dynamic>(
         '/api/auth/update-user',
-        data: {
-          'name': ?name,
-          'image': ?image,
-        },
+        data: {'name': ?name, 'image': ?image},
       ),
     );
   }
@@ -333,8 +320,9 @@ class AuthRepository {
   /// [resolveMemberRole] can avoid an extra round-trip when callers pass it.
   Future<Organization?> getFullOrganization() async {
     try {
-      final res =
-          await _dio.get<dynamic>('/api/auth/organization/get-full-organization');
+      final res = await _dio.get<dynamic>(
+        '/api/auth/organization/get-full-organization',
+      );
       final data = res.data;
       if (data == null) return null;
       final map = _asMap(data);
@@ -355,10 +343,7 @@ class AuthRepository {
   /// Prefers the members list from the last full-org fetch (same as Studio),
   /// then falls back to `GET /organization/get-active-member-role`.
   Future<String?> resolveMemberRole({required String userId}) async {
-    final fromMembers = _roleFromMembers(
-      _lastFullOrganizationMembers,
-      userId,
-    );
+    final fromMembers = _roleFromMembers(_lastFullOrganizationMembers, userId);
     if (fromMembers != null) return fromMembers;
     return getActiveMemberRole();
   }
@@ -441,7 +426,10 @@ class AuthRepository {
       if (rawList == null) return const [];
       return rawList
           .whereType<Map>()
-          .map((e) => OrganizationInvitation.fromJson(Map<String, dynamic>.from(e)))
+          .map(
+            (e) =>
+                OrganizationInvitation.fromJson(Map<String, dynamic>.from(e)),
+          )
           .toList();
     } on DioException catch (e) {
       throw toApiException(e);
@@ -469,12 +457,14 @@ class AuthRepository {
   // ── Helpers ──────────────────────────────────────────────────────────────
 
   Options _verificationOptions({String? captchaToken, String? appCheckToken}) =>
-      Options(extra: {
-        if (captchaToken != null && captchaToken.isNotEmpty)
-          kCaptchaTokenExtraKey: captchaToken,
-        if (appCheckToken != null && appCheckToken.isNotEmpty)
-          kAppCheckTokenExtraKey: appCheckToken,
-      });
+      Options(
+        extra: {
+          if (captchaToken != null && captchaToken.isNotEmpty)
+            kCaptchaTokenExtraKey: captchaToken,
+          if (appCheckToken != null && appCheckToken.isNotEmpty)
+            kAppCheckTokenExtraKey: appCheckToken,
+        },
+      );
 
   Future<AuthSession> _authRequest(
     Future<Response<dynamic>> Function() request,

@@ -66,7 +66,8 @@ class AuthState {
       memberRole: clearSession || clearMemberRole
           ? null
           : (memberRole ?? this.memberRole),
-      resolvingOrganization: resolvingOrganization ?? this.resolvingOrganization,
+      resolvingOrganization:
+          resolvingOrganization ?? this.resolvingOrganization,
       hasActiveSubscription:
           hasActiveSubscription ?? this.hasActiveSubscription,
     );
@@ -82,10 +83,10 @@ class AuthController extends StateNotifier<AuthState> {
     FcmService? fcm,
     NotificationConsentStore? consentStore,
     AppCheckService? appCheck,
-  })  : _fcm = fcm ?? FcmService(),
-        _consent = consentStore ?? InMemoryNotificationConsentStore(),
-        _appCheck = appCheck ?? AppCheckService(),
-        super(const AuthState(status: AuthStatus.loading)) {
+  }) : _fcm = fcm ?? FcmService(),
+       _consent = consentStore ?? InMemoryNotificationConsentStore(),
+       _appCheck = appCheck ?? AppCheckService(),
+       super(const AuthState(status: AuthStatus.loading)) {
     _fcmSubscription = _fcm.onRegistered.listen(_onFidRegistered);
   }
 
@@ -123,8 +124,8 @@ class AuthController extends StateNotifier<AuthState> {
       _tokenStore.update(effectiveCachedToken);
       // Restore RBAC offline: song edit/create gates use [memberRole], and
       // song writes already persist locally as dirty until sync resumes.
-      final roleForOrg = cachedRole != null &&
-              cachedRole.orgId == cached.organization?.id
+      final roleForOrg =
+          cachedRole != null && cachedRole.orgId == cached.organization?.id
           ? cachedRole.role
           : null;
       state = AuthState(
@@ -173,9 +174,11 @@ class AuthController extends StateNotifier<AuthState> {
       await _clearSession();
       return;
     }
-    final fallbackToken = _tokenStore.token ?? state.session?.sessionToken ?? '';
-    final resolvedToken =
-        fresh.sessionToken.isNotEmpty ? fresh.sessionToken : fallbackToken;
+    final fallbackToken =
+        _tokenStore.token ?? state.session?.sessionToken ?? '';
+    final resolvedToken = fresh.sessionToken.isNotEmpty
+        ? fresh.sessionToken
+        : fallbackToken;
     if (resolvedToken.isEmpty) {
       await _clearSession();
       return;
@@ -297,12 +300,12 @@ class AuthController extends StateNotifier<AuthState> {
       // the App Check token; otherwise obtain a fresh single-use Turnstile token.
       final signInAppCheck =
           (resolvedAppCheck != null && resolvedAppCheck.isNotEmpty)
-              ? (await _appCheck.getToken() ?? resolvedAppCheck)
-              : null;
+          ? (await _appCheck.getToken() ?? resolvedAppCheck)
+          : null;
       final signInCaptcha =
           (signInAppCheck == null && _config.isTurnstileConfigured)
-              ? await requestSignInCaptcha?.call()
-              : null;
+          ? await requestSignInCaptcha?.call()
+          : null;
       _requireVerificationIfNeeded(
         captchaToken: signInCaptcha,
         appCheckToken: signInAppCheck,
@@ -343,9 +346,7 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> signInWithSocial(SocialAuthProvider provider) async {
     final credential = await provider.authenticate();
     unawaited(
-      AnalyticsService.instance.track(
-        SignInStarted(method: provider.id),
-      ),
+      AnalyticsService.instance.track(SignInStarted(method: provider.id)),
     );
     try {
       final session = await _repository.signInWithSocial(
@@ -523,10 +524,7 @@ class AuthController extends StateNotifier<AuthState> {
     });
   }
 
-  Future<void> _registerFidForSession(
-    String fid,
-    String sessionKey,
-  ) async {
+  Future<void> _registerFidForSession(String fid, String sessionKey) async {
     try {
       final consented = await _consent.read();
       await _repository.registerPushDevice(
@@ -558,11 +556,10 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> changePassword({
     required String currentPassword,
     required String newPassword,
-  }) =>
-      _repository.changePassword(
-        currentPassword: currentPassword,
-        newPassword: newPassword,
-      );
+  }) => _repository.changePassword(
+    currentPassword: currentPassword,
+    newPassword: newPassword,
+  );
 
   Future<void> changeEmail({required String newEmail}) =>
       _repository.changeEmail(newEmail: newEmail);
@@ -587,8 +584,7 @@ class AuthController extends StateNotifier<AuthState> {
   Future<void> resetPassword({
     required String token,
     required String newPassword,
-  }) =>
-      _repository.resetPassword(token: token, newPassword: newPassword);
+  }) => _repository.resetPassword(token: token, newPassword: newPassword);
 
   Future<void> sendVerificationEmail() =>
       _repository.sendVerificationEmail(email: state.session?.user.email);
@@ -656,16 +652,21 @@ class AuthController extends StateNotifier<AuthState> {
     }
   }
 
-  Future<void> _applySession(AuthSession session, {required String token}) async {
-    final merged = token.isEmpty ? session : AuthSession(
-      user: session.user,
-      sessionToken: token,
-      activeOrganizationId: session.activeOrganizationId,
-      organization: session.organization,
-      expiresAt: session.expiresAt,
-      fcm: session.fcm,
-      notify: session.notify,
-    );
+  Future<void> _applySession(
+    AuthSession session, {
+    required String token,
+  }) async {
+    final merged = token.isEmpty
+        ? session
+        : AuthSession(
+            user: session.user,
+            sessionToken: token,
+            activeOrganizationId: session.activeOrganizationId,
+            organization: session.organization,
+            expiresAt: session.expiresAt,
+            fcm: session.fcm,
+            notify: session.notify,
+          );
     if (merged.sessionToken.isEmpty) {
       throw const ApiException(
         message: 'Authentication succeeded without a session token.',
@@ -693,8 +694,7 @@ class AuthController extends StateNotifier<AuthState> {
     AuthSession session, {
     int? switchEpoch,
   }) async {
-    bool isStale() =>
-        switchEpoch != null && switchEpoch != _orgSwitchEpoch;
+    bool isStale() => switchEpoch != null && switchEpoch != _orgSwitchEpoch;
 
     try {
       var org = await _repository.getFullOrganization();
@@ -804,18 +804,19 @@ class AuthController extends StateNotifier<AuthState> {
   }
 }
 
-final authControllerProvider =
-    StateNotifierProvider<AuthController, AuthState>((ref) {
-  return AuthController(
-    ref.watch(authRepositoryProvider),
-    ref.watch(sessionStoreProvider),
-    ref.watch(tokenStoreProvider),
-    ref.watch(appConfigProvider),
-    fcm: ref.watch(fcmServiceProvider),
-    consentStore: ref.watch(notificationConsentStoreProvider),
-    appCheck: ref.watch(appCheckServiceProvider),
-  );
-});
+final authControllerProvider = StateNotifierProvider<AuthController, AuthState>(
+  (ref) {
+    return AuthController(
+      ref.watch(authRepositoryProvider),
+      ref.watch(sessionStoreProvider),
+      ref.watch(tokenStoreProvider),
+      ref.watch(appConfigProvider),
+      fcm: ref.watch(fcmServiceProvider),
+      consentStore: ref.watch(notificationConsentStoreProvider),
+      appCheck: ref.watch(appCheckServiceProvider),
+    );
+  },
+);
 
 /// Convenience provider exposing just the current session (null when signed out).
 final authSessionProvider = Provider<AuthSession?>((ref) {
