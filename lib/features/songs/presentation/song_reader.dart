@@ -17,6 +17,7 @@ import '../domain/youtube.dart';
 import 'chordpro/song_display_settings.dart';
 import 'song_body_renderer.dart';
 import 'youtube_mini_player.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Tuning for the swipe-to-navigate gesture.
@@ -665,7 +666,9 @@ class _SongReaderState extends ConsumerState<SongReader>
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  goingNext ? LucideIcons.chevronLeft : LucideIcons.chevronRight,
+                  goingNext
+                      ? LucideIcons.chevronLeft
+                      : LucideIcons.chevronRight,
                   size: 40,
                   color: theme.colorScheme.primary,
                 ),
@@ -758,7 +761,7 @@ class _SongReaderState extends ConsumerState<SongReader>
     final tempo = int.tryParse(metadata?['tempo']?.trim() ?? '');
     final timeSignature = _parseTimeSignature(metadata?['time'] ?? '');
     const defaultTimeSignature = (4, 4);
-    const showSongMetronome = true;
+    final showSongMetronome = tempo != null && tempo > 0;
     if (!_metronomeInitialized || !_metronomeState.value.playing) {
       _metronomeInitialized = true;
       _metronomeTempo = tempo != null && tempo > 0 ? tempo : 100;
@@ -1060,8 +1063,8 @@ class _SongReaderState extends ConsumerState<SongReader>
                         shape: BoxShape.circle,
                         color: state.playing && state.beat == i
                             ? (i == 0
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.secondary)
+                                  ? Theme.of(context).colorScheme.primary
+                                  : Theme.of(context).colorScheme.secondary)
                             : Theme.of(context).colorScheme.outlineVariant,
                       ),
                     ),
@@ -1156,9 +1159,7 @@ class _SongReaderState extends ConsumerState<SongReader>
       tooltip: _isScrolling
           ? l10n.songAutoScrollPause
           : l10n.songAutoScrollStart,
-      child: Icon(
-        _isScrolling ? LucideIcons.pause : LucideIcons.chevronsDown,
-      ),
+      child: Icon(_isScrolling ? LucideIcons.pause : LucideIcons.chevronsDown),
     );
 
     final bool hasAnnotation = widget.onToggleAnnotation != null;
@@ -1238,7 +1239,9 @@ class _SongReaderState extends ConsumerState<SongReader>
           ? theme.colorScheme.surface
           : theme.colorScheme.onSurfaceVariant,
       tooltip: l10n.annotationModeTitle,
-      child: Icon(widget.isAnnotating ? LucideIcons.pencil : LucideIcons.pencil),
+      child: Icon(
+        widget.isAnnotating ? LucideIcons.pencil : LucideIcons.pencil,
+      ),
     );
   }
 }
@@ -1555,10 +1558,7 @@ class _HosannaAnnotationToolbar extends StatelessWidget {
                           ),
                           IconButton(
                             visualDensity: VisualDensity.compact,
-                            icon: const Icon(
-                              LucideIcons.trash2,
-                              size: 20,
-                            ),
+                            icon: const Icon(LucideIcons.trash2, size: 20),
                             tooltip: l10n.annotationClear,
                             onPressed: () => _showClearConfirm(context, l10n),
                           ),
@@ -1583,10 +1583,7 @@ class _HosannaAnnotationToolbar extends StatelessWidget {
                         ),
                         IconButton(
                           visualDensity: VisualDensity.compact,
-                          icon: const Icon(
-                            LucideIcons.trash2,
-                            size: 20,
-                          ),
+                          icon: const Icon(LucideIcons.trash2, size: 20),
                           tooltip: l10n.annotationClear,
                           onPressed: () => _showClearConfirm(context, l10n),
                         ),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/shell_modal.dart';
 import 'song_filters.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 String songSortLabel(AppLocalizations l10n, SongSort sort) {
@@ -42,11 +43,7 @@ class SongBadge extends StatelessWidget {
                 color: colorScheme.primary,
               ),
             )
-          : Icon(
-              LucideIcons.music,
-              size: 18,
-              color: colorScheme.secondary,
-            ),
+          : Icon(LucideIcons.music, size: 18, color: colorScheme.secondary),
     );
   }
 }
@@ -267,7 +264,9 @@ class _SongFilterSheetState extends State<SongFilterSheet> {
                 l10n.songsFilterByCollection,
                 clear: _draft.selectedCollections.isEmpty
                     ? null
-                    : () => _apply(_draft.copyWith(selectedCollections: const {})),
+                    : () => _apply(
+                        _draft.copyWith(selectedCollections: const {}),
+                      ),
               ),
               Wrap(
                 spacing: 8,
@@ -335,19 +334,6 @@ class _SongFilterSheetState extends State<SongFilterSheet> {
               ],
             ),
             const Divider(height: 24),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.songsSearchLyrics),
-              value: _draft.searchLyrics,
-              onChanged: (value) => _apply(_draft.copyWith(searchLyrics: value)),
-            ),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.songsWithChords),
-              value: _draft.withChordsOnly,
-              onChanged: (value) =>
-                  _apply(_draft.copyWith(withChordsOnly: value)),
-            ),
             const SizedBox(height: 8),
             Row(
               children: [
@@ -385,10 +371,7 @@ class _SongFilterSheetState extends State<SongFilterSheet> {
           child: Text(title, style: Theme.of(context).textTheme.titleMedium),
         ),
         if (clear != null)
-          TextButton(
-            onPressed: clear,
-            child: Text(l10n.songsClear),
-          ),
+          TextButton(onPressed: clear, child: Text(l10n.songsClear)),
       ],
     );
   }
@@ -407,8 +390,6 @@ class ActiveFilterChips extends StatelessWidget {
     required this.onRemoveCollection,
     required this.onRemoveKey,
     required this.onSongNumberAny,
-    required this.onLyricsOff,
-    required this.onChordsOff,
     required this.onReset,
   });
 
@@ -421,8 +402,6 @@ class ActiveFilterChips extends StatelessWidget {
   final ValueChanged<String> onRemoveCollection;
   final ValueChanged<String> onRemoveKey;
   final VoidCallback onSongNumberAny;
-  final VoidCallback onLyricsOff;
-  final VoidCallback onChordsOff;
   final VoidCallback onReset;
 
   @override
@@ -487,24 +466,6 @@ class ActiveFilterChips extends StatelessWidget {
                 : l10n.songsNumberNone,
           ),
           onDeleted: onSongNumberAny,
-          deleteButtonTooltipMessage: l10n.commonDelete,
-        ),
-      );
-    }
-    if (settings.searchLyrics) {
-      chips.add(
-        InputChip(
-          label: Text(l10n.songsSearchLyrics),
-          onDeleted: onLyricsOff,
-          deleteButtonTooltipMessage: l10n.commonDelete,
-        ),
-      );
-    }
-    if (settings.withChordsOnly) {
-      chips.add(
-        InputChip(
-          label: Text(l10n.songsWithChords),
-          onDeleted: onChordsOff,
           deleteButtonTooltipMessage: l10n.commonDelete,
         ),
       );

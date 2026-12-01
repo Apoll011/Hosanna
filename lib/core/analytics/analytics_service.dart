@@ -73,11 +73,11 @@ class AnalyticsService {
       await Posthog().identify(
         userId: userId,
         userProperties: {
-          if (email != null) 'email': email,
-          if (name != null) 'name': name,
-          if (orgId != null) 'org_id': orgId,
-          if (orgName != null) 'org_name': orgName,
-          if (role != null) 'role': role,
+          'email': ?email,
+          'name': ?name,
+          'org_id': ?orgId,
+          'org_name': ?orgName,
+          'role': ?role,
         },
       );
     } catch (e) {

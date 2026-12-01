@@ -1812,6 +1812,10 @@ class AppLocalizationsPt extends AppLocalizations {
   String get servicesNotesQuickSend => 'Envio rápido';
 
   @override
+  String get servicesNotesLongPressPrivate =>
+      'Mantenha premido para enviar uma nota privada.';
+
+  @override
   String get servicesNotesStale => 'As notas podem estar desatualizadas';
 
   @override
@@ -1829,6 +1833,12 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get servicesNotesAddItem => 'Adicionar nota do item';
+
+  @override
+  String get servicesNotesDestinationSelect => 'Enviar aqui';
+
+  @override
+  String get servicesNotesDestinationSelected => 'Notas vão aqui';
 
   @override
   String get servicesStartService => 'Iniciar culto';
@@ -2218,6 +2228,48 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get settingsRole => 'Função';
+
+  @override
+  String get settingsOrgRoleOwner => 'Proprietário';
+
+  @override
+  String get settingsOrgRoleAdmin => 'Administrador';
+
+  @override
+  String get settingsOrgRoleTeamLeader => 'Líder de equipa';
+
+  @override
+  String get settingsOrgRoleEditor => 'Editor';
+
+  @override
+  String get settingsOrgRoleMusician => 'Músico';
+
+  @override
+  String get settingsOrgRoleMember => 'Membro';
+
+  @override
+  String get settingsOrgRoleGuest => 'Convidado';
+
+  @override
+  String get settingsOrgPermissions => 'As suas permissões';
+
+  @override
+  String get settingsOrgId => 'ID da organização';
+
+  @override
+  String get settingsOrgPermissionSongAccess => 'Ver cânticos';
+
+  @override
+  String get settingsOrgPermissionSongEdit => 'Editar cânticos';
+
+  @override
+  String get settingsOrgPermissionSongManage => 'Gerir cânticos';
+
+  @override
+  String get settingsOrgPermissionAi => 'Usar ferramentas de IA';
+
+  @override
+  String get settingsOrgPermissionPdf => 'Exportar PDFs';
 
   @override
   String get settingsActiveOrg => 'Organização Ativa';

@@ -7,4 +7,16 @@
     <string name="shortcut_services_long">Open the service plans</string>
     <string name="shortcut_next_service_short">Next service</string>
     <string name="shortcut_next_service_long">Open the next upcoming service</string>
+    <string name="widget_recent_title">Recently opened</string>
+    <string name="widget_favorites_title">Favorite songs</string>
+    <string name="widget_service_title">Next service</string>
+    <string name="widget_metronome_title">Stage tools</string>
+    <string name="widget_tools_title">Stage tools</string>
+    <string name="widget_no_service">No upcoming service</string>
+    <string name="widget_metronome_action">Open metronome</string>
+    <string name="widget_metronome_tuner">Open tuner</string>
+    <string name="widget_metronome_circle">Circle of fifths</string>
+    <string name="widget_tool_metronome">Metronome</string>
+    <string name="widget_tool_tuner">Tuner</string>
+    <string name="widget_tool_circle">Circle of fifths</string>
 </resources>

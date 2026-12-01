@@ -24,9 +24,7 @@ import 'package:hosanna/l10n/generated/app_localizations.dart';
 class _Route {
   const _Route({this.statusCode = 200, this.body = const {}});
 
-  const _Route.offline()
-      : statusCode = 0,
-        body = null;
+  const _Route.offline() : statusCode = 0, body = null;
 
   final int statusCode;
   final Object? body;
@@ -180,76 +178,86 @@ void main() {
       expect(session.notify, isFalse);
     });
 
-    test('round-trips activeOrganizationId and expiresAt through toJson/fromJson', () {
-      final expires = DateTime.utc(2030, 5, 1, 12, 0);
-      final original = AuthSession(
-        user: const AuthUser(
-          id: 'u1',
-          name: 'Ana',
-          email: 'ana@example.com',
-          emailVerified: true,
-        ),
-        sessionToken: 'tok-roundtrip',
-        activeOrganizationId: 'org-9',
-        organization: const Organization(id: 'org-9', name: 'Church', slug: 'church'),
-        expiresAt: expires,
-        fcm: 'fcm-1',
-        notify: false,
-      );
+    test(
+      'round-trips activeOrganizationId and expiresAt through toJson/fromJson',
+      () {
+        final expires = DateTime.utc(2030, 5, 1, 12, 0);
+        final original = AuthSession(
+          user: const AuthUser(
+            id: 'u1',
+            name: 'Ana',
+            email: 'ana@example.com',
+            emailVerified: true,
+          ),
+          sessionToken: 'tok-roundtrip',
+          activeOrganizationId: 'org-9',
+          organization: const Organization(
+            id: 'org-9',
+            name: 'Church',
+            slug: 'church',
+          ),
+          expiresAt: expires,
+          fcm: 'fcm-1',
+          notify: false,
+        );
 
-      final restored = AuthSession.fromJson(
-        jsonDecode(jsonEncode(original.toJson())) as Map<String, dynamic>,
-      );
+        final restored = AuthSession.fromJson(
+          jsonDecode(jsonEncode(original.toJson())) as Map<String, dynamic>,
+        );
 
-      expect(restored.sessionToken, 'tok-roundtrip');
-      expect(restored.activeOrganizationId, 'org-9');
-      expect(restored.expiresAt, expires);
-      expect(restored.organization?.slug, 'church');
-      expect(restored.fcm, 'fcm-1');
-      expect(restored.notify, isFalse);
-    });
+        expect(restored.sessionToken, 'tok-roundtrip');
+        expect(restored.activeOrganizationId, 'org-9');
+        expect(restored.expiresAt, expires);
+        expect(restored.organization?.slug, 'church');
+        expect(restored.fcm, 'fcm-1');
+        expect(restored.notify, isFalse);
+      },
+    );
 
-    test('treats missing or null token as invalid and detects expired sessions', () {
-      final noToken = AuthSession.fromJson({
-        'token': null,
-        'user': {'id': 'u1', 'name': 'Ana', 'email': 'ana@example.com'},
-      });
-      expect(noToken.sessionToken, isEmpty);
-      expect(noToken.hasValidToken, isFalse);
+    test(
+      'treats missing or null token as invalid and detects expired sessions',
+      () {
+        final noToken = AuthSession.fromJson({
+          'token': null,
+          'user': {'id': 'u1', 'name': 'Ana', 'email': 'ana@example.com'},
+        });
+        expect(noToken.sessionToken, isEmpty);
+        expect(noToken.hasValidToken, isFalse);
 
-      final expired = AuthSession.fromJson({
-        'session': {
-          'token': 'tok',
-          'expiresAt': '2020-01-01T00:00:00.000Z',
-        },
-        'user': {'id': 'u1', 'name': 'Ana', 'email': 'ana@example.com'},
-      });
-      expect(expired.isExpired, isTrue);
-    });
+        final expired = AuthSession.fromJson({
+          'session': {'token': 'tok', 'expiresAt': '2020-01-01T00:00:00.000Z'},
+          'user': {'id': 'u1', 'name': 'Ana', 'email': 'ana@example.com'},
+        });
+        expect(expired.isExpired, isTrue);
+      },
+    );
 
-    test('OrganizationInvitation.fromJson handles nullable fields and nested org', () {
-      final inv = OrganizationInvitation.fromJson({
-        'id': 'inv-1',
-        'email': 'ana@example.com',
-        'role': null,
-        'organizationId': 'org-1',
-        'organization': <dynamic, dynamic>{'name': 'Bethel'},
-        'inviterId': null,
-        'teamId': null,
-        'status': null,
-        'expiresAt': '2030-01-02T00:00:00.000Z',
-        'createdAt': null,
-      });
+    test(
+      'OrganizationInvitation.fromJson handles nullable fields and nested org',
+      () {
+        final inv = OrganizationInvitation.fromJson({
+          'id': 'inv-1',
+          'email': 'ana@example.com',
+          'role': null,
+          'organizationId': 'org-1',
+          'organization': <dynamic, dynamic>{'name': 'Bethel'},
+          'inviterId': null,
+          'teamId': null,
+          'status': null,
+          'expiresAt': '2030-01-02T00:00:00.000Z',
+          'createdAt': null,
+        });
 
-      expect(inv.id, 'inv-1');
-      expect(inv.role, 'member');
-      expect(inv.organizationName, 'Bethel');
-      expect(inv.inviterId, '');
-      expect(inv.teamId, isNull);
-      expect(inv.status, 'pending');
-      expect(inv.expiresAt, '2030-01-02T00:00:00.000Z');
-      expect(inv.createdAt, '');
-    });
+        expect(inv.id, 'inv-1');
+        expect(inv.role, 'member');
+        expect(inv.organizationName, 'Bethel');
+        expect(inv.inviterId, '');
+        expect(inv.teamId, isNull);
+        expect(inv.status, 'pending');
+        expect(inv.expiresAt, '2030-01-02T00:00:00.000Z');
+        expect(inv.createdAt, '');
+      },
+    );
   });
 
   group('Registration & explicit sign-in', () {
@@ -299,15 +307,21 @@ void main() {
 
       expect(signInCaptchaRequested, 0);
       expect(
-        adapter.request('/api/auth/sign-up/email').headers['x-firebase-appcheck'],
+        adapter
+            .request('/api/auth/sign-up/email')
+            .headers['x-firebase-appcheck'],
         'appcheck-jwt',
       );
       expect(
-        adapter.request('/api/auth/sign-up/email').headers['x-captcha-response'],
+        adapter
+            .request('/api/auth/sign-up/email')
+            .headers['x-captcha-response'],
         isNull,
       );
       expect(
-        adapter.request('/api/auth/sign-in/email').headers['x-firebase-appcheck'],
+        adapter
+            .request('/api/auth/sign-in/email')
+            .headers['x-firebase-appcheck'],
         'appcheck-jwt',
       );
       expect(controller.state.status, AuthStatus.authenticated);
@@ -342,11 +356,15 @@ void main() {
       );
 
       expect(
-        adapter.request('/api/auth/sign-in/email').headers['x-firebase-appcheck'],
+        adapter
+            .request('/api/auth/sign-in/email')
+            .headers['x-firebase-appcheck'],
         'appcheck-jwt',
       );
       expect(
-        adapter.request('/api/auth/sign-in/email').headers['x-captcha-response'],
+        adapter
+            .request('/api/auth/sign-in/email')
+            .headers['x-captcha-response'],
         isNull,
       );
       expect(controller.state.status, AuthStatus.authenticated);
@@ -401,11 +419,15 @@ void main() {
         kCurrentTermsVersion,
       );
       expect(
-        adapter.request('/api/auth/sign-up/email').headers['x-captcha-response'],
+        adapter
+            .request('/api/auth/sign-up/email')
+            .headers['x-captcha-response'],
         'captcha-signup',
       );
       expect(
-        adapter.request('/api/auth/sign-in/email').headers['x-captcha-response'],
+        adapter
+            .request('/api/auth/sign-in/email')
+            .headers['x-captcha-response'],
         'captcha-signin',
       );
       expect(controller.state.status, AuthStatus.authenticated);
@@ -414,40 +436,45 @@ void main() {
       expect(await SessionStore().readToken(), 'fresh-session-token');
     });
 
-    test('signUp applies session directly when server returns a token', () async {
-      final adapter = _RouteAdapter({
-        '/api/auth/sign-up/email': const _Route(
-          body: {
-            'token': 'auto-token',
-            'user': {
-              'id': 'u-new',
-              'name': 'Ana',
-              'email': 'ana@example.com',
-              'emailVerified': false,
+    test(
+      'signUp applies session directly when server returns a token',
+      () async {
+        final adapter = _RouteAdapter({
+          '/api/auth/sign-up/email': const _Route(
+            body: {
+              'token': 'auto-token',
+              'user': {
+                'id': 'u-new',
+                'name': 'Ana',
+                'email': 'ana@example.com',
+                'emailVerified': false,
+              },
             },
+          ),
+          '/api/auth/organization/get-full-organization': const _Route(
+            body: {},
+          ),
+          '/api/auth/organization/list': const _Route(body: []),
+        });
+        final controller = _controller(adapter);
+        var signInCaptchaRequested = 0;
+
+        await controller.signUp(
+          name: 'Ana',
+          email: 'ana@example.com',
+          password: 'password123',
+          captchaToken: 'captcha-signup',
+          requestSignInCaptcha: () async {
+            signInCaptchaRequested++;
+            return 'unused';
           },
-        ),
-        '/api/auth/organization/get-full-organization': const _Route(body: {}),
-        '/api/auth/organization/list': const _Route(body: []),
-      });
-      final controller = _controller(adapter);
-      var signInCaptchaRequested = 0;
+        );
 
-      await controller.signUp(
-        name: 'Ana',
-        email: 'ana@example.com',
-        password: 'password123',
-        captchaToken: 'captcha-signup',
-        requestSignInCaptcha: () async {
-          signInCaptchaRequested++;
-          return 'unused';
-        },
-      );
-
-      expect(signInCaptchaRequested, 0);
-      expect(controller.state.status, AuthStatus.authenticated);
-      expect(controller.state.session?.sessionToken, 'auto-token');
-    });
+        expect(signInCaptchaRequested, 0);
+        expect(controller.state.status, AuthStatus.authenticated);
+        expect(controller.state.session?.sessionToken, 'auto-token');
+      },
+    );
 
     test('throws CaptchaRequiredException and never hits server when Turnstile is cancelled', () async {
       final adapter = _RouteAdapter({});
@@ -461,7 +488,11 @@ void main() {
           captchaToken: null,
         ),
         throwsA(
-          isA<CaptchaRequiredException>().having((e) => e.cancelled, 'cancelled', isTrue),
+          isA<CaptchaRequiredException>().having(
+            (e) => e.cancelled,
+            'cancelled',
+            isTrue,
+          ),
         ),
       );
       expect(adapter.requests, isEmpty);
@@ -498,30 +529,36 @@ void main() {
       expect(await SessionStore().readToken(), isNull);
     });
 
-    test('surfaces server-side registration rejection as ApiException', () async {
-      final adapter = _RouteAdapter({
-        '/api/auth/sign-up/email': const _Route(
-          statusCode: 400,
-          body: {'message': 'Password too short', 'code': 'PASSWORD_TOO_SHORT'},
-        ),
-      });
-      final controller = _controller(adapter);
+    test(
+      'surfaces server-side registration rejection as ApiException',
+      () async {
+        final adapter = _RouteAdapter({
+          '/api/auth/sign-up/email': const _Route(
+            statusCode: 400,
+            body: {
+              'message': 'Password too short',
+              'code': 'PASSWORD_TOO_SHORT',
+            },
+          ),
+        });
+        final controller = _controller(adapter);
 
-      await expectLater(
-        controller.signUp(
-          name: 'Ana',
-          email: 'ana@example.com',
-          password: 'short',
-          captchaToken: 'captcha-signup',
-        ),
-        throwsA(
-          isA<ApiException>()
-              .having((e) => e.code, 'code', 'PASSWORD_TOO_SHORT')
-              .having((e) => e.statusCode, 'statusCode', 400),
-        ),
-      );
-      expect(controller.state.status, isNot(AuthStatus.authenticated));
-    });
+        await expectLater(
+          controller.signUp(
+            name: 'Ana',
+            email: 'ana@example.com',
+            password: 'short',
+            captchaToken: 'captcha-signup',
+          ),
+          throwsA(
+            isA<ApiException>()
+                .having((e) => e.code, 'code', 'PASSWORD_TOO_SHORT')
+                .having((e) => e.statusCode, 'statusCode', 400),
+          ),
+        );
+        expect(controller.state.status, isNot(AuthStatus.authenticated));
+      },
+    );
 
     test('rejects unexpected non-map sign-up response', () async {
       final adapter = _RouteAdapter({
@@ -541,32 +578,70 @@ void main() {
   });
 
   group('Session lifecycle', () {
-    test('signOut clears persisted auth cookies after server success', () async {
-      final cookieJar = CookieJar();
-      final uri = Uri.parse('https://auth.example.com');
-      await cookieJar.saveFromResponse(uri, [Cookie('hosanna', 'session')]);
+    test('registerPushDevice sends the FID field', () async {
       final adapter = _RouteAdapter({
-        '/api/auth/sign-out': const _Route(),
+        '/api/notifications/devices': const _Route(body: {'device': {}}),
       });
 
-      await AuthRepository(_dio(adapter), cookieJar: cookieJar).signOut();
+      await AuthRepository(_dio(adapter))
+          .registerPushDevice(fid: 'fid-123', enabled: true, platform: 'ios');
 
-      expect(await cookieJar.loadForRequest(uri), isEmpty);
-    });
-
-    test('signOut clears persisted auth cookies when server is unreachable',
-        () async {
-      final cookieJar = CookieJar();
-      final uri = Uri.parse('https://auth.example.com');
-      await cookieJar.saveFromResponse(uri, [Cookie('hosanna', 'session')]);
-      final adapter = _RouteAdapter({
-        '/api/auth/sign-out': const _Route.offline(),
+      expect(adapter.request('/api/notifications/devices').method, 'POST');
+      expect(adapter.body('/api/notifications/devices'), {
+        'fid': 'fid-123',
+        'enabled': true,
+        'platform': 'ios',
+        'appId': 'musician',
       });
 
-      await AuthRepository(_dio(adapter), cookieJar: cookieJar).signOut();
+      await AuthRepository(_dio(adapter)).disablePushDevice(fid: 'fid-123');
 
-      expect(await cookieJar.loadForRequest(uri), isEmpty);
+      expect(adapter.request('/api/notifications/devices').method, 'DELETE');
+      expect(adapter.body('/api/notifications/devices'), {
+        'fid': 'fid-123',
+        'enabled': false,
+      });
     });
+
+    test('push device operations require exactly one identifier', () async {
+      final repository = AuthRepository(_dio(_RouteAdapter({})));
+
+      await expectLater(repository.registerPushDevice(), throwsArgumentError);
+      await expectLater(
+        repository.disablePushDevice(fid: 'fid', token: 'legacy-token'),
+        throwsArgumentError,
+      );
+    });
+
+    test(
+      'signOut clears persisted auth cookies after server success',
+      () async {
+        final cookieJar = CookieJar();
+        final uri = Uri.parse('https://auth.example.com');
+        await cookieJar.saveFromResponse(uri, [Cookie('hosanna', 'session')]);
+        final adapter = _RouteAdapter({'/api/auth/sign-out': const _Route()});
+
+        await AuthRepository(_dio(adapter), cookieJar: cookieJar).signOut();
+
+        expect(await cookieJar.loadForRequest(uri), isEmpty);
+      },
+    );
+
+    test(
+      'signOut clears persisted auth cookies when server is unreachable',
+      () async {
+        final cookieJar = CookieJar();
+        final uri = Uri.parse('https://auth.example.com');
+        await cookieJar.saveFromResponse(uri, [Cookie('hosanna', 'session')]);
+        final adapter = _RouteAdapter({
+          '/api/auth/sign-out': const _Route.offline(),
+        });
+
+        await AuthRepository(_dio(adapter), cookieJar: cookieJar).signOut();
+
+        expect(await cookieJar.loadForRequest(uri), isEmpty);
+      },
+    );
 
     test('signIn rejects response with missing session token', () async {
       final adapter = _RouteAdapter({
@@ -607,27 +682,32 @@ void main() {
       expect(controller.state.session, isNull);
     });
 
-    test('checkSession does not restore a cached session with empty token', () async {
-      final store = SessionStore();
-      await store.writeSession(
-        const AuthSession(
-          user: AuthUser(id: 'u1', name: 'Ana', email: 'ana@example.com'),
-          sessionToken: '',
-        ),
-      );
-      final adapter = _RouteAdapter({
-        '/api/auth/get-session': const _Route.offline(),
-      });
-      final controller = _controller(adapter);
+    test(
+      'checkSession does not restore a cached session with empty token',
+      () async {
+        final store = SessionStore();
+        await store.writeSession(
+          const AuthSession(
+            user: AuthUser(id: 'u1', name: 'Ana', email: 'ana@example.com'),
+            sessionToken: '',
+          ),
+        );
+        final adapter = _RouteAdapter({
+          '/api/auth/get-session': const _Route.offline(),
+        });
+        final controller = _controller(adapter);
 
-      await controller.checkSession();
+        await controller.checkSession();
 
-      expect(controller.state.status, AuthStatus.unauthenticated);
-    });
+        expect(controller.state.status, AuthStatus.unauthenticated);
+      },
+    );
   });
 
   group('SignUpPage validation', () {
-    testWidgets('enforces 8-character password minimum and terms acceptance', (tester) async {
+    testWidgets('enforces 8-character password minimum and terms acceptance', (
+      tester,
+    ) async {
       tester.view.physicalSize = const Size(1200, 1800);
       tester.view.devicePixelRatio = 1.0;
       addTearDown(() {
@@ -679,7 +759,9 @@ void main() {
       await tester.pump();
 
       expect(
-        find.text('Please accept the Terms of Service and Privacy Policy to continue.'),
+        find.text(
+          'Please accept the Terms of Service and Privacy Policy to continue.',
+        ),
         findsOneWidget,
       );
       expect(adapter.requests, isEmpty);

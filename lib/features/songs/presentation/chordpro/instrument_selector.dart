@@ -10,7 +10,7 @@ extension InstrumentVisuals on Instrument {
   IconData get icon => switch (id) {
         'guitar' => LucideIcons.music,
         'bass' => LucideIcons.listMusic,
-        'ukulele' => LucideIcons.partyPopper,
+        'ukulele' => LucideIcons.guitar,
         'piano' => LucideIcons.piano,
         _ => LucideIcons.music,
       };

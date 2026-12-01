@@ -21,6 +21,7 @@ class SongDisplaySettings {
   static const double minFontSize = 12;
   static const double maxFontSize = 28;
   static const double defaultFontSize = 14;
+  static const double defaultAutoScrollSpeed = 5;
 
   const SongDisplaySettings({
     this.transpose = 0,
@@ -31,7 +32,7 @@ class SongDisplaySettings {
     this.instrument = 'guitar',
     this.showDiagrams = false,
     this.sectionColorBackground = false,
-    this.autoScrollSpeed = 5,
+    this.autoScrollSpeed = defaultAutoScrollSpeed,
     this.variantId = 'default',
     this.chordNotationId = 'international',
     this.instrumentPreferences = const InstrumentPreferences(),
@@ -219,6 +220,7 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
           : _directiveDefaults.transpose,
       capo: stored.hasStored ? stored.capo : _directiveDefaults.capo,
       variantId: stored.variantId,
+      autoScrollSpeed: stored.autoScrollSpeed,
     );
   }
 
@@ -245,6 +247,7 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
           : _directiveDefaults.transpose,
       capo: stored.hasStored ? stored.capo : _directiveDefaults.capo,
       variantId: stored.variantId,
+      autoScrollSpeed: stored.autoScrollSpeed,
     );
   }
 
@@ -257,16 +260,28 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
     _directiveDefaults = (transpose: 0, capo: 0);
     if (state.transpose == 0 &&
         state.capo == 0 &&
-        state.variantId == 'default') {
+        state.variantId == 'default' &&
+        state.autoScrollSpeed == SongDisplaySettings.defaultAutoScrollSpeed) {
       return;
     }
-    state = state.copyWith(transpose: 0, capo: 0, variantId: 'default');
+    state = state.copyWith(
+      transpose: 0,
+      capo: 0,
+      variantId: 'default',
+      autoScrollSpeed: SongDisplaySettings.defaultAutoScrollSpeed,
+    );
   }
 
   static String _scopeKey(String serviceId, String songId) =>
       '$serviceId|$songId';
 
-  ({bool hasStored, int transpose, int capo, String variantId})
+  ({
+    bool hasStored,
+    int transpose,
+    int capo,
+    String variantId,
+    double autoScrollSpeed,
+  })
   _readScopedSongSettings(String key) {
     final map = _loadTranspositionMap();
     final entry = map[key];
@@ -276,6 +291,7 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
         transpose: _directiveDefaults.transpose,
         capo: _directiveDefaults.capo,
         variantId: 'default',
+        autoScrollSpeed: SongDisplaySettings.defaultAutoScrollSpeed,
       );
     }
     final transpose = (entry['t'] as num?)?.toInt() ?? 0;
@@ -289,6 +305,9 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
       transpose: transpose,
       capo: capo,
       variantId: variantId,
+      autoScrollSpeed:
+          (entry['s'] as num?)?.toDouble() ??
+          SongDisplaySettings.defaultAutoScrollSpeed,
     );
   }
 
@@ -299,13 +318,16 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
     final map = _loadTranspositionMap();
     if (state.transpose == _directiveDefaults.transpose &&
         state.capo == _directiveDefaults.capo &&
-        state.variantId == 'default') {
+        state.variantId == 'default' &&
+        state.autoScrollSpeed == SongDisplaySettings.defaultAutoScrollSpeed) {
       map.remove(key);
     } else {
       map[key] = {
         't': state.transpose,
         'c': state.capo,
         if (state.variantId != 'default') 'v': state.variantId,
+        if (state.autoScrollSpeed != SongDisplaySettings.defaultAutoScrollSpeed)
+          's': state.autoScrollSpeed,
       };
     }
     _prefs.setString(_serviceTranspositionsKey, jsonEncode(map));
@@ -397,7 +419,10 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
   }
 
   void setAutoScrollSpeed(double value) {
-    state = state.copyWith(autoScrollSpeed: value.clamp(1, 10).toDouble());
+    final speed = value.clamp(1, 10).toDouble();
+    if (state.autoScrollSpeed == speed) return;
+    state = state.copyWith(autoScrollSpeed: speed);
+    _persistScopedTransposition();
   }
 
   /// Updates preferences for a single instrument id and persists the map.

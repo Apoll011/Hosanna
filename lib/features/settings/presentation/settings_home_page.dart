@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/settings_controller.dart';
 import '../../../app/shell_leading_button.dart';
 import '../../../app/theme.dart';
+import '../../../app/providers.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../auth/domain/auth_controller.dart';
@@ -122,14 +123,7 @@ class SettingsHomePage extends ConsumerWidget {
           const SizedBox(height: 12),
           SettingsGroup(
             children: [
-              SettingsNavRow(
-                icon: LucideIcons.bell,
-                title: l10n.settingsNotifications,
-                status: auth.session?.notify == false
-                    ? l10n.settingsOff
-                    : l10n.settingsOn,
-                onTap: () => context.push('/settings/notifications'),
-              ),
+              const _NotificationSettingsRow(),
               SettingsNavRow(
                 icon: LucideIcons.palette,
                 title: l10n.settingsAppearanceLanguage,
@@ -199,6 +193,86 @@ class SettingsHomePage extends ConsumerWidget {
     if (confirmed == true) {
       await ref.read(authControllerProvider.notifier).signOut();
     }
+  }
+}
+
+class _NotificationSettingsRow extends ConsumerStatefulWidget {
+  const _NotificationSettingsRow();
+
+  @override
+  ConsumerState<_NotificationSettingsRow> createState() =>
+      _NotificationSettingsRowState();
+}
+
+class _NotificationSettingsRowState
+    extends ConsumerState<_NotificationSettingsRow> {
+  bool _saving = false;
+  bool? _optimisticEnabled;
+
+  Future<void> _setEnabled(bool enabled) async {
+    setState(() {
+      _saving = true;
+      _optimisticEnabled = enabled;
+    });
+    final auth = ref.read(authControllerProvider.notifier);
+    try {
+      await auth.recordNotificationConsent(enabled);
+      if (enabled) await ref.read(fcmServiceProvider).requestPermission();
+      await auth.setNotify(enabled);
+    } catch (_) {
+      if (mounted) setState(() => _optimisticEnabled = null);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppLocalizations.of(context).commonError)),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _saving = false;
+          _optimisticEnabled = null;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final serverEnabled =
+        ref.watch(authControllerProvider).session?.notify ?? true;
+    final enabled = _optimisticEnabled ?? serverEnabled;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          Icon(
+            LucideIcons.bellRing,
+            size: 20,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(l10n.settingsNotifications),
+                Text(
+                  l10n.settingsNotificationsDesc,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Switch(value: enabled, onChanged: _saving ? null : _setEnabled),
+        ],
+      ),
+    );
   }
 }
 

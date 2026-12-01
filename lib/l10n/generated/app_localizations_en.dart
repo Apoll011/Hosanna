@@ -1806,6 +1806,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get servicesNotesQuickSend => 'Quick send';
 
   @override
+  String get servicesNotesLongPressPrivate =>
+      'Long press to send as a private note.';
+
+  @override
   String get servicesNotesStale => 'Notes may be out of date';
 
   @override
@@ -1823,6 +1827,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get servicesNotesAddItem => 'Add item note';
+
+  @override
+  String get servicesNotesDestinationSelect => 'Send notes here';
+
+  @override
+  String get servicesNotesDestinationSelected => 'Notes go here';
 
   @override
   String get servicesStartService => 'Start service';
@@ -2212,6 +2222,48 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsRole => 'Role';
+
+  @override
+  String get settingsOrgRoleOwner => 'Owner';
+
+  @override
+  String get settingsOrgRoleAdmin => 'Administrator';
+
+  @override
+  String get settingsOrgRoleTeamLeader => 'Team leader';
+
+  @override
+  String get settingsOrgRoleEditor => 'Editor';
+
+  @override
+  String get settingsOrgRoleMusician => 'Musician';
+
+  @override
+  String get settingsOrgRoleMember => 'Member';
+
+  @override
+  String get settingsOrgRoleGuest => 'Guest';
+
+  @override
+  String get settingsOrgPermissions => 'Your permissions';
+
+  @override
+  String get settingsOrgId => 'Organization ID';
+
+  @override
+  String get settingsOrgPermissionSongAccess => 'View songs';
+
+  @override
+  String get settingsOrgPermissionSongEdit => 'Edit songs';
+
+  @override
+  String get settingsOrgPermissionSongManage => 'Manage songs';
+
+  @override
+  String get settingsOrgPermissionAi => 'Use AI tools';
+
+  @override
+  String get settingsOrgPermissionPdf => 'Export PDFs';
 
   @override
   String get settingsActiveOrg => 'Active Organization';

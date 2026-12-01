@@ -45,6 +45,8 @@ void main() {
   ) async {
     await tester.pumpWidget(buildSheet(songIn('G')));
     await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Transpose'));
+    await tester.pumpAndSettle();
 
     for (final key in [
       'C',
@@ -77,6 +79,8 @@ void main() {
   ) async {
     await tester.pumpWidget(buildSheet(songIn('G')));
     await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Transpose'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byKey(const ValueKey('song-key-A')));
     await tester.pumpAndSettle();
@@ -98,6 +102,8 @@ void main() {
     tester,
   ) async {
     await tester.pumpWidget(buildSheet(songIn('Bb')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Transpose'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const ValueKey('song-key-Bb')), findsOneWidget);

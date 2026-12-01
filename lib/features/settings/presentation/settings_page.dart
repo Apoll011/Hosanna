@@ -13,6 +13,8 @@ import '../../../app/settings_controller.dart';
 import '../../../core/analytics/analytics.dart';
 import '../../../app/theme.dart';
 import '../../../core/auth/auth_session.dart';
+import '../../../core/permissions/permission.dart';
+import '../../../core/permissions/roles.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/shell_modal.dart';
@@ -144,7 +146,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return Scaffold(
       appBar: AppBar(title: Text(widget.title ?? l10n.settingsTitle)),
       body: switch (widget.category) {
-        'notifications' => const _NotificationsPage(),
         'privacy' => const _PrivacyPage(),
         _ => switch (widget.initialTab) {
           SettingsTab.account => _AccountTab(section: widget.category),
@@ -705,6 +706,51 @@ class _WorkspaceTabState extends ConsumerState<_WorkspaceTab> {
                       ),
                   ],
                 ),
+                if (org != null) ...[
+                  const SizedBox(height: 16),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+                  _InfoRow(
+                    label: l10n.settingsRole,
+                    value: _organizationRoleName(auth.memberRole, l10n),
+                  ),
+                  const SizedBox(height: 8),
+                  _InfoRow(label: l10n.settingsOrgId, value: org.id),
+                  const SizedBox(height: 12),
+                  _SectionLabel(l10n.settingsOrgPermissions),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (roleHasPermission(
+                        AppRole.tryParse(auth.memberRole),
+                        AppPermission.songAccess,
+                      ))
+                        _PermissionChip(l10n.settingsOrgPermissionSongAccess),
+                      if (roleHasPermission(
+                        AppRole.tryParse(auth.memberRole),
+                        AppPermission.songUpdate,
+                      ))
+                        _PermissionChip(l10n.settingsOrgPermissionSongEdit),
+                      if (roleHasPermission(
+                        AppRole.tryParse(auth.memberRole),
+                        AppPermission.songDelete,
+                      ))
+                        _PermissionChip(l10n.settingsOrgPermissionSongManage),
+                      if (roleHasPermission(
+                        AppRole.tryParse(auth.memberRole),
+                        AppPermission.aiUse,
+                      ))
+                        _PermissionChip(l10n.settingsOrgPermissionAi),
+                      if (roleHasPermission(
+                        AppRole.tryParse(auth.memberRole),
+                        AppPermission.exportPdf,
+                      ))
+                        _PermissionChip(l10n.settingsOrgPermissionPdf),
+                    ],
+                  ),
+                ],
 
                 // Org switcher (only if user belongs to several).
                 if (_orgs.length > 1) ...[
@@ -1095,20 +1141,27 @@ class _AppearanceTab extends ConsumerWidget {
             children: [
               _SectionLabel(l10n.settingsTheme),
               const SizedBox(height: 12),
-              SettingsChoiceRow<AppThemeMode>(
-                title: l10n.settingsTheme,
-                valueLabel: switch (settings.themeMode) {
-                  AppThemeMode.system => l10n.settingsThemeSystem,
-                  AppThemeMode.light => l10n.settingsThemeLight,
-                  AppThemeMode.dark => l10n.settingsThemeDark,
-                },
-                selected: settings.themeMode,
-                options: [
-                  (AppThemeMode.system, l10n.settingsThemeSystem),
-                  (AppThemeMode.light, l10n.settingsThemeLight),
-                  (AppThemeMode.dark, l10n.settingsThemeDark),
+              SegmentedButton<AppThemeMode>(
+                segments: [
+                  ButtonSegment(
+                    value: AppThemeMode.system,
+                    label: Text(l10n.settingsThemeSystem),
+                    icon: const Icon(LucideIcons.sunMedium),
+                  ),
+                  ButtonSegment(
+                    value: AppThemeMode.light,
+                    label: Text(l10n.settingsThemeLight),
+                    icon: const Icon(LucideIcons.sun),
+                  ),
+                  ButtonSegment(
+                    value: AppThemeMode.dark,
+                    label: Text(l10n.settingsThemeDark),
+                    icon: const Icon(LucideIcons.moon),
+                  ),
                 ],
-                onSelected: settingsController.setThemeMode,
+                selected: {settings.themeMode},
+                onSelectionChanged: (selection) =>
+                    settingsController.setThemeMode(selection.first),
               ),
               const SizedBox(height: 16),
               SwitchListTile(
@@ -1244,15 +1297,27 @@ class _SongTab extends ConsumerWidget {
         if (section != 'reading') ...[
           const SizedBox(height: 12),
           _Card(
-            child: SettingsChoiceRow<String>(
-              title: l10n.songInstrument,
-              valueLabel: instrument.localizedLabel(l10n),
-              selected: instrument.id,
-              options: [
-                for (final item in instrumentRegistry.instruments)
-                  (item.id, item.localizedLabel(l10n)),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(instrument.icon, size: 20),
+                    const SizedBox(width: 8),
+                    Text(
+                      l10n.songInstrument,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                InstrumentSelector(
+                  selected: display.instrument,
+                  onChanged: controller.setInstrument,
+                ),
               ],
-              onSelected: controller.setInstrument,
             ),
           ),
           const SizedBox(height: 12),
@@ -1547,78 +1612,6 @@ class _InstrumentSettingsCard extends StatelessWidget {
   }
 }
 
-/// "Allow notifications on this device" — toggles the current Better Auth
-/// session's `notify` field only.
-///
-/// This is a server-side, per-device preference ("may the server push to this
-/// session?") and is deliberately independent of the OS notification
-/// permission, which the app manages separately.
-class _NotificationsCard extends ConsumerStatefulWidget {
-  const _NotificationsCard();
-
-  @override
-  ConsumerState<_NotificationsCard> createState() => _NotificationsCardState();
-}
-
-class _NotificationsCardState extends ConsumerState<_NotificationsCard> {
-  bool _saving = false;
-
-  Future<void> _set(bool value) async {
-    setState(() => _saving = true);
-    final auth = ref.read(authControllerProvider.notifier);
-    try {
-      // Toggling the switch is itself a consent decision: remember it and flip
-      // this session's `session.notify` between true and false.
-      await auth.recordNotificationConsent(value);
-      if (value) {
-        await ref.read(fcmServiceProvider).requestPermission();
-      }
-      await auth.setNotify(value);
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context)
-          ..clearSnackBars()
-          ..showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context).commonError)),
-          );
-      }
-    } finally {
-      if (mounted) setState(() => _saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    // Older sessions may not carry `notify`; the model defaults it to true,
-    // matching Better Auth's `defaultValue`.
-    final notify = ref.watch(authControllerProvider).session?.notify ?? true;
-
-    return _Card(
-      child: _SwitchRow(
-        icon: LucideIcons.bellRing,
-        iconColor: theme.colorScheme.onSurfaceVariant,
-        title: l10n.settingsNotifications,
-        subtitle: l10n.settingsNotificationsDesc,
-        value: notify,
-        enabled: !_saving,
-        onChanged: _set,
-      ),
-    );
-  }
-}
-
-class _NotificationsPage extends StatelessWidget {
-  const _NotificationsPage();
-
-  @override
-  Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.all(16),
-    children: const [_NotificationsCard()],
-  );
-}
-
 class _PrivacyPage extends ConsumerWidget {
   const _PrivacyPage();
 
@@ -1631,7 +1624,6 @@ class _PrivacyPage extends ConsumerWidget {
         const _AnalyticsPreferenceCard(),
         const SizedBox(height: 12),
         _Card(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           child: Column(
             children: [
               ListTile(
@@ -1683,7 +1675,6 @@ class _AnalyticsPreferenceCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     return _Card(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: SwitchListTile(
         contentPadding: EdgeInsets.zero,
         secondary: const Icon(LucideIcons.chartNoAxesColumn),
@@ -1713,10 +1704,9 @@ class _AnalyticsPreferenceCard extends ConsumerWidget {
 // ── Shared widgets ──────────────────────────────────────────────────────────
 
 class _Card extends StatelessWidget {
-  const _Card({required this.child, this.padding = const EdgeInsets.all(16)});
+  const _Card({required this.child});
 
   final Widget child;
-  final EdgeInsetsGeometry padding;
 
   @override
   Widget build(BuildContext context) {
@@ -1730,10 +1720,35 @@ class _Card extends StatelessWidget {
           side: BorderSide(color: theme.colorScheme.outlineVariant),
         ),
         clipBehavior: Clip.antiAlias,
-        child: Padding(padding: padding, child: child),
+        child: Padding(padding: const EdgeInsets.all(16), child: child),
       ),
     );
   }
+}
+
+String _organizationRoleName(String? role, AppLocalizations l10n) =>
+    switch (AppRole.tryParse(role)) {
+      AppRole.owner => l10n.settingsOrgRoleOwner,
+      AppRole.admin => l10n.settingsOrgRoleAdmin,
+      AppRole.teamLeader => l10n.settingsOrgRoleTeamLeader,
+      AppRole.editor => l10n.settingsOrgRoleEditor,
+      AppRole.musician => l10n.settingsOrgRoleMusician,
+      AppRole.member => l10n.settingsOrgRoleMember,
+      AppRole.guest => l10n.settingsOrgRoleGuest,
+      null => '—',
+    };
+
+class _PermissionChip extends StatelessWidget {
+  const _PermissionChip(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Chip(
+    label: Text(label),
+    visualDensity: VisualDensity.compact,
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+  );
 }
 
 class _SectionLabel extends StatelessWidget {
@@ -1900,7 +1915,6 @@ class _SwitchRow extends StatelessWidget {
     required this.subtitle,
     required this.value,
     required this.onChanged,
-    this.enabled = true,
   });
 
   final IconData icon;
@@ -1908,14 +1922,13 @@ class _SwitchRow extends StatelessWidget {
   final String title;
   final String subtitle;
   final bool value;
-  final bool enabled;
   final ValueChanged<bool> onChanged;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return InkWell(
-      onTap: enabled ? () => onChanged(!value) : null,
+      onTap: () => onChanged(!value),
       borderRadius: BorderRadius.circular(12),
       child: Row(
         children: [
@@ -1950,7 +1963,7 @@ class _SwitchRow extends StatelessWidget {
               ],
             ),
           ),
-          Switch(value: value, onChanged: enabled ? onChanged : null),
+          Switch(value: value, onChanged: onChanged),
         ],
       ),
     );

@@ -6,26 +6,57 @@ import 'package:hosanna/features/songs/domain/chordpro/transpose.dart';
 import 'package:hosanna/features/songs/presentation/chordpro/song_display_settings.dart';
 
 void main() {
-  test('service song settings survive directive defaults loading later', () async {
-    SharedPreferences.setMockInitialValues({
-      'songDisplay.serviceTranspositions':
-          '{"service-1|song-1":{"t":3,"c":2,"v":"instrumental"}}',
-    });
-    final preferences = await SharedPreferences.getInstance();
-    final controller = SongDisplaySettingsController(preferences);
+  test(
+    'service song settings survive directive defaults loading later',
+    () async {
+      SharedPreferences.setMockInitialValues({
+        'songDisplay.serviceTranspositions':
+            '{"service-1|song-1":{"t":3,"c":2,"v":"instrumental"}}',
+      });
+      final preferences = await SharedPreferences.getInstance();
+      final controller = SongDisplaySettingsController(preferences);
 
-    controller.enterServiceSong(serviceId: 'service-1', songId: 'song-1');
-    expect(controller.state.transpose, 3);
-    expect(controller.state.capo, 2);
-    expect(controller.state.variantId, 'instrumental');
+      controller.enterServiceSong(serviceId: 'service-1', songId: 'song-1');
+      expect(controller.state.transpose, 3);
+      expect(controller.state.capo, 2);
+      expect(controller.state.variantId, 'instrumental');
 
-    controller.seedDirectiveDefaults(keyShift: 0, capo: 0);
+      controller.seedDirectiveDefaults(keyShift: 0, capo: 0);
 
-    expect(controller.state.transpose, 3);
-    expect(controller.state.capo, 2);
-    expect(controller.state.variantId, 'instrumental');
-    controller.dispose();
-  });
+      expect(controller.state.transpose, 3);
+      expect(controller.state.capo, 2);
+      expect(controller.state.variantId, 'instrumental');
+      controller.dispose();
+    },
+  );
+
+  test(
+    'service song display settings restore only for the matching song',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final preferences = await SharedPreferences.getInstance();
+      final controller = SongDisplaySettingsController(preferences);
+
+      controller.enterServiceSong(serviceId: 'service-1', songId: 'song-1');
+      controller.setVariantId('acoustic');
+      controller.setTranspose(4);
+      controller.setCapo(3);
+      controller.setAutoScrollSpeed(8);
+
+      controller.enterServiceSong(serviceId: 'service-1', songId: 'song-2');
+      expect(controller.state.transpose, 0);
+      expect(controller.state.capo, 0);
+      expect(controller.state.variantId, 'default');
+      expect(controller.state.autoScrollSpeed, 5);
+
+      controller.enterServiceSong(serviceId: 'service-1', songId: 'song-1');
+      expect(controller.state.transpose, 4);
+      expect(controller.state.capo, 3);
+      expect(controller.state.variantId, 'acoustic');
+      expect(controller.state.autoScrollSpeed, 8);
+      controller.dispose();
+    },
+  );
 
   test('notation preference defaults to International and persists', () async {
     SharedPreferences.setMockInitialValues({});
@@ -72,7 +103,9 @@ void main() {
         'german': ['C', 'D', 'E', 'F', 'G', 'A', 'H'],
         'sargam': ['Sa', 'Re', 'Ga', 'Ma', 'Pa', 'Dha', 'Ni'],
       };
-      for (final system in ChordNotationRegistry.systems.skip(1)) {
+      for (final system in ChordNotationRegistry.systems.where(
+        (system) => expected.containsKey(system.id),
+      )) {
         for (var i = 0; i < roots.length; i++) {
           expect(
             ChordNotationConverter.formatChord(roots[i], system),

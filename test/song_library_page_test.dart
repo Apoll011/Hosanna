@@ -11,6 +11,7 @@ import 'package:hosanna/features/songs/presentation/song_library_page.dart';
 import 'package:hosanna/l10n/generated/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'test_pump.dart';
 
 void main() {
@@ -36,7 +37,9 @@ void main() {
     String createdAt = '2024-01-01T00:00:00Z',
     String updatedAt = '2024-01-01T00:00:00Z',
   }) async {
-    await db.into(db.songs).insert(
+    await db
+        .into(db.songs)
+        .insert(
           SongsCompanion.insert(
             id: id,
             title: title,
@@ -53,7 +56,9 @@ void main() {
   }
 
   Future<void> seedFolder({required String id, required String name}) async {
-    await db.into(db.folders).insert(
+    await db
+        .into(db.folders)
+        .insert(
           FoldersCompanion.insert(
             id: id,
             name: name,
@@ -108,7 +113,9 @@ void main() {
       tester.widget<FilterChip>(find.widgetWithText(FilterChip, label));
 
   group('filter sheet visual feedback (regression: taps not reflected)', () {
-    testWidgets('tag chip shows pressed state and filters live', (tester) async {
+    testWidgets('tag chip shows pressed state and filters live', (
+      tester,
+    ) async {
       await seedSong(id: 'a', title: 'Song A', tags: const ['worship']);
       await seedSong(id: 'b', title: 'Song B');
       await pumpLibrary(tester);
@@ -147,7 +154,9 @@ void main() {
       );
 
       await openFilters(tester);
-      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Song number'));
+      await tester.ensureVisible(
+        find.widgetWithText(ChoiceChip, 'Song number'),
+      );
       await pumpFrames(tester);
       await tester.tap(find.widgetWithText(ChoiceChip, 'Song number'));
       await pumpFrames(tester);
@@ -166,13 +175,10 @@ void main() {
   });
 
   group('multi-select tags', () {
-    testWidgets('match-all filters to songs containing every tag',
-        (tester) async {
-      await seedSong(
-        id: 'a',
-        title: 'Song A',
-        tags: const ['worship', 'fast'],
-      );
+    testWidgets('match-all filters to songs containing every tag', (
+      tester,
+    ) async {
+      await seedSong(id: 'a', title: 'Song A', tags: const ['worship', 'fast']);
       await seedSong(id: 'b', title: 'Song B', tags: const ['worship']);
       await seedSong(id: 'c', title: 'Song C', tags: const ['fast']);
       await seedSong(id: 'd', title: 'Song D');
@@ -200,9 +206,14 @@ void main() {
   });
 
   group('content-derived filters', () {
-    testWidgets('key chips come from parsed metadata and filter live',
-        (tester) async {
-      await seedSong(id: 'a', title: 'Song A', content: '{key: C}\n[C]Oh [G]say');
+    testWidgets('key chips come from parsed metadata and filter live', (
+      tester,
+    ) async {
+      await seedSong(
+        id: 'a',
+        title: 'Song A',
+        content: '{key: C}\n[C]Oh [G]say',
+      );
       await seedSong(id: 'b', title: 'Song B', content: '{key: G}\n[G]Hi');
       await seedSong(id: 'c', title: 'Song C', content: 'Plain lyrics');
       await pumpLibrary(tester);
@@ -222,21 +233,28 @@ void main() {
       await disposeApp(tester);
     });
 
-    testWidgets('"only with chords" hides chord-less songs', (tester) async {
-      await seedSong(id: 'a', title: 'Song A', content: '[C]Oh [G]say');
+    testWidgets('search matches lyric text without requiring chords', (
+      tester,
+    ) async {
+      await seedSong(
+        id: 'a',
+        title: 'Song A',
+        content: '{key: C}\n{comment: rehearsal}\n[C]Morning [G]has come',
+      );
       await seedSong(id: 'b', title: 'Song B', content: 'Plain lyrics');
       await pumpLibrary(tester);
 
-      await openFilters(tester);
-      await tester.ensureVisible(find.byType(SwitchListTile).last);
+      await tester.tap(find.byIcon(LucideIcons.search));
       await pumpFrames(tester);
-      await tester.tap(find.byType(SwitchListTile).last);
+      await tester.enterText(find.byType(TextField), 'morning come');
       await pumpFrames(tester);
 
-      final tile = tester.widget<SwitchListTile>(find.byType(SwitchListTile).last);
-      expect(tile.value, isTrue);
       expect(find.text('Song A'), findsOneWidget);
       expect(find.text('Song B'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'rehearsal');
+      await pumpFrames(tester);
+      expect(find.text('Song A'), findsNothing);
       await disposeApp(tester);
     });
   });
@@ -248,12 +266,23 @@ void main() {
       await seedSong(id: 'a', title: 'Song A', folderId: 'f1');
       await seedSong(id: 'b', title: 'Song B', folderId: 'f2');
       await seedSong(id: 'c', title: 'Song C');
+      await db
+          .into(db.collections)
+          .insert(
+            CollectionsCompanion.insert(
+              id: 'collection-1',
+              name: 'Set list',
+              songIds: const Value(['a', 'b', 'c']),
+              createdAt: '2024-01-01T00:00:00Z',
+              updatedAt: '2024-01-01T00:00:00Z',
+            ),
+          );
       await pumpLibrary(tester);
 
       final element = tester.element(find.byType(SongLibraryPage));
       ProviderScope.containerOf(element)
           .read(libraryControllerProvider.notifier)
-          .selectCollection('');
+          .selectCollection('collection-1');
       await pumpFrames(tester);
 
       await openFilters(tester);
@@ -272,8 +301,9 @@ void main() {
   });
 
   group('active filter chips row', () {
-    testWidgets('removable chips summarize active filters and reset works',
-        (tester) async {
+    testWidgets('removable chips summarize active filters and reset works', (
+      tester,
+    ) async {
       await seedSong(id: 'a', title: 'Song A', tags: const ['worship']);
       await seedSong(id: 'b', title: 'Song B');
       await pumpLibrary(tester);
@@ -294,10 +324,9 @@ void main() {
       expect(find.text('Reset filters'), findsOneWidget);
 
       // Deleting the tag chip restores the list.
-      await tester.tap(find.descendant(
-        of: tagChip,
-        matching: find.byIcon(Icons.clear),
-      ));
+      await tester.tap(
+        find.descendant(of: tagChip, matching: find.byIcon(Icons.clear)),
+      );
       await pumpFrames(tester);
       expect(find.text('Song B'), findsOneWidget);
       expect(find.widgetWithText(InputChip, 'worship'), findsNothing);

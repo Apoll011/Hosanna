@@ -11,6 +11,7 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_bar_search_field.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/hosanna_surface.dart';
+import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../../folders/domain/folder_customization.dart';
 import '../../folders/data/folder_repository.dart';
@@ -227,16 +228,10 @@ class _CollectionDetailPageState extends ConsumerState<CollectionDetailPage> {
                   songNumberFilter: SongNumberFilter.any,
                 );
               }),
-              onLyricsOff: () => setState(() {
-                _settings = _settings.copyWith(searchLyrics: false);
-              }),
-              onChordsOff: () => setState(() {
-                _settings = _settings.copyWith(withChordsOnly: false);
-              }),
               onReset: _resetFilters,
             ),
           Expanded(
-            child: RefreshIndicator(
+            child: HosannaRefreshIndicator(
               onRefresh: _refresh,
               child: visible.isEmpty
                   ? (hasFilters

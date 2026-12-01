@@ -16,8 +16,6 @@ class FilterSettings {
     this.selectedCollections = const {},
     this.selectedKeys = const {},
     this.songNumberFilter = SongNumberFilter.any,
-    this.searchLyrics = false,
-    this.withChordsOnly = false,
   });
 
   final SongSort sort;
@@ -34,12 +32,6 @@ class FilterSettings {
   final Set<String> selectedKeys;
   final SongNumberFilter songNumberFilter;
 
-  /// Include the song lyrics in the search query haystack.
-  final bool searchLyrics;
-
-  /// Only show songs whose content contains chord annotations.
-  final bool withChordsOnly;
-
   bool get isDefault => activeFilterCount == 0;
 
   int get activeFilterCount =>
@@ -48,8 +40,6 @@ class FilterSettings {
       (selectedCollections.isNotEmpty ? 1 : 0) +
       (selectedKeys.isNotEmpty ? 1 : 0) +
       (songNumberFilter != SongNumberFilter.any ? 1 : 0) +
-      (searchLyrics ? 1 : 0) +
-      (withChordsOnly ? 1 : 0) +
       (sort != SongSort.title || !sortAscending ? 1 : 0);
 
   FilterSettings copyWith({
@@ -61,8 +51,6 @@ class FilterSettings {
     Set<String>? selectedCollections,
     Set<String>? selectedKeys,
     SongNumberFilter? songNumberFilter,
-    bool? searchLyrics,
-    bool? withChordsOnly,
   }) {
     return FilterSettings(
       sort: sort ?? this.sort,
@@ -73,35 +61,43 @@ class FilterSettings {
       selectedCollections: selectedCollections ?? this.selectedCollections,
       selectedKeys: selectedKeys ?? this.selectedKeys,
       songNumberFilter: songNumberFilter ?? this.songNumberFilter,
-      searchLyrics: searchLyrics ?? this.searchLyrics,
-      withChordsOnly: withChordsOnly ?? this.withChordsOnly,
     );
   }
 }
 
 /// Lightweight info parsed from a song's ChordPro content, used by filters.
 class SongMeta {
-  const SongMeta({this.key, required this.hasChords});
+  const SongMeta({this.key, required this.hasChords, required this.lyrics});
 
   /// The `{key: ...}` (or `{k: ...}`) metadata directive, if present.
   final String? key;
   final bool hasChords;
+  final String lyrics;
 }
 
 SongMeta extractSongMeta(SongRow song) {
-  final ast = parseChordPro(song.content);
+  final document = parseChordProDocument(song.content);
   var hasChords = false;
-  for (final section in ast.sections) {
-    for (final line in section.lines) {
-      final segments = line.segments;
-      if (segments != null && segments.any((s) => s.chord.isNotEmpty)) {
-        hasChords = true;
-        break;
+  final lyricLines = <String>[];
+  for (final version in [document.defaultVersion, ...document.variants]) {
+    for (final section in version.body) {
+      for (final line in section.lines) {
+        final segments = line.segments;
+        if (segments != null && segments.any((s) => s.chord.isNotEmpty)) {
+          hasChords = true;
+        }
+        if (line.type == 'lyrics' && segments != null) {
+          final lyrics = segments.map((segment) => segment.text).join().trim();
+          if (lyrics.isNotEmpty) lyricLines.add(lyrics);
+        }
       }
     }
-    if (hasChords) break;
   }
-  return SongMeta(key: ast.metadata['key'], hasChords: hasChords);
+  return SongMeta(
+    key: document.defaultVersion.metadata['key'],
+    hasChords: hasChords,
+    lyrics: lyricLines.join(' '),
+  );
 }
 
 /// Parses every song once, building the `{songId: meta}` cache that
@@ -145,7 +141,7 @@ List<String> keyOptionsFrom(Map<String, SongMeta> metaBySongId) {
   return keys.toList()..sort();
 }
 
-/// Whether [song] passes the query and the tag/folder/key/number/chord filters
+/// Whether [song] passes the query and the tag/folder/key/number filters
 /// in [settings]. Sorting is not considered here (see [applySongFilters]).
 bool songMatchesFilters(
   SongRow song, {
@@ -156,8 +152,7 @@ bool songMatchesFilters(
   Map<String, Set<String>> collectionIdsBySongId = const {},
 }) {
   final q = query.trim().toLowerCase();
-  if (q.isNotEmpty &&
-      !_matchesQuery(song, q, folderNames, searchLyrics: settings.searchLyrics)) {
+  if (q.isNotEmpty && !_matchesQuery(song, q, meta, folderNames)) {
     return false;
   }
   if (settings.selectedTags.isNotEmpty) {
@@ -178,7 +173,9 @@ bool songMatchesFilters(
   if (settings.selectedKeys.isNotEmpty) {
     final key = meta?.key;
     if (key == null ||
-        !settings.selectedKeys.any((k) => k.toUpperCase() == key.toUpperCase())) {
+        !settings.selectedKeys.any(
+          (k) => k.toUpperCase() == key.toUpperCase(),
+        )) {
       return false;
     }
   }
@@ -190,15 +187,13 @@ bool songMatchesFilters(
     case SongNumberFilter.any:
       break;
   }
-  if (settings.withChordsOnly && !(meta?.hasChords ?? false)) {
-    return false;
-  }
   return true;
 }
 
 /// Filters [songs] by [query] and [settings], then returns them sorted.
 ///
-/// [metaBySongId] (see [extractSongMetaById]) backs the key/chord filters, and
+/// [metaBySongId] (see [extractSongMetaById]) backs the key filter and lyric
+/// search, and
 /// [folderNames] lets the query match folder names.
 List<SongRow> applySongFilters(
   Iterable<SongRow> songs, {
@@ -209,14 +204,13 @@ List<SongRow> applySongFilters(
   Map<String, Set<String>> collectionIdsBySongId = const {},
 }) {
   final q = query.trim().toLowerCase();
-  final hasFilters = q.isNotEmpty ||
+  final hasFilters =
+      q.isNotEmpty ||
       settings.selectedTags.isNotEmpty ||
       settings.selectedFolders.isNotEmpty ||
       settings.selectedCollections.isNotEmpty ||
       settings.selectedKeys.isNotEmpty ||
-      settings.songNumberFilter != SongNumberFilter.any ||
-      settings.searchLyrics ||
-      settings.withChordsOnly;
+      settings.songNumberFilter != SongNumberFilter.any;
 
   var filtered = List<SongRow>.of(songs);
   if (hasFilters) {
@@ -261,9 +255,9 @@ List<SongRow> applySongFilters(
 bool _matchesQuery(
   SongRow s,
   String q,
-  Map<String, String> folderNames, {
-  required bool searchLyrics,
-}) {
+  SongMeta? meta,
+  Map<String, String> folderNames,
+) {
   final hay = StringBuffer()
     ..write(s.title.toLowerCase())
     ..write(' ')
@@ -276,9 +270,12 @@ bool _matchesQuery(
     hay.write(folder.toLowerCase());
   }
   if (s.songNumber != null) hay.write(' ${s.songNumber}');
-  if (searchLyrics) {
-    hay.write(' ');
-    hay.write(s.content.toLowerCase());
-  }
-  return hay.toString().contains(q);
+  hay
+    ..write(' ')
+    ..write((meta?.lyrics ?? extractSongMeta(s).lyrics).toLowerCase());
+  final haystack = hay.toString();
+  return q
+      .split(RegExp(r'\s+'))
+      .where((term) => term.isNotEmpty)
+      .every(haystack.contains);
 }

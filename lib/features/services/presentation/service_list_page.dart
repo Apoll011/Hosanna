@@ -12,10 +12,12 @@ import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_bar_search_field.dart';
 import '../../../shared/widgets/empty_state.dart';
 import '../../../shared/widgets/hosanna_surface.dart';
+import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../data/service_repository.dart';
 import 'service_filter_widgets.dart';
 import 'service_filters.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Common date formats used for search, so queries like `dd/MM/yyyy`,
@@ -119,27 +121,27 @@ class _ServiceListPageState extends ConsumerState<ServiceListPage> {
             onReset: _resetFilters,
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: HosannaRefreshIndicator(
               onRefresh: _refresh,
               child: switch (servicesAsync) {
                 AsyncValue(hasError: true) => ErrorState(
-                    illustrationAsset: HosannaIllustrations.stateError,
-                    title: l10n.commonError,
-                    description: l10n.commonErrorDesc,
-                    retryLabel: l10n.commonRetry,
-                    onRetry: _refresh,
-                    scrollable: true,
-                  ),
+                  illustrationAsset: HosannaIllustrations.stateError,
+                  title: l10n.commonError,
+                  description: l10n.commonErrorDesc,
+                  retryLabel: l10n.commonRetry,
+                  onRetry: _refresh,
+                  scrollable: true,
+                ),
                 AsyncValue(:final value?) => _ServiceList(
-                    services: _filtered(value),
-                    hasQuery: hasQuery,
-                    hasFilters: !_filters.isDefault,
-                    onClearSearch: _clearSearch,
-                    onClearFilters: () {
-                      if (hasQuery) _clearSearch();
-                      if (!_filters.isDefault) _resetFilters();
-                    },
-                  ),
+                  services: _filtered(value),
+                  hasQuery: hasQuery,
+                  hasFilters: !_filters.isDefault,
+                  onClearSearch: _clearSearch,
+                  onClearFilters: () {
+                    if (hasQuery) _clearSearch();
+                    if (!_filters.isDefault) _resetFilters();
+                  },
+                ),
                 _ => const Center(child: CircularProgressIndicator()),
               },
             ),
@@ -314,10 +316,7 @@ class _ServiceList extends StatelessWidget {
                     ],
                   ),
                 ),
-                Icon(
-                  LucideIcons.chevronRight,
-                  color: scheme.onSurfaceVariant,
-                ),
+                Icon(LucideIcons.chevronRight, color: scheme.onSurfaceVariant),
               ],
             ),
           ),

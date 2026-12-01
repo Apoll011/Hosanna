@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
@@ -22,7 +24,7 @@ Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 ///
 /// This is the **only** place in the app that talks to Firebase Cloud
 /// Messaging. The auth layer stays agnostic of Firebase: it merely accepts an
-/// optional `fcm` token string and persists it on the Better Auth session.
+/// optional device registration identifier and persists it with the auth host.
 ///
 /// Every call is guarded because Firebase may be unconfigured (no
 /// `firebase_options.dart` values / no `google-services.json`) or unsupported
@@ -34,8 +36,8 @@ class FcmService {
   bool _available = false;
 
   /// Whether FCM is usable on this platform **and** Firebase initialized
-  /// successfully. When false, [getToken] always returns `null` and
-  /// [onTokenRefresh] never emits.
+  /// successfully. When false, [register] returns `null` and [onRegistered]
+  /// never emits.
   bool get isAvailable => _available;
 
   /// Marks FCM as usable. Called by `main()` after `Firebase.initializeApp`
@@ -45,25 +47,36 @@ class FcmService {
     _available = true;
   }
 
-  /// The current device's FCM registration token, or `null` when FCM is
-  /// unavailable or the token cannot be fetched.
-  Future<String?> getToken() async {
+  /// Registers this app instance and returns its Firebase Installation ID.
+  Future<String?> register() async {
     if (!_available) return null;
+    final registeredFid = Completer<String>();
+    StreamSubscription<String>? subscription;
     try {
-      return await FirebaseMessaging.instance.getToken();
+      subscription = FirebaseMessaging.instance.onRegistered.listen(
+        (fid) {
+          if (!registeredFid.isCompleted) registeredFid.complete(fid);
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (!registeredFid.isCompleted) {
+            registeredFid.completeError(error, stackTrace);
+          }
+        },
+      );
+      await FirebaseMessaging.instance.register();
+      return await registeredFid.future;
     } catch (e) {
-      debugPrint('FcmService: getToken failed: $e');
+      debugPrint('FcmService: register failed: $e');
       return null;
+    } finally {
+      await subscription?.cancel();
     }
   }
 
-  /// Emits a new token whenever Firebase rotates the registration token.
-  ///
-  /// Yields nothing while FCM is unavailable. The auth layer listens to this
-  /// once and pushes the new token onto the *current* session.
-  Stream<String> get onTokenRefresh {
+  /// Emits FIDs when Firebase registers or updates this app instance.
+  Stream<String> get onRegistered {
     if (!_available) return const Stream<String>.empty();
-    return FirebaseMessaging.instance.onTokenRefresh;
+    return FirebaseMessaging.instance.onRegistered;
   }
 
   /// Messages received while the app is in the foreground.

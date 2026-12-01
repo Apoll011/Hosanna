@@ -9,9 +9,11 @@ import '../../../core/db/database.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../data/agenda_repository.dart';
 import '../domain/agenda_models.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Calendar-style agenda: horizontal day strip of dates that have events,
@@ -88,7 +90,7 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
         title: Text(l10n.navAgenda),
       ),
       body: eventsAsync.when(
-        loading: () => RefreshIndicator(
+        loading: () => HosannaRefreshIndicator(
           onRefresh: _refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -98,7 +100,7 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
             ],
           ),
         ),
-        error: (_, _) => RefreshIndicator(
+        error: (_, _) => HosannaRefreshIndicator(
           onRefresh: _refresh,
           child: ErrorState(
             illustrationAsset: HosannaIllustrations.stateError,
@@ -111,7 +113,7 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
         ),
         data: (events) {
           if (events.isEmpty) {
-            return RefreshIndicator(
+            return HosannaRefreshIndicator(
               onRefresh: _refresh,
               child: EmptyState(
                 illustrationAsset: HosannaIllustrations.emptyAgenda,
@@ -148,12 +150,9 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
               ),
               const Divider(height: 1),
               Expanded(
-                child: RefreshIndicator(
+                child: HosannaRefreshIndicator(
                   onRefresh: _refresh,
-                  child: _DayEventsList(
-                    dateKey: selected,
-                    events: dayEvents,
-                  ),
+                  child: _DayEventsList(dateKey: selected, events: dayEvents),
                 ),
               ),
             ],
@@ -221,8 +220,8 @@ class _DayStrip extends StatelessWidget {
                     color: selected
                         ? scheme.primary
                         : isToday
-                            ? scheme.primary.withValues(alpha: 0.45)
-                            : scheme.outline.withValues(alpha: 0.15),
+                        ? scheme.primary.withValues(alpha: 0.45)
+                        : scheme.outline.withValues(alpha: 0.15),
                     width: isToday && !selected ? 1.5 : 1,
                   ),
                 ),
@@ -230,7 +229,9 @@ class _DayStrip extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      date == null ? '—' : weekdayFmt.format(date).toUpperCase(),
+                      date == null
+                          ? '—'
+                          : weekdayFmt.format(date).toUpperCase(),
                       style: theme.textTheme.labelSmall?.copyWith(
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.6,
@@ -259,9 +260,7 @@ class _DayStrip extends StatelessWidget {
                     const SizedBox(height: 4),
                     _EventDots(
                       count: count,
-                      color: selected
-                          ? scheme.onPrimary
-                          : scheme.primary,
+                      color: selected ? scheme.onPrimary : scheme.primary,
                     ),
                   ],
                 ),
@@ -298,10 +297,7 @@ class _EventDots extends StatelessWidget {
 }
 
 class _DayEventsList extends StatelessWidget {
-  const _DayEventsList({
-    required this.dateKey,
-    required this.events,
-  });
+  const _DayEventsList({required this.dateKey, required this.events});
 
   final String? dateKey;
   final List<AgendaEventRow> events;
@@ -351,8 +347,9 @@ class _DayEventsList extends StatelessWidget {
         final event = events[index - 1];
         final end = agendaEndTime(event.time, event.durationMinutes);
         final timeLabel = end == null ? event.time : '${event.time} – $end';
-        final responsibilities =
-            AgendaResponsibility.parse(event.responsibilities);
+        final responsibilities = AgendaResponsibility.parse(
+          event.responsibilities,
+        );
 
         return Padding(
           padding: const EdgeInsets.only(bottom: 10),

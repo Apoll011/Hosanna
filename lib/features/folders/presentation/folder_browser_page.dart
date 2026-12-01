@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+
 import '../../../app/design/illustrations.dart';
 import '../../../app/providers.dart';
 import '../../../app/shell_leading_button.dart';
@@ -9,6 +10,7 @@ import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/app_bar_search_field.dart';
 import '../../../shared/widgets/empty_state.dart';
+import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../../collections/data/collection_repository.dart';
 import '../../songs/data/song_repository.dart';
@@ -18,6 +20,7 @@ import '../../songs/presentation/song_filters.dart';
 import '../data/folder_repository.dart';
 import '../domain/folder_customization.dart';
 import '../domain/folder_explorer_controller.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// File-explorer style browser for the song library's folders.
@@ -59,10 +62,9 @@ class _FolderBrowserPageState extends ConsumerState<FolderBrowserPage> {
 
   void _toggleViewMode() {
     setState(() => _gridView = !_gridView);
-    ref.read(sharedPreferencesProvider).setString(
-          _viewModeKey,
-          _gridView ? 'grid' : 'list',
-        );
+    ref
+        .read(sharedPreferencesProvider)
+        .setString(_viewModeKey, _gridView ? 'grid' : 'list');
   }
 
   @override
@@ -202,40 +204,40 @@ class _FolderBrowserPageState extends ConsumerState<FolderBrowserPage> {
                 child: _buildActiveFilterChips(folderNames, collectionNames),
               ),
             Expanded(
-              child: RefreshIndicator(
+              child: HosannaRefreshIndicator(
                 onRefresh: _refresh,
                 child: isEmpty
                     ? hasQuery || !_settings.isDefault
-                        ? EmptyState(
-                            illustrationAsset:
-                                HosannaIllustrations.emptySearch,
-                            title: l10n.songsNoResults,
-                            description: l10n.foldersNoResultsDesc,
-                            primaryLabel: hasQuery
-                                ? l10n.songsClearSearch
-                                : l10n.songsClearFilters,
-                            primaryIcon: hasQuery
-                                ? LucideIcons.searchX
-                                : LucideIcons.filterX,
-                            onPrimary: hasQuery
-                                ? _clearSearch
-                                : _resetFilters,
-                            scrollable: true,
-                          )
-                        : EmptyState(
-                            illustrationAsset:
-                                HosannaIllustrations.emptyFolders,
-                            // Root = no folders in the library yet.
-                            // Nested folder = this specific folder has no
-                            // songs or subfolders.
-                            title: activeId == null
-                                ? l10n.foldersEmpty
-                                : l10n.folderContentsEmpty,
-                            description: activeId == null
-                                ? l10n.foldersEmptyDesc
-                                : l10n.folderContentsEmptyReadonlyDesc,
-                            scrollable: true,
-                          )
+                          ? EmptyState(
+                              illustrationAsset:
+                                  HosannaIllustrations.emptySearch,
+                              title: l10n.songsNoResults,
+                              description: l10n.foldersNoResultsDesc,
+                              primaryLabel: hasQuery
+                                  ? l10n.songsClearSearch
+                                  : l10n.songsClearFilters,
+                              primaryIcon: hasQuery
+                                  ? LucideIcons.searchX
+                                  : LucideIcons.filterX,
+                              onPrimary: hasQuery
+                                  ? _clearSearch
+                                  : _resetFilters,
+                              scrollable: true,
+                            )
+                          : EmptyState(
+                              illustrationAsset:
+                                  HosannaIllustrations.emptyFolders,
+                              // Root = no folders in the library yet.
+                              // Nested folder = this specific folder has no
+                              // songs or subfolders.
+                              title: activeId == null
+                                  ? l10n.foldersEmpty
+                                  : l10n.folderContentsEmpty,
+                              description: activeId == null
+                                  ? l10n.foldersEmptyDesc
+                                  : l10n.folderContentsEmptyReadonlyDesc,
+                              scrollable: true,
+                            )
                     : _gridView
                     ? _BrowserGrid(
                         folders: visibleFolders,
@@ -351,12 +353,6 @@ class _FolderBrowserPageState extends ConsumerState<FolderBrowserPage> {
       }),
       onSongNumberAny: () => setState(() {
         _settings = _settings.copyWith(songNumberFilter: SongNumberFilter.any);
-      }),
-      onLyricsOff: () => setState(() {
-        _settings = _settings.copyWith(searchLyrics: false);
-      }),
-      onChordsOff: () => setState(() {
-        _settings = _settings.copyWith(withChordsOnly: false);
       }),
       onReset: _resetFilters,
     );
