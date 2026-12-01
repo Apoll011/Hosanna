@@ -47,6 +47,7 @@ const Map<AppRole, Map<String, Set<String>>> kRoleStatements = {
   },
   AppRole.orgMember: {
     'song': {'access'},
+    'folder': {'access'},
     'service': {'access'},
     'collection': {'access'},
     'agenda': {'access'},

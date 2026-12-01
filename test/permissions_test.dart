@@ -65,7 +65,7 @@ void main() {
       expect(rolesHavePermission(member, AppPermission.serviceAccess), true);
       expect(rolesHavePermission(member, AppPermission.collectionAccess), true);
       expect(rolesHavePermission(member, AppPermission.agendaAccess), true);
-      expect(rolesHavePermission(member, AppPermission.folderAccess), false);
+      expect(rolesHavePermission(member, AppPermission.folderAccess), true);
       expect(rolesHavePermission(editor, AppPermission.folderAccess), true);
       expect(
         rolesHavePermission([
