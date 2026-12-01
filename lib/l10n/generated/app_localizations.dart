@@ -4228,6 +4228,12 @@ abstract class AppLocalizations {
   /// **'Planificador de cultos'**
   String get settingsOrgRolePlanningCoordinator;
 
+  /// No description provided for @settingsOrgRolePlanningAdministrator.
+  ///
+  /// In pt, this message translates to:
+  /// **'Administrador de planeamento'**
+  String get settingsOrgRolePlanningAdministrator;
+
   /// No description provided for @settingsOrgRolePlanningLead.
   ///
   /// In pt, this message translates to:

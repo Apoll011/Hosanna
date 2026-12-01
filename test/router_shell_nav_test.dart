@@ -13,6 +13,7 @@ import 'package:hosanna/core/config/app_config.dart';
 import 'package:hosanna/core/db/database.dart';
 import 'package:hosanna/core/network/api_client.dart';
 import 'package:hosanna/core/network/hosanna_api.dart';
+import 'package:hosanna/core/permissions/permissions.dart';
 import 'package:hosanna/core/sync/replication_engine.dart';
 import 'package:hosanna/core/sync/sync_controller.dart';
 import 'package:hosanna/features/auth/data/auth_repository.dart';
@@ -95,6 +96,7 @@ void main() {
     WidgetTester tester, {
     Size logicalSize = const Size(390, 844),
     double textScaleFactor = 1,
+    List<AppRole>? memberRoles,
   }) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = logicalSize;
@@ -107,6 +109,8 @@ void main() {
           sharedPreferencesProvider.overrideWithValue(prefs),
           cookieJarProvider.overrideWithValue(CookieJar()),
           authControllerProvider.overrideWith((ref) => _TestAuthController()),
+          if (memberRoles != null)
+            memberRolesProvider.overrideWith((ref) => memberRoles),
           syncControllerProvider.overrideWith(
             (ref) => _NoopSyncController(prefs, db),
           ),
@@ -139,6 +143,24 @@ void main() {
       await tester.pump(Duration.zero);
     }
   }
+
+  testWidgets('navigation hides destinations without their permissions', (
+    tester,
+  ) async {
+    await pumpApp(tester, memberRoles: const [AppRole.platformNotifier]);
+
+    expect(find.text('Songs'), findsNothing);
+    expect(find.text('Services'), findsNothing);
+
+    await tester.tap(find.byIcon(LucideIcons.menu));
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(find.text('All songs'), findsWidgets);
+    expect(find.text('Folders'), findsNothing);
+    expect(find.text('Collections'), findsNothing);
+    expect(find.text('Agenda'), findsNothing);
+    await disposeApp(tester);
+  });
 
   testWidgets('phone drawer shows tuner for a supported instrument', (
     tester,

@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/permissions/permissions.dart';
 import '../features/auth/domain/auth_controller.dart';
 import '../features/collections/data/collection_repository.dart';
 import '../features/folders/data/folder_repository.dart';
@@ -80,6 +81,15 @@ class HosannaNavContent extends ConsumerWidget {
     final theme = Theme.of(context);
     final tokens = HosannaTokens.of(context);
     final auth = ref.watch(authControllerProvider);
+    final hasFolderAccess = ref.watch(
+      canPermissionProvider(AppPermission.folderAccess),
+    );
+    final hasCollectionAccess = ref.watch(
+      canPermissionProvider(AppPermission.collectionAccess),
+    );
+    final hasAgendaAccess = ref.watch(
+      canPermissionProvider(AppPermission.agendaAccess),
+    );
     final library = ref.watch(libraryControllerProvider);
     final libraryController = ref.read(libraryControllerProvider.notifier);
     final displaySettings = ref.watch(songDisplaySettingsProvider);
@@ -254,25 +264,27 @@ class HosannaNavContent extends ConsumerWidget {
                     collapsed: collapsed,
                     onTap: () => selectSection(LibrarySection.recent),
                   ),
-                  _NavItem(
-                    icon: LucideIcons.folder,
-                    label: l10n.navFolders,
-                    count: folders.length,
-                    selected: currentBranch == kFoldersBranch,
-                    collapsed: collapsed,
-                    onTap: () {
-                      ref.read(folderExplorerProvider.notifier).open(null);
-                      onNavigate(kFoldersBranch);
-                    },
-                  ),
-                  _NavItem(
-                    icon: LucideIcons.library,
-                    label: l10n.navCollections,
-                    count: collections.length,
-                    selected: currentBranch == kCollectionsBranch,
-                    collapsed: collapsed,
-                    onTap: () => onNavigate(kCollectionsBranch),
-                  ),
+                  if (hasFolderAccess)
+                    _NavItem(
+                      icon: LucideIcons.folder,
+                      label: l10n.navFolders,
+                      count: folders.length,
+                      selected: currentBranch == kFoldersBranch,
+                      collapsed: collapsed,
+                      onTap: () {
+                        ref.read(folderExplorerProvider.notifier).open(null);
+                        onNavigate(kFoldersBranch);
+                      },
+                    ),
+                  if (hasCollectionAccess)
+                    _NavItem(
+                      icon: LucideIcons.library,
+                      label: l10n.navCollections,
+                      count: collections.length,
+                      selected: currentBranch == kCollectionsBranch,
+                      collapsed: collapsed,
+                      onTap: () => onNavigate(kCollectionsBranch),
+                    ),
 
                   _RevealBlock(
                     visible: !collapsed,
@@ -306,13 +318,14 @@ class HosannaNavContent extends ConsumerWidget {
                       collapsed: collapsed,
                       onTap: () => onNavigate(kTunerBranch),
                     ),
-                  _NavItem(
-                    icon: LucideIcons.calendar,
-                    label: l10n.navAgenda,
-                    selected: currentBranch == kAgendaBranch,
-                    collapsed: collapsed,
-                    onTap: () => onNavigate(kAgendaBranch),
-                  ),
+                  if (hasAgendaAccess)
+                    _NavItem(
+                      icon: LucideIcons.calendar,
+                      label: l10n.navAgenda,
+                      selected: currentBranch == kAgendaBranch,
+                      collapsed: collapsed,
+                      onTap: () => onNavigate(kAgendaBranch),
+                    ),
                 ],
               ),
             ),

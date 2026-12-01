@@ -816,6 +816,7 @@
   "settingsOrgRoleMusicLibrarian": "Song librarian",
   "settingsOrgRolePlanningParticipant": "Planning participant",
   "settingsOrgRolePlanningCoordinator": "Service planner",
+  "settingsOrgRolePlanningAdministrator": "Planning administrator",
   "settingsOrgRolePlanningLead": "Team leader",
   "settingsOrgRolePlanningManager": "Planning manager",
   "settingsOrgRolePlatformAiUser": "AI user",

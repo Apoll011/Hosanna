@@ -2269,6 +2269,10 @@ class AppLocalizationsEs extends AppLocalizations {
   String get settingsOrgRolePlanningCoordinator => 'Planificador de cultos';
 
   @override
+  String get settingsOrgRolePlanningAdministrator =>
+      'Administrador de planificación';
+
+  @override
   String get settingsOrgRolePlanningLead => 'Líder de equipo';
 
   @override

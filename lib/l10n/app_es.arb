@@ -802,6 +802,7 @@
   "settingsOrgRoleMusicLibrarian": "Bibliotecario de canciones",
   "settingsOrgRolePlanningParticipant": "Participante de planificación",
   "settingsOrgRolePlanningCoordinator": "Planificador de cultos",
+  "settingsOrgRolePlanningAdministrator": "Administrador de planificación",
   "settingsOrgRolePlanningLead": "Líder de equipo",
   "settingsOrgRolePlanningManager": "Gestor de planificación",
   "settingsOrgRolePlatformAiUser": "Usuario de IA",

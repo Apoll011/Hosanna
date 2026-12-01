@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../core/permissions/permissions.dart';
 import '../features/auth/domain/auth_controller.dart';
 import '../features/songs/domain/library_controller.dart';
 import '../l10n/generated/app_localizations.dart';
@@ -111,8 +112,13 @@ class _HosannaShellState extends ConsumerState<HosannaShell> {
       (d) => d.branch == currentBranch,
     );
     final navAllowed = ref.watch(shellNavVisibleProvider);
+    final hasServiceAccess = ref.watch(
+      canPermissionProvider(AppPermission.serviceAccess),
+    );
     final showNavBar =
-        navAllowed && !kBranchesWithoutNavBar.contains(currentBranch);
+        hasServiceAccess &&
+        navAllowed &&
+        !kBranchesWithoutNavBar.contains(currentBranch);
     final auth = ref.watch(authControllerProvider);
     final showSubWarning = auth.isAuthenticated && !auth.hasActiveSubscription;
 

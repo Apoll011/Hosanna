@@ -1731,20 +1731,26 @@ String _organizationRoleName(String? role, AppLocalizations l10n) {
   if (roles.length == 1 && roles.first == AppRole.orgMember) return '—';
   if (roles.isEmpty) return '—';
   return roles
-      .map((item) => switch (item) {
-            AppRole.owner => l10n.settingsOrgRoleOwner,
-            AppRole.admin || AppRole.orgAdmin => l10n.settingsOrgRoleAdmin,
-            AppRole.orgMember => l10n.settingsOrgRoleMember,
-            AppRole.musicContributor => l10n.settingsOrgRoleMusicContributor,
-            AppRole.musicEditor => l10n.settingsOrgRoleMusicEditor,
-            AppRole.musicLibrarian => l10n.settingsOrgRoleMusicLibrarian,
-            AppRole.planningParticipant => l10n.settingsOrgRolePlanningParticipant,
-            AppRole.planningCoordinator => l10n.settingsOrgRolePlanningCoordinator,
-            AppRole.planningLead => l10n.settingsOrgRolePlanningLead,
-            AppRole.planningManager => l10n.settingsOrgRolePlanningManager,
-            AppRole.platformAiUser => l10n.settingsOrgRolePlatformAiUser,
-            AppRole.platformNotifier => l10n.settingsOrgRolePlatformNotifier,
-          })
+      .map(
+        (item) => switch (item) {
+          AppRole.owner => l10n.settingsOrgRoleOwner,
+          AppRole.admin || AppRole.orgAdmin => l10n.settingsOrgRoleAdmin,
+          AppRole.orgMember => l10n.settingsOrgRoleMember,
+          AppRole.musicContributor => l10n.settingsOrgRoleMusicContributor,
+          AppRole.musicEditor => l10n.settingsOrgRoleMusicEditor,
+          AppRole.musicLibrarian => l10n.settingsOrgRoleMusicLibrarian,
+          AppRole.planningParticipant =>
+            l10n.settingsOrgRolePlanningParticipant,
+          AppRole.planningCoordinator =>
+            l10n.settingsOrgRolePlanningCoordinator,
+          AppRole.planningAdministrator =>
+            l10n.settingsOrgRolePlanningAdministrator,
+          AppRole.planningLead => l10n.settingsOrgRolePlanningLead,
+          AppRole.planningManager => l10n.settingsOrgRolePlanningManager,
+          AppRole.platformAiUser => l10n.settingsOrgRolePlatformAiUser,
+          AppRole.platformNotifier => l10n.settingsOrgRolePlatformNotifier,
+        },
+      )
       .toSet()
       .join(', ');
 }

@@ -52,6 +52,27 @@ void main() {
         rolesHavePermission([AppRole.owner], AppPermission.aiManage),
         true,
       );
+      expect(
+        rolesHavePermission([AppRole.owner], AppPermission.serviceAccess),
+        true,
+      );
+    });
+
+    test('content access follows the active role grants', () {
+      final member = resolveRoles('org.member');
+      final editor = resolveRoles('org.member,music.editor');
+
+      expect(rolesHavePermission(member, AppPermission.serviceAccess), true);
+      expect(rolesHavePermission(member, AppPermission.collectionAccess), true);
+      expect(rolesHavePermission(member, AppPermission.agendaAccess), true);
+      expect(rolesHavePermission(member, AppPermission.folderAccess), false);
+      expect(rolesHavePermission(editor, AppPermission.folderAccess), true);
+      expect(
+        rolesHavePermission([
+          AppRole.platformNotifier,
+        ], AppPermission.serviceAccess),
+        false,
+      );
     });
 
     test('governance admin is not a music or content superuser', () {

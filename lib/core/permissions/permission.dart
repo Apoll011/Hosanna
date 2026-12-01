@@ -6,6 +6,10 @@ enum AppPermission {
   songUpdate('song.update'),
   songDelete('song.delete'),
   songImport('song.import'),
+  serviceAccess('service.access'),
+  folderAccess('folder.access'),
+  collectionAccess('collection.access'),
+  agendaAccess('agenda.access'),
   aiUse('ai.use'),
   aiManage('ai.manage'),
   exportPdf('export.pdf');

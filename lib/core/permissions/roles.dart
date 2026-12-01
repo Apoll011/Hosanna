@@ -10,6 +10,7 @@ enum AppRole {
   musicLibrarian('music.librarian'),
   planningParticipant('planning.participant'),
   planningCoordinator('planning.coordinator'),
+  planningAdministrator('planning.administrator'),
   planningLead('planning.lead'),
   planningManager('planning.manager'),
   platformAiUser('platform.ai-user'),
@@ -31,6 +32,10 @@ enum AppRole {
 const Map<AppRole, Map<String, Set<String>>> kRoleStatements = {
   AppRole.owner: {
     'song': {'create', 'access', 'update', 'delete', 'import'},
+    'service': {'create', 'access', 'update', 'delete'},
+    'folder': {'create', 'access', 'update', 'delete'},
+    'collection': {'create', 'access', 'update', 'delete'},
+    'agenda': {'create', 'access', 'update', 'delete'},
     'ai': {'manage', 'use'},
     'export': {'pdf'},
   },
@@ -42,6 +47,9 @@ const Map<AppRole, Map<String, Set<String>>> kRoleStatements = {
   },
   AppRole.orgMember: {
     'song': {'access'},
+    'service': {'access'},
+    'collection': {'access'},
+    'agenda': {'access'},
     'export': {'pdf'},
   },
   AppRole.musicContributor: {
@@ -49,12 +57,26 @@ const Map<AppRole, Map<String, Set<String>>> kRoleStatements = {
   },
   AppRole.musicEditor: {
     'song': {'create', 'access', 'update', 'import'},
+    'folder': {'create', 'access', 'update'},
+    'collection': {'create', 'access', 'update'},
   },
   AppRole.musicLibrarian: {
     'song': {'create', 'access', 'update', 'delete', 'import'},
+    'folder': {'create', 'access', 'update', 'delete'},
+    'collection': {'create', 'access', 'update', 'delete'},
   },
-  AppRole.planningParticipant: {},
-  AppRole.planningCoordinator: {},
+  AppRole.planningParticipant: {
+    'service': {'access', 'update'},
+    'agenda': {'access', 'update'},
+  },
+  AppRole.planningCoordinator: {
+    'service': {'create', 'access', 'update'},
+    'agenda': {'create', 'access', 'update'},
+  },
+  AppRole.planningAdministrator: {
+    'service': {'create', 'access', 'update', 'delete'},
+    'agenda': {'create', 'access', 'update', 'delete'},
+  },
   AppRole.planningLead: {},
   AppRole.planningManager: {},
   AppRole.platformAiUser: {
