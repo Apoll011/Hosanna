@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -85,9 +86,7 @@ class AuthController extends StateNotifier<AuthState> {
         _consent = consentStore ?? InMemoryNotificationConsentStore(),
         _appCheck = appCheck ?? AppCheckService(),
         super(const AuthState(status: AuthStatus.loading)) {
-    // Firebase may rotate the device token at any time; when it does, push the
-    // new token onto the **current** session only.
-    _fcmSubscription = _fcm.onTokenRefresh.listen(_onFcmTokenRefresh);
+    _fcmSubscription = _fcm.onRegistered.listen(_onFidRegistered);
   }
 
   final AuthRepository _repository;
@@ -99,6 +98,10 @@ class AuthController extends StateNotifier<AuthState> {
   final AppCheckService _appCheck;
 
   StreamSubscription<String>? _fcmSubscription;
+  String? _currentFid;
+  String? _syncedFidSessionKey;
+  String? _pendingFidSessionKey;
+  Future<void>? _pendingFidSync;
 
   /// Bumped on every [switchOrganization] so a slow resolve from switch A
   /// cannot overwrite state after the user already moved to org B.
@@ -147,9 +150,7 @@ class AuthController extends StateNotifier<AuthState> {
       }
       await _applySession(fresh, token: resolvedToken);
       await _resolveOrganization(fresh);
-      // Sessions created before FCM support carry no token; sync this device's
-      // token onto the session on every authenticated startup.
-      await syncFcmToken();
+      await syncFid();
     } on ApiException catch (e) {
       // Explicit auth rejection -> sign out; network error -> keep valid cache.
       if (_isAuthRejection(e)) {
@@ -197,23 +198,19 @@ class AuthController extends StateNotifier<AuthState> {
     unawaited(
       AnalyticsService.instance.track(const SignInStarted(method: 'email')),
     );
-    // Resolve this device's token up front so it lands on the session being
-    // created (it belongs to *this* device, not the account).
-    final fcm = await _fcm.getToken();
     final consented = await _consent.read();
     final session = await _repository.signIn(
       email: email.trim(),
       password: password,
       captchaToken: captchaToken,
       appCheckToken: resolvedAppCheck,
-      fcm: fcm,
       // No explicit consent yet → the session starts with notifications off.
       notify: consented == true,
     );
     await _applySession(session, token: session.sessionToken);
     await _resolveOrganization(session);
     await _applyNotificationConsent();
-    await syncFcmToken();
+    await syncFid();
     unawaited(
       AnalyticsService.instance.track(
         SignInSucceeded(method: 'email', userId: session.user.id),
@@ -239,7 +236,7 @@ class AuthController extends StateNotifier<AuthState> {
     await _applySession(session, token: session.sessionToken);
     await _resolveOrganization(session);
     await _applyNotificationConsent();
-    await syncFcmToken();
+    await syncFid();
     unawaited(
       AnalyticsService.instance.track(
         SignInSucceeded(method: 'email', userId: session.user.id),
@@ -273,7 +270,6 @@ class AuthController extends StateNotifier<AuthState> {
     unawaited(
       AnalyticsService.instance.track(const SignUpStarted(method: 'email')),
     );
-    final fcm = await _fcm.getToken();
     final consented = await _consent.read();
     final trimmedEmail = email.trim();
     final result = await _repository.signUp(
@@ -282,7 +278,6 @@ class AuthController extends StateNotifier<AuthState> {
       password: password,
       captchaToken: captchaToken,
       appCheckToken: resolvedAppCheck,
-      fcm: fcm,
       // No explicit consent yet -> the session starts with notifications off.
       notify: consented == true,
       termsAcceptedVersion: termsAcceptedVersion,
@@ -317,7 +312,6 @@ class AuthController extends StateNotifier<AuthState> {
         password: password,
         captchaToken: signInCaptcha,
         appCheckToken: signInAppCheck,
-        fcm: fcm,
         notify: consented == true,
       );
       unawaited(
@@ -330,7 +324,7 @@ class AuthController extends StateNotifier<AuthState> {
     await _applySession(session, token: session.sessionToken);
     await _resolveOrganization(session);
     await _applyNotificationConsent();
-    await syncFcmToken();
+    await syncFid();
     unawaited(
       AnalyticsService.instance.identify(
         session.user.id,
@@ -363,7 +357,7 @@ class AuthController extends StateNotifier<AuthState> {
       // Same per-device sync as email auth: the social flow creates a session
       // on this device too.
       await _applyNotificationConsent();
-      await syncFcmToken();
+      await syncFid();
       unawaited(
         AnalyticsService.instance.track(
           SignInSucceeded(method: provider.id, userId: session.user.id),
@@ -391,10 +385,17 @@ class AuthController extends StateNotifier<AuthState> {
     await AnalyticsService.instance.track(const SignOutRequested());
     // Disable the PushDevice before revoking the session so the server does
     // not keep delivering to a token that no longer belongs to an active login.
-    final token = state.session?.fcm;
-    if (token != null && token.isNotEmpty) {
+    final fid = _currentFid;
+    final legacyToken = state.session?.fcm;
+    if (fid != null && fid.isNotEmpty) {
       try {
-        await _repository.disablePushDevice(token: token);
+        await _repository.disablePushDevice(fid: fid);
+      } catch (_) {
+        // Best-effort — session revoke hooks also detach devices by sessionId.
+      }
+    } else if (legacyToken != null && legacyToken.isNotEmpty) {
+      try {
+        await _repository.disablePushDevice(token: legacyToken);
       } catch (_) {
         // Best-effort — session revoke hooks also detach devices by sessionId.
       }
@@ -409,49 +410,47 @@ class AuthController extends StateNotifier<AuthState> {
 
   // ── FCM / per-session notifications ──────────────────────────────────────
 
-  /// Registers this device's FCM token with the PushDevice registry (and keeps
-  /// session.fcm in sync for backwards compatibility).
-  ///
-  /// Centralised so sign-in, sign-up, startup and token refresh all funnel
-  /// through one place. No request is made when the token is missing. Does
-  /// nothing when signed out.
-  Future<void> syncFcmToken() async {
+  /// Registers this device's Firebase Installation ID with the PushDevice
+  /// registry. Does nothing when signed out.
+  Future<void> syncFid() async {
     final session = state.session;
     if (session == null) return;
-    final token = await _fcm.getToken();
-    if (token == null || token.isEmpty) return;
-    try {
-      final consented = await _consent.read();
-      await _repository.registerPushDevice(
-        token: token,
-        enabled: consented == true,
-      );
-      // Mirror onto the session model so local UI stays consistent.
-      if (session.fcm != token || session.notify != (consented == true)) {
-        await updateCurrentSession(fcm: token, notify: consented == true);
-      }
-    } catch (_) {
-      // Best-effort backstop — retried on the next startup/token refresh, so a
-      // failed sync never turns a successful sign-in into a failure.
-    }
+    final fid = await _fcm.register();
+    if (fid == null || fid.isEmpty) return;
+    _currentFid = fid;
+    await _syncRegisteredFid(fid);
   }
 
   /// Enables/disables server notifications for **this** device.
   /// Updates PushDevice.enabled and session.notify together.
   Future<void> setNotify(bool value) async {
-    final token = await _fcm.getToken() ?? state.session?.fcm;
-    if (token != null && token.isNotEmpty) {
+    final fid = await _fcm.register() ?? _currentFid;
+    final legacyToken = fid == null ? state.session?.fcm : null;
+    if (fid != null && fid.isNotEmpty) {
       try {
         if (value) {
-          await _repository.registerPushDevice(token: token, enabled: true);
+          await _repository.registerPushDevice(fid: fid, enabled: true);
         } else {
-          await _repository.disablePushDevice(token: token);
+          await _repository.disablePushDevice(fid: fid);
+        }
+      } catch (_) {
+        // Fall through to session update.
+      }
+    } else if (legacyToken != null && legacyToken.isNotEmpty) {
+      try {
+        if (value) {
+          await _repository.registerPushDevice(
+            token: legacyToken,
+            enabled: true,
+          );
+        } else {
+          await _repository.disablePushDevice(token: legacyToken);
         }
       } catch (_) {
         // Fall through to session update.
       }
     }
-    await updateCurrentSession(notify: value, fcm: token);
+    await updateCurrentSession(notify: value, fcm: legacyToken);
   }
 
   /// Records the user's consent decision for this device.
@@ -499,18 +498,44 @@ class AuthController extends StateNotifier<AuthState> {
     super.dispose();
   }
 
-  Future<void> _onFcmTokenRefresh(String token) async {
+  Future<void> _onFidRegistered(String fid) {
+    _currentFid = fid;
+    return _syncRegisteredFid(fid);
+  }
+
+  Future<void> _syncRegisteredFid(String fid) {
     final session = state.session;
-    if (session == null || token.isEmpty) return;
+    if (session == null || fid.isEmpty) return Future<void>.value();
+    final sessionKey = '${session.sessionToken}:$fid';
+    if (_syncedFidSessionKey == sessionKey) return Future<void>.value();
+    if (_pendingFidSessionKey == sessionKey && _pendingFidSync != null) {
+      return _pendingFidSync!;
+    }
+
+    final sync = _registerFidForSession(fid, sessionKey);
+    _pendingFidSessionKey = sessionKey;
+    _pendingFidSync = sync;
+    return sync.whenComplete(() {
+      if (_pendingFidSessionKey == sessionKey) {
+        _pendingFidSessionKey = null;
+        _pendingFidSync = null;
+      }
+    });
+  }
+
+  Future<void> _registerFidForSession(
+    String fid,
+    String sessionKey,
+  ) async {
     try {
       final consented = await _consent.read();
       await _repository.registerPushDevice(
-        token: token,
+        fid: fid,
         enabled: consented == true,
       );
-      await updateCurrentSession(fcm: token, notify: consented == true);
-    } catch (_) {
-      // A failed sync is retried on the next refresh/startup.
+      _syncedFidSessionKey = sessionKey;
+    } catch (error) {
+      debugPrint('AuthController: FID sync failed: $error');
     }
   }
 
@@ -730,6 +755,9 @@ class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> _clearSession() async {
+    _syncedFidSessionKey = null;
+    _pendingFidSessionKey = null;
+    _pendingFidSync = null;
     _tokenStore.update(null);
     await _store.clear();
     state = const AuthState(status: AuthStatus.unauthenticated);

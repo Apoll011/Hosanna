@@ -541,6 +541,47 @@ void main() {
   });
 
   group('Session lifecycle', () {
+    test('registerPushDevice sends the FID field', () async {
+      final adapter = _RouteAdapter({
+        '/api/notifications/devices': const _Route(body: {'device': {}}),
+      });
+
+      await AuthRepository(_dio(adapter)).registerPushDevice(
+        fid: 'fid-123',
+        enabled: true,
+        platform: 'ios',
+      );
+
+      expect(adapter.request('/api/notifications/devices').method, 'POST');
+      expect(adapter.body('/api/notifications/devices'), {
+        'fid': 'fid-123',
+        'enabled': true,
+        'platform': 'ios',
+        'appId': 'musician',
+      });
+
+      await AuthRepository(_dio(adapter)).disablePushDevice(fid: 'fid-123');
+
+      expect(adapter.request('/api/notifications/devices').method, 'DELETE');
+      expect(adapter.body('/api/notifications/devices'), {
+        'fid': 'fid-123',
+        'enabled': false,
+      });
+    });
+
+    test('push device operations require exactly one identifier', () async {
+      final repository = AuthRepository(_dio(_RouteAdapter({})));
+
+      await expectLater(
+        repository.registerPushDevice(),
+        throwsArgumentError,
+      );
+      await expectLater(
+        repository.disablePushDevice(fid: 'fid', token: 'legacy-token'),
+        throwsArgumentError,
+      );
+    });
+
     test('signOut clears persisted auth cookies after server success', () async {
       final cookieJar = CookieJar();
       final uri = Uri.parse('https://auth.example.com');

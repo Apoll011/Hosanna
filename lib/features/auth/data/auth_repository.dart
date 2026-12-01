@@ -169,21 +169,25 @@ class AuthRepository {
     );
   }
 
-  /// POST /api/notifications/devices — register/rotate the canonical PushDevice.
+  /// POST /api/notifications/devices — register/rotate this device's FID.
   ///
-  /// Prefer this over session.fcm alone; the unified notification system sends
-  /// to PushDevice rows and prunes invalid tokens from there.
+  /// Legacy registration tokens remain accepted while clients migrate.
   Future<void> registerPushDevice({
-    required String token,
+    String? fid,
+    String? token,
     bool enabled = true,
     String platform = 'unknown',
     String appId = 'musician',
   }) async {
+    if ((fid == null) == (token == null)) {
+      throw ArgumentError('Provide exactly one of fid or token.');
+    }
     await _guard(
       () => _dio.post<dynamic>(
         '/api/notifications/devices',
         data: {
-          'token': token,
+          if (fid != null) 'fid': fid,
+          if (token != null) 'token': token,
           'enabled': enabled,
           'platform': platform,
           'appId': appId,
@@ -192,12 +196,16 @@ class AuthRepository {
     );
   }
 
-  /// DELETE /api/notifications/devices — disable a token for this user.
-  Future<void> disablePushDevice({String? token}) async {
+  /// DELETE /api/notifications/devices — disable a device target for this user.
+  Future<void> disablePushDevice({String? fid, String? token}) async {
+    if ((fid == null) == (token == null)) {
+      throw ArgumentError('Provide exactly one of fid or token.');
+    }
     await _guard(
       () => _dio.delete<dynamic>(
         '/api/notifications/devices',
         data: {
+          if (fid != null) 'fid': fid,
           'token': ?token,
           'enabled': false,
         },
