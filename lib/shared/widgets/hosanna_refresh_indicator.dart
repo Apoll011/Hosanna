@@ -244,8 +244,8 @@ class _HosannaRefreshIndicatorState extends State<HosannaRefreshIndicator>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final bg = widget.backgroundColor ?? theme.scaffoldBackgroundColor;
-    final drop = widget.dropColor ?? theme.colorScheme.inverseSurface;
-    final onDrop = widget.onDropColor ?? theme.colorScheme.onInverseSurface;
+    final drop = widget.dropColor ?? theme.colorScheme.primary;
+    final onDrop = widget.onDropColor ?? theme.colorScheme.onPrimary;
 
     return ClipRect(
       child: Listener(
