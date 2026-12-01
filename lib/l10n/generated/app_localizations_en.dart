@@ -2245,6 +2245,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settingsOrgRoleGuest => 'Guest';
 
   @override
+  String get settingsOrgRoleMusicContributor => 'Music contributor';
+
+  @override
+  String get settingsOrgRoleMusicEditor => 'Music editor';
+
+  @override
+  String get settingsOrgRoleMusicLibrarian => 'Song librarian';
+
+  @override
+  String get settingsOrgRolePlanningParticipant => 'Planning participant';
+
+  @override
+  String get settingsOrgRolePlanningCoordinator => 'Service planner';
+
+  @override
+  String get settingsOrgRolePlanningLead => 'Team leader';
+
+  @override
+  String get settingsOrgRolePlanningManager => 'Planning manager';
+
+  @override
+  String get settingsOrgRolePlatformAiUser => 'AI user';
+
+  @override
+  String get settingsOrgRolePlatformNotifier => 'Notification sender';
+
+  @override
   String get settingsOrgPermissions => 'Your permissions';
 
   @override

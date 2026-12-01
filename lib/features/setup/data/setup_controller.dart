@@ -38,11 +38,31 @@ class SetupController extends StateNotifier<bool> {
   /// Maps an org-invite role to the setup musician/leader choice.
   static SetupRole? roleFromInvite(String? inviteRole) {
     if (inviteRole == null || inviteRole.isEmpty) return null;
-    return switch (inviteRole.toLowerCase()) {
-      'owner' || 'admin' || 'editor' => SetupRole.leader,
-      'musician' || 'guest' || 'member' => SetupRole.musician,
-      _ => null,
-    };
+    final roles = inviteRole
+        .split(',')
+        .map((role) => role.trim().toLowerCase())
+        .where((role) => role.isNotEmpty)
+        .toSet();
+    if (roles.contains('owner') ||
+        roles.contains('admin') ||
+        roles.contains('org.admin') ||
+        roles.contains('planning.lead') ||
+        roles.contains('planning.manager') ||
+        roles.contains('planning.coordinator') ||
+        roles.contains('music.editor') ||
+        roles.contains('music.librarian') ||
+        roles.contains('editor') ||
+        roles.contains('team-leader')) {
+      return SetupRole.leader;
+    }
+    if (roles.contains('org.member') ||
+        roles.contains('music.contributor') ||
+        roles.contains('planning.participant') ||
+        roles.contains('musician') ||
+        roles.contains('member')) {
+      return SetupRole.musician;
+    }
+    return null;
   }
 
   static SetupPrimaryFocus focusFromInstrument(String instrumentId) {

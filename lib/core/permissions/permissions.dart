@@ -7,18 +7,23 @@ import 'roles.dart';
 export 'permission.dart';
 export 'roles.dart';
 
-/// Active organization membership role for the signed-in user.
-final memberRoleProvider = Provider<AppRole?>((ref) {
-  return AppRole.tryParse(ref.watch(authControllerProvider).memberRole);
+/// Active organization membership roles for the signed-in user.
+final memberRolesProvider = Provider<List<AppRole>>((ref) {
+  return resolveRoles(ref.watch(authControllerProvider).memberRole);
 });
 
-/// Whether the active member role grants [permission].
+@Deprecated('Use memberRolesProvider')
+final memberRoleProvider = Provider<AppRole?>((ref) {
+  final roles = ref.watch(memberRolesProvider);
+  return roles.isEmpty ? null : roles.first;
+});
+
+/// Whether any active member role grants [permission].
 bool can(WidgetRef ref, AppPermission permission) {
-  return roleHasPermission(ref.watch(memberRoleProvider), permission);
+  return rolesHavePermission(ref.watch(memberRolesProvider), permission);
 }
 
-/// Provider form of [can] for a single permission.
 final canPermissionProvider =
     Provider.family<bool, AppPermission>((ref, permission) {
-  return roleHasPermission(ref.watch(memberRoleProvider), permission);
+  return rolesHavePermission(ref.watch(memberRolesProvider), permission);
 });

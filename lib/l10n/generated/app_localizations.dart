@@ -4198,6 +4198,60 @@ abstract class AppLocalizations {
   /// **'Convidado'**
   String get settingsOrgRoleGuest;
 
+  /// No description provided for @settingsOrgRoleMusicContributor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Colaborador de música'**
+  String get settingsOrgRoleMusicContributor;
+
+  /// No description provided for @settingsOrgRoleMusicEditor.
+  ///
+  /// In pt, this message translates to:
+  /// **'Editor de música'**
+  String get settingsOrgRoleMusicEditor;
+
+  /// No description provided for @settingsOrgRoleMusicLibrarian.
+  ///
+  /// In pt, this message translates to:
+  /// **'Bibliotecário de cânticos'**
+  String get settingsOrgRoleMusicLibrarian;
+
+  /// No description provided for @settingsOrgRolePlanningParticipant.
+  ///
+  /// In pt, this message translates to:
+  /// **'Participante de planeamento'**
+  String get settingsOrgRolePlanningParticipant;
+
+  /// No description provided for @settingsOrgRolePlanningCoordinator.
+  ///
+  /// In pt, this message translates to:
+  /// **'Planificador de cultos'**
+  String get settingsOrgRolePlanningCoordinator;
+
+  /// No description provided for @settingsOrgRolePlanningLead.
+  ///
+  /// In pt, this message translates to:
+  /// **'Líder de equipa'**
+  String get settingsOrgRolePlanningLead;
+
+  /// No description provided for @settingsOrgRolePlanningManager.
+  ///
+  /// In pt, this message translates to:
+  /// **'Gestor de planeamento'**
+  String get settingsOrgRolePlanningManager;
+
+  /// No description provided for @settingsOrgRolePlatformAiUser.
+  ///
+  /// In pt, this message translates to:
+  /// **'Utilizador de IA'**
+  String get settingsOrgRolePlatformAiUser;
+
+  /// No description provided for @settingsOrgRolePlatformNotifier.
+  ///
+  /// In pt, this message translates to:
+  /// **'Enviar notificações'**
+  String get settingsOrgRolePlatformNotifier;
+
   /// No description provided for @settingsOrgPermissions.
   ///
   /// In pt, this message translates to:

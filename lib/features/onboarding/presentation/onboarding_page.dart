@@ -336,7 +336,7 @@ class _InvitationCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${l10n.onboardingRole}: ${_roleLabel(invitation.role)}',
+                          '${l10n.onboardingRole}: ${_roleLabel(invitation.role, l10n)}',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: scheme.onSurfaceVariant,
                           ),
@@ -377,15 +377,30 @@ class _InvitationCard extends StatelessWidget {
     );
   }
 
-  String _roleLabel(String role) {
-    final r = role.toLowerCase();
-    return switch (r) {
-      'owner' => 'Owner',
-      'admin' => 'Admin',
-      'editor' => 'Editor',
-      'musician' => 'Musician',
-      'guest' => 'Guest',
-      _ => role.isEmpty ? 'member' : role,
-    };
+  String _roleLabel(String role, AppLocalizations l10n) {
+    final roles = role
+        .split(',')
+        .map((item) => item.trim().toLowerCase())
+        .where((item) => item.isNotEmpty)
+        .map((item) => switch (item) {
+              'owner' => l10n.settingsOrgRoleOwner,
+              'admin' || 'org.admin' => l10n.settingsOrgRoleAdmin,
+              'org.member' || 'member' => l10n.settingsOrgRoleMember,
+              'music.contributor' => l10n.settingsOrgRoleMusicContributor,
+              'music.editor' || 'editor' => l10n.settingsOrgRoleMusicEditor,
+              'music.librarian' => l10n.settingsOrgRoleMusicLibrarian,
+              'planning.participant' => l10n.settingsOrgRolePlanningParticipant,
+              'planning.coordinator' => l10n.settingsOrgRolePlanningCoordinator,
+              'planning.lead' || 'team-leader' => l10n.settingsOrgRolePlanningLead,
+              'planning.manager' => l10n.settingsOrgRolePlanningManager,
+              'platform.ai-user' => l10n.settingsOrgRolePlatformAiUser,
+              'platform.notifier' => l10n.settingsOrgRolePlatformNotifier,
+              'musician' => l10n.settingsOrgRoleMusician,
+              'guest' => l10n.settingsOrgRoleGuest,
+              _ => item,
+            })
+        .toSet()
+        .toList();
+    return roles.isEmpty ? l10n.settingsOrgRoleMember : roles.join(', ');
   }
 }

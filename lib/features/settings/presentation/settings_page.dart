@@ -723,28 +723,28 @@ class _WorkspaceTabState extends ConsumerState<_WorkspaceTab> {
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      if (roleHasPermission(
-                        AppRole.tryParse(auth.memberRole),
+                      if (rolesHavePermission(
+                        resolveRoles(auth.memberRole),
                         AppPermission.songAccess,
                       ))
                         _PermissionChip(l10n.settingsOrgPermissionSongAccess),
-                      if (roleHasPermission(
-                        AppRole.tryParse(auth.memberRole),
+                      if (rolesHavePermission(
+                        resolveRoles(auth.memberRole),
                         AppPermission.songUpdate,
                       ))
                         _PermissionChip(l10n.settingsOrgPermissionSongEdit),
-                      if (roleHasPermission(
-                        AppRole.tryParse(auth.memberRole),
+                      if (rolesHavePermission(
+                        resolveRoles(auth.memberRole),
                         AppPermission.songDelete,
                       ))
                         _PermissionChip(l10n.settingsOrgPermissionSongManage),
-                      if (roleHasPermission(
-                        AppRole.tryParse(auth.memberRole),
+                      if (rolesHavePermission(
+                        resolveRoles(auth.memberRole),
                         AppPermission.aiUse,
                       ))
                         _PermissionChip(l10n.settingsOrgPermissionAi),
-                      if (roleHasPermission(
-                        AppRole.tryParse(auth.memberRole),
+                      if (rolesHavePermission(
+                        resolveRoles(auth.memberRole),
                         AppPermission.exportPdf,
                       ))
                         _PermissionChip(l10n.settingsOrgPermissionPdf),
@@ -1726,17 +1726,28 @@ class _Card extends StatelessWidget {
   }
 }
 
-String _organizationRoleName(String? role, AppLocalizations l10n) =>
-    switch (AppRole.tryParse(role)) {
-      AppRole.owner => l10n.settingsOrgRoleOwner,
-      AppRole.admin => l10n.settingsOrgRoleAdmin,
-      AppRole.teamLeader => l10n.settingsOrgRoleTeamLeader,
-      AppRole.editor => l10n.settingsOrgRoleEditor,
-      AppRole.musician => l10n.settingsOrgRoleMusician,
-      AppRole.member => l10n.settingsOrgRoleMember,
-      AppRole.guest => l10n.settingsOrgRoleGuest,
-      null => '—',
-    };
+String _organizationRoleName(String? role, AppLocalizations l10n) {
+  final roles = resolveRoles(role);
+  if (roles.length == 1 && roles.first == AppRole.orgMember) return '—';
+  if (roles.isEmpty) return '—';
+  return roles
+      .map((item) => switch (item) {
+            AppRole.owner => l10n.settingsOrgRoleOwner,
+            AppRole.admin || AppRole.orgAdmin => l10n.settingsOrgRoleAdmin,
+            AppRole.orgMember => l10n.settingsOrgRoleMember,
+            AppRole.musicContributor => l10n.settingsOrgRoleMusicContributor,
+            AppRole.musicEditor => l10n.settingsOrgRoleMusicEditor,
+            AppRole.musicLibrarian => l10n.settingsOrgRoleMusicLibrarian,
+            AppRole.planningParticipant => l10n.settingsOrgRolePlanningParticipant,
+            AppRole.planningCoordinator => l10n.settingsOrgRolePlanningCoordinator,
+            AppRole.planningLead => l10n.settingsOrgRolePlanningLead,
+            AppRole.planningManager => l10n.settingsOrgRolePlanningManager,
+            AppRole.platformAiUser => l10n.settingsOrgRolePlatformAiUser,
+            AppRole.platformNotifier => l10n.settingsOrgRolePlatformNotifier,
+          })
+      .toSet()
+      .join(', ');
+}
 
 class _PermissionChip extends StatelessWidget {
   const _PermissionChip(this.label);
