@@ -5,8 +5,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 
-/// Pull-to-refresh with a goo drop that stretches out of a handle, snaps off
-/// past the threshold and becomes a spinner. Port of the DesignBookmark HTML.
 class HosannaRefreshIndicator extends StatefulWidget {
   const HosannaRefreshIndicator({
     super.key,
@@ -330,7 +328,10 @@ class _GooPainter extends CustomPainter {
     final s = spinner.clamp(0.0, 1.0);
 
     // ---- goo layer: blur, then threshold alpha, so shapes fuse ----
-    canvas.saveLayer(bounds, Paint()..colorFilter = const ColorFilter.matrix(_gooMatrix));
+    canvas.saveLayer(
+      bounds,
+      Paint()..colorFilter = const ColorFilter.matrix(_gooMatrix),
+    );
     canvas.saveLayer(
       bounds,
       Paint()..imageFilter = ui.ImageFilter.blur(sigmaX: 7, sigmaY: 7),
@@ -360,7 +361,11 @@ class _GooPainter extends CustomPainter {
       final scale = .6 + .4 * s;
       final r = 16 * scale;
       final center = Offset(cx, dropY);
-      canvas.drawCircle(center, r, Paint()..color = dropColor.withValues(alpha: s));
+      canvas.drawCircle(
+        center,
+        r,
+        Paint()..color = dropColor.withValues(alpha: s),
+      );
 
       final arcR = 6.67 * scale;
       final angle = time * 2 * math.pi / .8;
