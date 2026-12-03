@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'design/tokens.dart';
 
-/// Hosanna brand seed — sky accent from Hosana-dashboard (`--brand-500`).
+/// Hosanna brand seed — sky accent from hosanna-suite (`--brand-500`).
 const Color kHosannaSeedColor = HosannaColors.primary;
 
 /// Theme selection mode.
@@ -70,13 +70,11 @@ abstract final class HosannaTheme {
       platform: TargetPlatform.android,
       colorScheme: scheme,
     );
-    final textTheme = (brightness == Brightness.dark
-            ? baseTypography.white
-            : baseTypography.black)
-        .apply(
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
-    );
+    final textTheme =
+        (brightness == Brightness.dark
+                ? baseTypography.white
+                : baseTypography.black)
+            .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
 
     final shapeMd = RoundedRectangleBorder(borderRadius: HosannaRadii.card);
     final shapeSm = RoundedRectangleBorder(borderRadius: HosannaRadii.button);
@@ -254,16 +252,16 @@ abstract final class HosannaTheme {
   }
 
   static ThemeData light() => _build(
-        brightness: Brightness.light,
-        scheme: _scheme(Brightness.light),
-        tokens: HosannaTokens.light(),
-      );
+    brightness: Brightness.light,
+    scheme: _scheme(Brightness.light),
+    tokens: HosannaTokens.light(),
+  );
 
   static ThemeData dark() => _build(
-        brightness: Brightness.dark,
-        scheme: _scheme(Brightness.dark),
-        tokens: HosannaTokens.dark(),
-      );
+    brightness: Brightness.dark,
+    scheme: _scheme(Brightness.dark),
+    tokens: HosannaTokens.dark(),
+  );
 
   static ThemeData highContrastLight() {
     final base = light();

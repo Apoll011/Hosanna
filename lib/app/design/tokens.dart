@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Hosanna brand colors — aligned with Hosana-dashboard `src/index.css`.
+/// Hosanna brand colors — aligned with hosanna-suite `src/index.css`.
 ///
 /// Prefer [Theme.of] / [HosannaTokens.of] at call sites; these constants seed
 /// the theme and ThemeExtension rather than being sprinkled in widgets.
@@ -74,8 +74,10 @@ abstract final class HosannaRadii {
   static const BorderRadius sheet = BorderRadius.vertical(
     top: Radius.circular(lg),
   );
+
   /// Matches auth/setup CTAs (16px).
   static const BorderRadius button = BorderRadius.all(Radius.circular(16));
+
   /// Matches auth/setup text fields (16px).
   static const BorderRadius field = BorderRadius.all(Radius.circular(16));
   static const BorderRadius navPill = BorderRadius.all(Radius.circular(pill));
@@ -142,22 +144,22 @@ class HosannaTokens extends ThemeExtension<HosannaTokens> {
   final Color aiGlow;
 
   static HosannaTokens light() => HosannaTokens(
-        canvas: HosannaColors.canvasLight,
-        cardBorder: HosannaColors.borderLight,
-        selectedNav: HosannaColors.primaryContainer,
-        selectedNavForeground: HosannaColors.onPrimaryContainer,
-        subtleFill: HosannaColors.sidebarLight,
-        aiGlow: HosannaColors.primary.withValues(alpha: 0.12),
-      );
+    canvas: HosannaColors.canvasLight,
+    cardBorder: HosannaColors.borderLight,
+    selectedNav: HosannaColors.primaryContainer,
+    selectedNavForeground: HosannaColors.onPrimaryContainer,
+    subtleFill: HosannaColors.sidebarLight,
+    aiGlow: HosannaColors.primary.withValues(alpha: 0.12),
+  );
 
   static HosannaTokens dark() => HosannaTokens(
-        canvas: HosannaColors.canvasDark,
-        cardBorder: HosannaColors.borderDark,
-        selectedNav: HosannaColors.primaryContainerDark,
-        selectedNavForeground: HosannaColors.primaryOnDark,
-        subtleFill: HosannaColors.sidebarDark,
-        aiGlow: HosannaColors.primaryOnDark.withValues(alpha: 0.22),
-      );
+    canvas: HosannaColors.canvasDark,
+    cardBorder: HosannaColors.borderDark,
+    selectedNav: HosannaColors.primaryContainerDark,
+    selectedNavForeground: HosannaColors.primaryOnDark,
+    subtleFill: HosannaColors.sidebarDark,
+    aiGlow: HosannaColors.primaryOnDark.withValues(alpha: 0.22),
+  );
 
   static HosannaTokens of(BuildContext context) {
     return Theme.of(context).extension<HosannaTokens>() ??
@@ -193,8 +195,11 @@ class HosannaTokens extends ThemeExtension<HosannaTokens> {
       canvas: Color.lerp(canvas, other.canvas, t)!,
       cardBorder: Color.lerp(cardBorder, other.cardBorder, t)!,
       selectedNav: Color.lerp(selectedNav, other.selectedNav, t)!,
-      selectedNavForeground:
-          Color.lerp(selectedNavForeground, other.selectedNavForeground, t)!,
+      selectedNavForeground: Color.lerp(
+        selectedNavForeground,
+        other.selectedNavForeground,
+        t,
+      )!,
       subtleFill: Color.lerp(subtleFill, other.subtleFill, t)!,
       aiGlow: Color.lerp(aiGlow, other.aiGlow, t)!,
     );
