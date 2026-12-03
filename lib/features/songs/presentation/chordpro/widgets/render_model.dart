@@ -4,6 +4,7 @@
 /// widgets never tokenize lyrics or transpose chords during `build`.
 library;
 
+import '../../../domain/chordpro/enharmonic.dart';
 import '../../../domain/chordpro/parser.dart';
 import '../../../domain/chordpro/transpose.dart';
 
@@ -95,7 +96,7 @@ PreparedSong prepareSong(List<SectionAst> sections, int transpose) {
   final unique = <String>{};
 
   String t(String chord) {
-    final out = transposeChord(chord, transpose);
+    final out = normalizeChordSpelling(transposeChord(chord, transpose));
     if (out.isNotEmpty) unique.add(out);
     return out;
   }
