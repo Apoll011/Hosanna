@@ -192,6 +192,7 @@ class AuthController extends StateNotifier<AuthState> {
     required String password,
     String? captchaToken,
     String? appCheckToken,
+    Future<String?> Function()? requestCaptcha,
   }) async {
     final resolvedAppCheck = appCheckToken ?? await _appCheck.getToken();
     _requireVerificationIfNeeded(
@@ -202,11 +203,12 @@ class AuthController extends StateNotifier<AuthState> {
       AnalyticsService.instance.track(const SignInStarted(method: 'email')),
     );
     final consented = await _consent.read();
-    final session = await _repository.signIn(
+    final session = await _signInWithCaptchaRetry(
       email: email.trim(),
       password: password,
       captchaToken: captchaToken,
       appCheckToken: resolvedAppCheck,
+      requestCaptcha: requestCaptcha,
       // No explicit consent yet → the session starts with notifications off.
       notify: consented == true,
     );
@@ -310,11 +312,12 @@ class AuthController extends StateNotifier<AuthState> {
         captchaToken: signInCaptcha,
         appCheckToken: signInAppCheck,
       );
-      session = await _repository.signIn(
+      session = await _signInWithCaptchaRetry(
         email: trimmedEmail,
         password: password,
         captchaToken: signInCaptcha,
         appCheckToken: signInAppCheck,
+        requestCaptcha: requestSignInCaptcha,
         notify: consented == true,
       );
       unawaited(
@@ -335,6 +338,43 @@ class AuthController extends StateNotifier<AuthState> {
         name: session.user.name,
       ),
     );
+  }
+
+  Future<AuthSession> _signInWithCaptchaRetry({
+    required String email,
+    required String password,
+    required String? captchaToken,
+    required String? appCheckToken,
+    required Future<String?> Function()? requestCaptcha,
+    required bool notify,
+  }) async {
+    try {
+      return await _repository.signIn(
+        email: email,
+        password: password,
+        captchaToken: captchaToken,
+        appCheckToken: appCheckToken,
+        notify: notify,
+      );
+    } on ApiException catch (error) {
+      if (error.code != 'VERIFICATION_FAILED' ||
+          captchaToken == null ||
+          requestCaptcha == null) {
+        rethrow;
+      }
+      final freshCaptcha = await requestCaptcha();
+      _requireVerificationIfNeeded(
+        captchaToken: freshCaptcha,
+        appCheckToken: appCheckToken,
+      );
+      return _repository.signIn(
+        email: email,
+        password: password,
+        captchaToken: freshCaptcha,
+        appCheckToken: appCheckToken,
+        notify: notify,
+      );
+    }
   }
 
   /// Signs in — or signs up — with a native social provider.

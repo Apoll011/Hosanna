@@ -33,10 +33,12 @@ class _Route {
 }
 
 class _RouteAdapter implements HttpClientAdapter {
-  _RouteAdapter(this.routes);
+  _RouteAdapter(this.routes, {this.sequences = const {}});
 
   final Map<String, _Route> routes;
+  final Map<String, List<_Route>> sequences;
   final List<RequestOptions> requests = [];
+  final Map<String, int> _sequenceIndexes = {};
 
   @override
   Future<ResponseBody> fetch(
@@ -45,10 +47,18 @@ class _RouteAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     requests.add(options);
-    final route = routes.entries
+    final sequence = sequences.entries
         .where((e) => options.path.endsWith(e.key))
-        .map((e) => e.value)
+        .map((e) => MapEntry(e.key, e.value))
         .firstOrNull;
+    final route = sequence == null
+        ? routes.entries
+              .where((e) => options.path.endsWith(e.key))
+              .map((e) => e.value)
+              .firstOrNull
+        : sequence.value[_sequenceIndexes
+              .update(sequence.key, (index) => index + 1, ifAbsent: () => 0)
+              .clamp(0, sequence.value.length - 1)];
     if (route == null) {
       return ResponseBody.fromString(
         jsonEncode({'message': 'No route for ${options.path}'}),
@@ -370,34 +380,109 @@ void main() {
       expect(controller.state.status, AuthStatus.authenticated);
     });
 
+    test(
+      'signIn retries verification failure with a fresh captcha token',
+      () async {
+        final adapter = _RouteAdapter(
+          {
+            '/api/auth/organization/get-full-organization': const _Route(
+              body: {},
+            ),
+            '/api/auth/organization/list': const _Route(body: []),
+          },
+          sequences: {
+            '/api/auth/sign-in/email': [
+              const _Route(
+                statusCode: 403,
+                body: {
+                  'message': 'Captcha verification failed',
+                  'code': 'VERIFICATION_FAILED',
+                },
+              ),
+              const _Route(
+                body: {
+                  'token': 'fresh-session-token',
+                  'user': {
+                    'id': 'u1',
+                    'name': 'Ana',
+                    'email': 'ana@example.com',
+                  },
+                },
+              ),
+            ],
+          },
+        );
+        final controller = _controller(adapter);
+        var captchaRequests = 0;
+
+        await controller.signIn(
+          email: 'ana@example.com',
+          password: 'password123',
+          captchaToken: 'single-use-token',
+          requestCaptcha: () async {
+            captchaRequests++;
+            return 'fresh-captcha-token';
+          },
+        );
+
+        expect(captchaRequests, 1);
+        expect(
+          adapter.requests
+              .where(
+                (request) => request.path.endsWith('/api/auth/sign-in/email'),
+              )
+              .map((request) => request.headers['x-captcha-response'])
+              .toList(),
+          ['single-use-token', 'fresh-captcha-token'],
+        );
+        expect(controller.state.status, AuthStatus.authenticated);
+        expect(controller.state.session?.sessionToken, 'fresh-session-token');
+      },
+    );
+
     test('signUp sends termsAcceptedVersion and handles autoSignIn: false via explicit signIn', () async {
-      final adapter = _RouteAdapter({
-        '/api/auth/sign-up/email': const _Route(
-          body: {
-            'token': null,
-            'user': {
-              'id': 'u-new',
-              'name': 'Ana',
-              'email': 'ana@example.com',
-              'emailVerified': false,
+      final adapter = _RouteAdapter(
+        {
+          '/api/auth/sign-up/email': const _Route(
+            body: {
+              'token': null,
+              'user': {
+                'id': 'u-new',
+                'name': 'Ana',
+                'email': 'ana@example.com',
+                'emailVerified': false,
+              },
             },
-          },
-        ),
-        '/api/auth/sign-in/email': const _Route(
-          body: {
-            'redirect': false,
-            'token': 'fresh-session-token',
-            'user': {
-              'id': 'u-new',
-              'name': 'Ana',
-              'email': 'ana@example.com',
-              'emailVerified': false,
-            },
-          },
-        ),
-        '/api/auth/organization/get-full-organization': const _Route(body: {}),
-        '/api/auth/organization/list': const _Route(body: []),
-      });
+          ),
+          '/api/auth/organization/get-full-organization': const _Route(
+            body: {},
+          ),
+          '/api/auth/organization/list': const _Route(body: []),
+        },
+        sequences: {
+          '/api/auth/sign-in/email': [
+            const _Route(
+              statusCode: 403,
+              body: {
+                'message': 'Captcha verification failed',
+                'code': 'VERIFICATION_FAILED',
+              },
+            ),
+            const _Route(
+              body: {
+                'redirect': false,
+                'token': 'fresh-session-token',
+                'user': {
+                  'id': 'u-new',
+                  'name': 'Ana',
+                  'email': 'ana@example.com',
+                  'emailVerified': false,
+                },
+              },
+            ),
+          ],
+        },
+      );
       final tokenStore = TokenStore();
       final controller = _controller(adapter, tokenStore: tokenStore);
       var signInCaptchaRequested = 0;
@@ -409,11 +494,13 @@ void main() {
         captchaToken: 'captcha-signup',
         requestSignInCaptcha: () async {
           signInCaptchaRequested++;
-          return 'captcha-signin';
+          return signInCaptchaRequested == 1
+              ? 'captcha-signin'
+              : 'captcha-signin-retry';
         },
       );
 
-      expect(signInCaptchaRequested, 1);
+      expect(signInCaptchaRequested, 2);
       expect(
         adapter.body('/api/auth/sign-up/email')['termsAcceptedVersion'],
         kCurrentTermsVersion,
@@ -425,10 +512,13 @@ void main() {
         'captcha-signup',
       );
       expect(
-        adapter
-            .request('/api/auth/sign-in/email')
-            .headers['x-captcha-response'],
-        'captcha-signin',
+        adapter.requests
+            .where(
+              (request) => request.path.endsWith('/api/auth/sign-in/email'),
+            )
+            .map((request) => request.headers['x-captcha-response'])
+            .toList(),
+        ['captcha-signin', 'captcha-signin-retry'],
       );
       expect(controller.state.status, AuthStatus.authenticated);
       expect(controller.state.session?.sessionToken, 'fresh-session-token');

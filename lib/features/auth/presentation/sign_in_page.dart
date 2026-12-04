@@ -56,6 +56,9 @@ class _SignInPageState extends ConsumerState<SignInPage> {
             password: password,
             captchaToken: verification.captchaToken,
             appCheckToken: verification.appCheckToken,
+            requestCaptcha: verification.captchaToken == null
+                ? null
+                : () => obtainCaptchaToken(ref, context),
           );
     } on TwoFactorRequiredException catch (e) {
       if (!mounted) return;
