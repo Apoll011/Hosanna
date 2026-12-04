@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/db/database.dart';
+import '../domain/agenda_models.dart';
 
 class AgendaRepository {
   AgendaRepository(this._db);
@@ -21,8 +22,19 @@ class AgendaRepository {
   }
 
   Stream<AgendaEventRow?> watchEvent(String id) {
-    return (_db.select(_db.agendaEvents)..where((t) => t.id.equals(id)))
-        .watchSingleOrNull();
+    return (_db.select(
+      _db.agendaEvents,
+    )..where((t) => t.id.equals(id))).watchSingleOrNull();
+  }
+
+  Stream<List<AgendaResponsibilityDefinition>> watchDefinitions() {
+    final query = _db.select(_db.responsibilityDefinitions)
+      ..orderBy([(row) => OrderingTerm.asc(row.sortOrder)]);
+    return query.watch().map(
+      (rows) => rows
+          .map(AgendaResponsibilityDefinition.fromRow)
+          .toList(growable: false),
+    );
   }
 }
 
@@ -32,10 +44,15 @@ final agendaRepositoryProvider = Provider<AgendaRepository>((ref) {
 
 final agendaEventsStreamProvider =
     StreamProvider.autoDispose<List<AgendaEventRow>>((ref) {
-  return ref.watch(agendaRepositoryProvider).watchAll();
-});
+      return ref.watch(agendaRepositoryProvider).watchAll();
+    });
 
-final agendaEventByIdProvider =
-    StreamProvider.autoDispose.family<AgendaEventRow?, String>((ref, id) {
-  return ref.watch(agendaRepositoryProvider).watchEvent(id);
-});
+final agendaEventByIdProvider = StreamProvider.autoDispose
+    .family<AgendaEventRow?, String>((ref, id) {
+      return ref.watch(agendaRepositoryProvider).watchEvent(id);
+    });
+
+final agendaResponsibilityDefinitionsProvider =
+    StreamProvider.autoDispose<List<AgendaResponsibilityDefinition>>((ref) {
+      return ref.watch(agendaRepositoryProvider).watchDefinitions();
+    });

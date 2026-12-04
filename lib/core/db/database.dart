@@ -5,7 +5,16 @@ import 'tables.dart';
 
 part 'database.g.dart';
 
-@DriftDatabase(tables: [Songs, Folders, Services, Collections, AgendaEvents])
+@DriftDatabase(
+  tables: [
+    Songs,
+    Folders,
+    Services,
+    Collections,
+    AgendaEvents,
+    ResponsibilityDefinitions,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase(super.e);
 
@@ -19,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -76,6 +85,9 @@ class AppDatabase extends _$AppDatabase {
       if (from < 6 && !await _hasColumn('songs', 'conflict_document')) {
         await m.addColumn(songs, songs.conflictDocument);
       }
+      if (from < 7) {
+        await m.createTable(responsibilityDefinitions);
+      }
     },
   );
 
@@ -97,6 +109,7 @@ class AppDatabase extends _$AppDatabase {
       await delete(collections).go();
       await delete(services).go();
       await delete(agendaEvents).go();
+      await delete(responsibilityDefinitions).go();
     });
   }
 

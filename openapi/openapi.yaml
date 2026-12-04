@@ -2160,6 +2160,7 @@ components:
         - collections
         - services
         - agendaEvents
+        - responsibilityDefinitions
     PullRequest:
       type: object
       properties:

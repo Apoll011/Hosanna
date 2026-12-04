@@ -26,10 +26,7 @@ class HosannaApi {
   final SongImportApi songImport;
   final AiApi ai;
 
-  factory HosannaApi.fromSharedDio(
-    Dio shared, {
-    required AppConfig config,
-  }) {
+  factory HosannaApi.fromSharedDio(Dio shared, {required AppConfig config}) {
     final apiRoot = config.apiRoot.replaceFirst(RegExp(r'/$'), '');
     final dio = Dio(shared.options.copyWith(baseUrl: apiRoot));
     dio.interceptors.addAll(shared.interceptors);
@@ -49,6 +46,7 @@ const _kReplicationCollections = {
   'collections',
   'services',
   'agendaEvents',
+  'responsibilityDefinitions',
 };
 
 /// Validates a replication resource name against the OpenAPI enum.
@@ -84,9 +82,7 @@ class ReplicationApi {
   }) async {
     final res = await _dio.post<List<dynamic>>(
       '/replication/$collection/push',
-      data: {
-        'changeRows': changeRows.map((c) => c.toJson()).toList(),
-      },
+      data: {'changeRows': changeRows.map((c) => c.toJson()).toList()},
     );
     final raw = res.data ?? const [];
     return raw
@@ -156,10 +152,7 @@ class ServiceNotesApi {
   }) async {
     final res = await _dio.get<List<dynamic>>(
       '/services/$id/notes',
-      queryParameters: {
-        'elementId': ?elementId,
-        'scope': ?scope,
-      },
+      queryParameters: {'elementId': ?elementId, 'scope': ?scope},
     );
     return (res.data ?? const [])
         .whereType<Map>()
@@ -175,11 +168,7 @@ class ServiceNotesApi {
   }) async {
     final res = await _dio.post<Map<String, dynamic>>(
       '/services/$id/notes',
-      data: {
-        'body': body,
-        'elementId': ?elementId,
-        'private': private,
-      },
+      data: {'body': body, 'elementId': ?elementId, 'private': private},
     );
     return ServiceNoteDto.fromJson(res.data ?? const {});
   }
@@ -192,10 +181,7 @@ class ServiceNotesApi {
   }) async {
     final res = await _dio.put<Map<String, dynamic>>(
       '/services/$id/notes/$noteId',
-      data: {
-        'body': ?body,
-        'private': ?private,
-      },
+      data: {'body': ?body, 'private': ?private},
     );
     return ServiceNoteDto.fromJson(res.data ?? const {});
   }
@@ -223,10 +209,7 @@ class AiApi {
 }
 
 class AiSettingsPublic {
-  const AiSettingsPublic({
-    required this.enabled,
-    required this.configured,
-  });
+  const AiSettingsPublic({required this.enabled, required this.configured});
 
   final bool enabled;
   final bool configured;
@@ -277,9 +260,7 @@ class SongImportApi {
   }
 
   Future<Map<String, dynamic>> getJob(String id) async {
-    final res = await _dio.get<Map<String, dynamic>>(
-      '/songs/import/jobs/$id',
-    );
+    final res = await _dio.get<Map<String, dynamic>>('/songs/import/jobs/$id');
     return res.data ?? const {};
   }
 
@@ -299,9 +280,9 @@ class PullRequest {
   final int? limit;
 
   Map<String, dynamic> toJson() => {
-        if (checkpoint != null) 'checkpoint': checkpoint,
-        if (limit != null) 'limit': limit,
-      };
+    if (checkpoint != null) 'checkpoint': checkpoint,
+    if (limit != null) 'limit': limit,
+  };
 }
 
 class PullResponse {
@@ -314,9 +295,9 @@ class PullResponse {
     return PullResponse(
       documents: docs is List
           ? docs
-              .whereType<Map>()
-              .map((e) => Map<String, dynamic>.from(e))
-              .toList()
+                .whereType<Map>()
+                .map((e) => Map<String, dynamic>.from(e))
+                .toList()
           : const [],
       checkpoint: json['checkpoint'] is Map
           ? Map<String, dynamic>.from(json['checkpoint'] as Map)
@@ -334,10 +315,9 @@ class ChangeRowBody {
   final Map<String, dynamic>? assumedMasterState;
 
   Map<String, dynamic> toJson() => {
-        'newDocumentState': newDocumentState,
-        if (assumedMasterState != null)
-          'assumedMasterState': assumedMasterState,
-      };
+    'newDocumentState': newDocumentState,
+    if (assumedMasterState != null) 'assumedMasterState': assumedMasterState,
+  };
 }
 
 class AnnotationPayload {

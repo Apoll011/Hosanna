@@ -12,6 +12,7 @@ import '../../../shared/widgets/empty_state.dart';
 import '../../services/data/service_repository.dart';
 import '../data/agenda_repository.dart';
 import '../domain/agenda_models.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Full event details — mirrors the Studio agenda sidebar fields.
@@ -86,11 +87,15 @@ class _EventBody extends ConsumerWidget {
         : DateFormat.yMMMMEEEEd(locale).format(date);
     final end = agendaEndTime(event.time, event.durationMinutes);
     final timeLabel = end == null ? event.time : '${event.time} – $end';
-    final responsibilities =
-        AgendaResponsibility.parse(event.responsibilities);
-    final categories = AgendaResponsibilityCategory.parse(
-      ref.watch(authControllerProvider).organization?.responsibilityCategoryMaps,
-    );
+    final responsibilities = AgendaResponsibility.parse(event.responsibilities);
+    final definitions =
+        ref.watch(agendaResponsibilityDefinitionsProvider).valueOrNull ??
+        const <AgendaResponsibilityDefinition>[];
+    final organization = ref.watch(authControllerProvider).organization;
+    final Map<String, String> memberNames = {
+      for (final member in organization?.members ?? const [])
+        member.id: member.name,
+    };
 
     final linkedId = event.linkedServiceId;
     final linkedAsync = linkedId == null || linkedId.isEmpty
@@ -113,7 +118,11 @@ class _EventBody extends ConsumerWidget {
           runSpacing: 8,
           children: [
             Chip(
-              avatar: Icon(LucideIcons.layoutGrid, size: 16, color: scheme.primary),
+              avatar: Icon(
+                LucideIcons.layoutGrid,
+                size: 16,
+                color: scheme.primary,
+              ),
               label: Text(event.type),
               visualDensity: VisualDensity.compact,
               side: BorderSide(color: scheme.outline.withValues(alpha: 0.2)),
@@ -193,7 +202,10 @@ class _EventBody extends ConsumerWidget {
           ...responsibilities.map(
             (r) => _ResponsibilityCard(
               responsibility: r,
-              categories: categories,
+              definition: definitions
+                  .where((definition) => definition.id == r.definitionId)
+                  .firstOrNull,
+              memberNames: memberNames,
             ),
           ),
         ],
@@ -272,10 +284,7 @@ class _InfoRow extends StatelessWidget {
 }
 
 class _LinkedServiceTile extends StatelessWidget {
-  const _LinkedServiceTile({
-    required this.serviceAsync,
-    required this.onOpen,
-  });
+  const _LinkedServiceTile({required this.serviceAsync, required this.onOpen});
 
   final AsyncValue<ServiceRow?> serviceAsync;
   final ValueChanged<String> onOpen;
@@ -351,26 +360,20 @@ class _LinkedServiceTile extends StatelessWidget {
 class _ResponsibilityCard extends StatelessWidget {
   const _ResponsibilityCard({
     required this.responsibility,
-    required this.categories,
+    required this.definition,
+    required this.memberNames,
   });
 
   final AgendaResponsibility responsibility;
-  final List<AgendaResponsibilityCategory> categories;
+  final AgendaResponsibilityDefinition? definition;
+  final Map<String, String> memberNames;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final category = AgendaResponsibilityCategory.find(
-      responsibility.categoryId,
-      categories: categories,
-    );
-    final roleLabel = category?.label ??
-        AgendaResponsibilityCategory.labelFor(
-          responsibility.categoryId,
-          categories: categories,
-        );
+    final roleLabel = definition?.label ?? l10n.agendaFieldResponsibilities;
     final assignees = responsibility.assignees;
 
     return Padding(
@@ -395,7 +398,7 @@ class _ResponsibilityCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Icon(
-                    _iconFor(category?.icon),
+                    _iconFor(definition?.icon),
                     size: 18,
                     color: scheme.onPrimaryContainer,
                   ),
@@ -411,19 +414,50 @@ class _ResponsibilityCard extends StatelessWidget {
                     ),
                   ),
                 ),
+                if (definition?.archivedAt != null)
+                  Chip(
+                    label: Text(l10n.agendaResponsibilityArchived),
+                    visualDensity: VisualDensity.compact,
+                  ),
               ],
             ),
+            const SizedBox(height: 6),
+            Text(
+              l10n.agendaResponsibilityStatus(
+                _statusLabel(l10n, responsibility.status),
+              ),
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: scheme.onSurfaceVariant,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            if (responsibility.source.startsWith('auto:')) ...[
+              const SizedBox(height: 6),
+              Text(
+                l10n.agendaAutoSuggestion,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: scheme.primary,
+                ),
+              ),
+            ],
             const SizedBox(height: 10),
             if (assignees.isEmpty)
               Text(
-                l10n.agendaUnassigned,
+                definition != null && definition!.teamIds.isNotEmpty
+                    ? l10n.agendaTeamAccountableNoPerson
+                    : l10n.agendaUnassigned,
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
               )
             else
-              ...assignees.map(
-                (a) => Padding(
+              ...assignees.map((assignee) {
+                final name = assignee.type == 'external'
+                    ? assignee.name!
+                    : memberNames[assignee.memberId] ??
+                          assignee.memberId ??
+                          l10n.agendaUnknownPerson;
+                return Padding(
                   padding: const EdgeInsets.only(bottom: 6),
                   child: Row(
                     children: [
@@ -431,7 +465,7 @@ class _ResponsibilityCard extends StatelessWidget {
                         radius: 14,
                         backgroundColor: scheme.primary.withValues(alpha: 0.12),
                         child: Text(
-                          _initials(a.name),
+                          _initials(name),
                           style: theme.textTheme.labelSmall?.copyWith(
                             color: scheme.primary,
                             fontWeight: FontWeight.w700,
@@ -441,23 +475,16 @@ class _ResponsibilityCard extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          a.name,
+                          name,
                           style: theme.textTheme.bodyMedium?.copyWith(
                             fontWeight: FontWeight.w600,
                           ),
                         ),
                       ),
-                      Text(
-                        roleLabel,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                     ],
                   ),
-                ),
-              ),
+                );
+              }),
           ],
         ),
       ),
@@ -468,6 +495,12 @@ class _ResponsibilityCard extends StatelessWidget {
     final parts = name.trim().split(RegExp(r'\s+')).where((e) => e.isNotEmpty);
     return parts.take(2).map((e) => e[0]).join().toUpperCase();
   }
+
+  String _statusLabel(AppLocalizations l10n, String status) => switch (status) {
+    'accepted' => l10n.agendaAssignmentAccepted,
+    'declined' => l10n.agendaAssignmentDeclined,
+    _ => l10n.agendaAssignmentPending,
+  };
 
   IconData _iconFor(String? iconKey) {
     return switch (iconKey) {

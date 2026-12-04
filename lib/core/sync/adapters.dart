@@ -757,3 +757,78 @@ class AgendaEventReplicationAdapter extends ReplicationAdapter {
     });
   }
 }
+
+class ResponsibilityDefinitionReplicationAdapter extends ReplicationAdapter {
+  ResponsibilityDefinitionReplicationAdapter(this._db);
+
+  final AppDatabase _db;
+
+  @override
+  String get resourceName => 'responsibilityDefinitions';
+
+  @override
+  Future<void> upsertFromWire(
+    List<Map<String, dynamic>> docs, {
+    bool overwriteDirty = false,
+  }) async {
+    final deletedIds = <String>[];
+    final live = <Map<String, dynamic>>[];
+    for (final doc in docs) {
+      if (_bool(doc['_deleted'])) {
+        deletedIds.add(_str(doc['id']));
+      } else {
+        live.add(doc);
+      }
+    }
+
+    await _db.transaction(() async {
+      if (deletedIds.isNotEmpty) {
+        await (_db.delete(
+          _db.responsibilityDefinitions,
+        )..where((row) => row.id.isIn(deletedIds))).go();
+      }
+      final rows = live.map(_responsibilityDefinitionCompanion).toList();
+      if (rows.isNotEmpty) {
+        await _db.batch((batch) {
+          batch.insertAllOnConflictUpdate(_db.responsibilityDefinitions, rows);
+        });
+      }
+    });
+  }
+
+  ResponsibilityDefinitionsCompanion _responsibilityDefinitionCompanion(
+    Map<String, dynamic> doc,
+  ) {
+    final strategyConfig = doc['strategyConfig'];
+    return ResponsibilityDefinitionsCompanion.insert(
+      id: _str(doc['id']),
+      label: _str(doc['label']),
+      icon: _str(doc['icon'], 'mic'),
+      color: _str(doc['color'], 'amber'),
+      description: Value(_nullableStr(doc['description'])),
+      instructions: Value(_nullableStr(doc['instructions'])),
+      sortOrder: _int(doc['sortOrder']) ?? 0,
+      teamIds: Value(_tags(doc['teamIds'])),
+      memberIds: Value(_tags(doc['memberIds'])),
+      strategy: Value(_str(doc['strategy'], 'manual')),
+      strategyConfig: Value(
+        strategyConfig is Map
+            ? Map<String, dynamic>.from(strategyConfig)
+            : const <String, dynamic>{},
+      ),
+      archivedAt: Value(_nullableStr(doc['archivedAt'])),
+      createdAt: _str(doc['createdAt']),
+      updatedAt: _str(doc['updatedAt']),
+    );
+  }
+
+  @override
+  Future<List<ChangeRow>> collectChanges() async => const [];
+
+  @override
+  Future<void> applyServerConflicts(List<Map<String, dynamic>> serverDocs) =>
+      upsertFromWire(serverDocs, overwriteDirty: true);
+
+  @override
+  Future<void> markPushed(Iterable<String> ids) async {}
+}

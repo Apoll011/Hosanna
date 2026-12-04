@@ -664,6 +664,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String get agendaUnassigned => 'Unassigned';
 
   @override
+  String get agendaTeamAccountableNoPerson =>
+      'This team is accountable; no individual has been selected yet.';
+
+  @override
+  String get agendaUnknownPerson => 'Member';
+
+  @override
+  String get agendaResponsibilityArchived => 'Archived';
+
+  @override
+  String get agendaAutoSuggestion => 'Suggested automatically';
+
+  @override
+  String get agendaAssignmentPending => 'Awaiting response';
+
+  @override
+  String get agendaAssignmentAccepted => 'Accepted';
+
+  @override
+  String get agendaAssignmentDeclined => 'Declined';
+
+  @override
+  String agendaResponsibilityStatus(String status) {
+    return 'Response: $status';
+  }
+
+  @override
   String agendaMinutes(int count) {
     return '$count min';
   }

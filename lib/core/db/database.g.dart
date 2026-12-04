@@ -4106,6 +4106,844 @@ class AgendaEventsCompanion extends UpdateCompanion<AgendaEventRow> {
   }
 }
 
+class $ResponsibilityDefinitionsTable extends ResponsibilityDefinitions
+    with
+        TableInfo<
+          $ResponsibilityDefinitionsTable,
+          ResponsibilityDefinitionRow
+        > {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ResponsibilityDefinitionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconMeta = const VerificationMeta('icon');
+  @override
+  late final GeneratedColumn<String> icon = GeneratedColumn<String>(
+    'icon',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
+  @override
+  late final GeneratedColumn<String> color = GeneratedColumn<String>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _instructionsMeta = const VerificationMeta(
+    'instructions',
+  );
+  @override
+  late final GeneratedColumn<String> instructions = GeneratedColumn<String>(
+    'instructions',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> teamIds =
+      GeneratedColumn<String>(
+        'team_ids',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<String>>(
+        $ResponsibilityDefinitionsTable.$converterteamIds,
+      );
+  @override
+  late final GeneratedColumnWithTypeConverter<List<String>, String> memberIds =
+      GeneratedColumn<String>(
+        'member_ids',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      ).withConverter<List<String>>(
+        $ResponsibilityDefinitionsTable.$convertermemberIds,
+      );
+  static const VerificationMeta _strategyMeta = const VerificationMeta(
+    'strategy',
+  );
+  @override
+  late final GeneratedColumn<String> strategy = GeneratedColumn<String>(
+    'strategy',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<Object?, String> strategyConfig =
+      GeneratedColumn<String>(
+        'strategy_config',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('{}'),
+      ).withConverter<Object?>(
+        $ResponsibilityDefinitionsTable.$converterstrategyConfig,
+      );
+  static const VerificationMeta _archivedAtMeta = const VerificationMeta(
+    'archivedAt',
+  );
+  @override
+  late final GeneratedColumn<String> archivedAt = GeneratedColumn<String>(
+    'archived_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<String> createdAt = GeneratedColumn<String>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<String> updatedAt = GeneratedColumn<String>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    label,
+    icon,
+    color,
+    description,
+    instructions,
+    sortOrder,
+    teamIds,
+    memberIds,
+    strategy,
+    strategyConfig,
+    archivedAt,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'responsibility_definitions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ResponsibilityDefinitionRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_labelMeta);
+    }
+    if (data.containsKey('icon')) {
+      context.handle(
+        _iconMeta,
+        icon.isAcceptableOrUnknown(data['icon']!, _iconMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_iconMeta);
+    }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_colorMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('instructions')) {
+      context.handle(
+        _instructionsMeta,
+        instructions.isAcceptableOrUnknown(
+          data['instructions']!,
+          _instructionsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sortOrderMeta);
+    }
+    if (data.containsKey('strategy')) {
+      context.handle(
+        _strategyMeta,
+        strategy.isAcceptableOrUnknown(data['strategy']!, _strategyMeta),
+      );
+    }
+    if (data.containsKey('archived_at')) {
+      context.handle(
+        _archivedAtMeta,
+        archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  ResponsibilityDefinitionRow map(
+    Map<String, dynamic> data, {
+    String? tablePrefix,
+  }) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ResponsibilityDefinitionRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      icon: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon'],
+      )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      instructions: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}instructions'],
+      ),
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      teamIds: $ResponsibilityDefinitionsTable.$converterteamIds.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}team_ids'],
+        )!,
+      ),
+      memberIds: $ResponsibilityDefinitionsTable.$convertermemberIds.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}member_ids'],
+        )!,
+      ),
+      strategy: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}strategy'],
+      )!,
+      strategyConfig: $ResponsibilityDefinitionsTable.$converterstrategyConfig
+          .fromSql(
+            attachedDatabase.typeMapping.read(
+              DriftSqlType.string,
+              data['${effectivePrefix}strategy_config'],
+            )!,
+          ),
+      archivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}archived_at'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ResponsibilityDefinitionsTable createAlias(String alias) {
+    return $ResponsibilityDefinitionsTable(attachedDatabase, alias);
+  }
+
+  static TypeConverter<List<String>, String> $converterteamIds =
+      const StringListConverter();
+  static TypeConverter<List<String>, String> $convertermemberIds =
+      const StringListConverter();
+  static TypeConverter<Object?, String> $converterstrategyConfig =
+      const JsonConverter();
+}
+
+class ResponsibilityDefinitionRow extends DataClass
+    implements Insertable<ResponsibilityDefinitionRow> {
+  final String id;
+  final String label;
+  final String icon;
+  final String color;
+  final String? description;
+  final String? instructions;
+  final int sortOrder;
+  final List<String> teamIds;
+  final List<String> memberIds;
+  final String strategy;
+  final Object? strategyConfig;
+  final String? archivedAt;
+  final String createdAt;
+  final String updatedAt;
+  const ResponsibilityDefinitionRow({
+    required this.id,
+    required this.label,
+    required this.icon,
+    required this.color,
+    this.description,
+    this.instructions,
+    required this.sortOrder,
+    required this.teamIds,
+    required this.memberIds,
+    required this.strategy,
+    this.strategyConfig,
+    this.archivedAt,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['label'] = Variable<String>(label);
+    map['icon'] = Variable<String>(icon);
+    map['color'] = Variable<String>(color);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || instructions != null) {
+      map['instructions'] = Variable<String>(instructions);
+    }
+    map['sort_order'] = Variable<int>(sortOrder);
+    {
+      map['team_ids'] = Variable<String>(
+        $ResponsibilityDefinitionsTable.$converterteamIds.toSql(teamIds),
+      );
+    }
+    {
+      map['member_ids'] = Variable<String>(
+        $ResponsibilityDefinitionsTable.$convertermemberIds.toSql(memberIds),
+      );
+    }
+    map['strategy'] = Variable<String>(strategy);
+    if (!nullToAbsent || strategyConfig != null) {
+      map['strategy_config'] = Variable<String>(
+        $ResponsibilityDefinitionsTable.$converterstrategyConfig.toSql(
+          strategyConfig,
+        ),
+      );
+    }
+    if (!nullToAbsent || archivedAt != null) {
+      map['archived_at'] = Variable<String>(archivedAt);
+    }
+    map['created_at'] = Variable<String>(createdAt);
+    map['updated_at'] = Variable<String>(updatedAt);
+    return map;
+  }
+
+  ResponsibilityDefinitionsCompanion toCompanion(bool nullToAbsent) {
+    return ResponsibilityDefinitionsCompanion(
+      id: Value(id),
+      label: Value(label),
+      icon: Value(icon),
+      color: Value(color),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      instructions: instructions == null && nullToAbsent
+          ? const Value.absent()
+          : Value(instructions),
+      sortOrder: Value(sortOrder),
+      teamIds: Value(teamIds),
+      memberIds: Value(memberIds),
+      strategy: Value(strategy),
+      strategyConfig: strategyConfig == null && nullToAbsent
+          ? const Value.absent()
+          : Value(strategyConfig),
+      archivedAt: archivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAt),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ResponsibilityDefinitionRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ResponsibilityDefinitionRow(
+      id: serializer.fromJson<String>(json['id']),
+      label: serializer.fromJson<String>(json['label']),
+      icon: serializer.fromJson<String>(json['icon']),
+      color: serializer.fromJson<String>(json['color']),
+      description: serializer.fromJson<String?>(json['description']),
+      instructions: serializer.fromJson<String?>(json['instructions']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      teamIds: serializer.fromJson<List<String>>(json['teamIds']),
+      memberIds: serializer.fromJson<List<String>>(json['memberIds']),
+      strategy: serializer.fromJson<String>(json['strategy']),
+      strategyConfig: serializer.fromJson<Object?>(json['strategyConfig']),
+      archivedAt: serializer.fromJson<String?>(json['archivedAt']),
+      createdAt: serializer.fromJson<String>(json['createdAt']),
+      updatedAt: serializer.fromJson<String>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'label': serializer.toJson<String>(label),
+      'icon': serializer.toJson<String>(icon),
+      'color': serializer.toJson<String>(color),
+      'description': serializer.toJson<String?>(description),
+      'instructions': serializer.toJson<String?>(instructions),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'teamIds': serializer.toJson<List<String>>(teamIds),
+      'memberIds': serializer.toJson<List<String>>(memberIds),
+      'strategy': serializer.toJson<String>(strategy),
+      'strategyConfig': serializer.toJson<Object?>(strategyConfig),
+      'archivedAt': serializer.toJson<String?>(archivedAt),
+      'createdAt': serializer.toJson<String>(createdAt),
+      'updatedAt': serializer.toJson<String>(updatedAt),
+    };
+  }
+
+  ResponsibilityDefinitionRow copyWith({
+    String? id,
+    String? label,
+    String? icon,
+    String? color,
+    Value<String?> description = const Value.absent(),
+    Value<String?> instructions = const Value.absent(),
+    int? sortOrder,
+    List<String>? teamIds,
+    List<String>? memberIds,
+    String? strategy,
+    Value<Object?> strategyConfig = const Value.absent(),
+    Value<String?> archivedAt = const Value.absent(),
+    String? createdAt,
+    String? updatedAt,
+  }) => ResponsibilityDefinitionRow(
+    id: id ?? this.id,
+    label: label ?? this.label,
+    icon: icon ?? this.icon,
+    color: color ?? this.color,
+    description: description.present ? description.value : this.description,
+    instructions: instructions.present ? instructions.value : this.instructions,
+    sortOrder: sortOrder ?? this.sortOrder,
+    teamIds: teamIds ?? this.teamIds,
+    memberIds: memberIds ?? this.memberIds,
+    strategy: strategy ?? this.strategy,
+    strategyConfig: strategyConfig.present
+        ? strategyConfig.value
+        : this.strategyConfig,
+    archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ResponsibilityDefinitionRow copyWithCompanion(
+    ResponsibilityDefinitionsCompanion data,
+  ) {
+    return ResponsibilityDefinitionRow(
+      id: data.id.present ? data.id.value : this.id,
+      label: data.label.present ? data.label.value : this.label,
+      icon: data.icon.present ? data.icon.value : this.icon,
+      color: data.color.present ? data.color.value : this.color,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      instructions: data.instructions.present
+          ? data.instructions.value
+          : this.instructions,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      teamIds: data.teamIds.present ? data.teamIds.value : this.teamIds,
+      memberIds: data.memberIds.present ? data.memberIds.value : this.memberIds,
+      strategy: data.strategy.present ? data.strategy.value : this.strategy,
+      strategyConfig: data.strategyConfig.present
+          ? data.strategyConfig.value
+          : this.strategyConfig,
+      archivedAt: data.archivedAt.present
+          ? data.archivedAt.value
+          : this.archivedAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResponsibilityDefinitionRow(')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('description: $description, ')
+          ..write('instructions: $instructions, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('teamIds: $teamIds, ')
+          ..write('memberIds: $memberIds, ')
+          ..write('strategy: $strategy, ')
+          ..write('strategyConfig: $strategyConfig, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    label,
+    icon,
+    color,
+    description,
+    instructions,
+    sortOrder,
+    teamIds,
+    memberIds,
+    strategy,
+    strategyConfig,
+    archivedAt,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ResponsibilityDefinitionRow &&
+          other.id == this.id &&
+          other.label == this.label &&
+          other.icon == this.icon &&
+          other.color == this.color &&
+          other.description == this.description &&
+          other.instructions == this.instructions &&
+          other.sortOrder == this.sortOrder &&
+          other.teamIds == this.teamIds &&
+          other.memberIds == this.memberIds &&
+          other.strategy == this.strategy &&
+          other.strategyConfig == this.strategyConfig &&
+          other.archivedAt == this.archivedAt &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ResponsibilityDefinitionsCompanion
+    extends UpdateCompanion<ResponsibilityDefinitionRow> {
+  final Value<String> id;
+  final Value<String> label;
+  final Value<String> icon;
+  final Value<String> color;
+  final Value<String?> description;
+  final Value<String?> instructions;
+  final Value<int> sortOrder;
+  final Value<List<String>> teamIds;
+  final Value<List<String>> memberIds;
+  final Value<String> strategy;
+  final Value<Object?> strategyConfig;
+  final Value<String?> archivedAt;
+  final Value<String> createdAt;
+  final Value<String> updatedAt;
+  final Value<int> rowid;
+  const ResponsibilityDefinitionsCompanion({
+    this.id = const Value.absent(),
+    this.label = const Value.absent(),
+    this.icon = const Value.absent(),
+    this.color = const Value.absent(),
+    this.description = const Value.absent(),
+    this.instructions = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.teamIds = const Value.absent(),
+    this.memberIds = const Value.absent(),
+    this.strategy = const Value.absent(),
+    this.strategyConfig = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  ResponsibilityDefinitionsCompanion.insert({
+    required String id,
+    required String label,
+    required String icon,
+    required String color,
+    this.description = const Value.absent(),
+    this.instructions = const Value.absent(),
+    required int sortOrder,
+    this.teamIds = const Value.absent(),
+    this.memberIds = const Value.absent(),
+    this.strategy = const Value.absent(),
+    this.strategyConfig = const Value.absent(),
+    this.archivedAt = const Value.absent(),
+    required String createdAt,
+    required String updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       label = Value(label),
+       icon = Value(icon),
+       color = Value(color),
+       sortOrder = Value(sortOrder),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<ResponsibilityDefinitionRow> custom({
+    Expression<String>? id,
+    Expression<String>? label,
+    Expression<String>? icon,
+    Expression<String>? color,
+    Expression<String>? description,
+    Expression<String>? instructions,
+    Expression<int>? sortOrder,
+    Expression<String>? teamIds,
+    Expression<String>? memberIds,
+    Expression<String>? strategy,
+    Expression<String>? strategyConfig,
+    Expression<String>? archivedAt,
+    Expression<String>? createdAt,
+    Expression<String>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (label != null) 'label': label,
+      if (icon != null) 'icon': icon,
+      if (color != null) 'color': color,
+      if (description != null) 'description': description,
+      if (instructions != null) 'instructions': instructions,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (teamIds != null) 'team_ids': teamIds,
+      if (memberIds != null) 'member_ids': memberIds,
+      if (strategy != null) 'strategy': strategy,
+      if (strategyConfig != null) 'strategy_config': strategyConfig,
+      if (archivedAt != null) 'archived_at': archivedAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  ResponsibilityDefinitionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? label,
+    Value<String>? icon,
+    Value<String>? color,
+    Value<String?>? description,
+    Value<String?>? instructions,
+    Value<int>? sortOrder,
+    Value<List<String>>? teamIds,
+    Value<List<String>>? memberIds,
+    Value<String>? strategy,
+    Value<Object?>? strategyConfig,
+    Value<String?>? archivedAt,
+    Value<String>? createdAt,
+    Value<String>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return ResponsibilityDefinitionsCompanion(
+      id: id ?? this.id,
+      label: label ?? this.label,
+      icon: icon ?? this.icon,
+      color: color ?? this.color,
+      description: description ?? this.description,
+      instructions: instructions ?? this.instructions,
+      sortOrder: sortOrder ?? this.sortOrder,
+      teamIds: teamIds ?? this.teamIds,
+      memberIds: memberIds ?? this.memberIds,
+      strategy: strategy ?? this.strategy,
+      strategyConfig: strategyConfig ?? this.strategyConfig,
+      archivedAt: archivedAt ?? this.archivedAt,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (icon.present) {
+      map['icon'] = Variable<String>(icon.value);
+    }
+    if (color.present) {
+      map['color'] = Variable<String>(color.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (instructions.present) {
+      map['instructions'] = Variable<String>(instructions.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (teamIds.present) {
+      map['team_ids'] = Variable<String>(
+        $ResponsibilityDefinitionsTable.$converterteamIds.toSql(teamIds.value),
+      );
+    }
+    if (memberIds.present) {
+      map['member_ids'] = Variable<String>(
+        $ResponsibilityDefinitionsTable.$convertermemberIds.toSql(
+          memberIds.value,
+        ),
+      );
+    }
+    if (strategy.present) {
+      map['strategy'] = Variable<String>(strategy.value);
+    }
+    if (strategyConfig.present) {
+      map['strategy_config'] = Variable<String>(
+        $ResponsibilityDefinitionsTable.$converterstrategyConfig.toSql(
+          strategyConfig.value,
+        ),
+      );
+    }
+    if (archivedAt.present) {
+      map['archived_at'] = Variable<String>(archivedAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<String>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<String>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ResponsibilityDefinitionsCompanion(')
+          ..write('id: $id, ')
+          ..write('label: $label, ')
+          ..write('icon: $icon, ')
+          ..write('color: $color, ')
+          ..write('description: $description, ')
+          ..write('instructions: $instructions, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('teamIds: $teamIds, ')
+          ..write('memberIds: $memberIds, ')
+          ..write('strategy: $strategy, ')
+          ..write('strategyConfig: $strategyConfig, ')
+          ..write('archivedAt: $archivedAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -4114,6 +4952,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ServicesTable services = $ServicesTable(this);
   late final $CollectionsTable collections = $CollectionsTable(this);
   late final $AgendaEventsTable agendaEvents = $AgendaEventsTable(this);
+  late final $ResponsibilityDefinitionsTable responsibilityDefinitions =
+      $ResponsibilityDefinitionsTable(this);
   late final Index songsFolderIdx = Index(
     'songs_folder_idx',
     'CREATE INDEX songs_folder_idx ON songs (folder_id)',
@@ -4134,6 +4974,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'agenda_date_idx',
     'CREATE INDEX agenda_date_idx ON agenda_events (date)',
   );
+  late final Index responsibilityDefinitionsOrderIdx = Index(
+    'responsibility_definitions_order_idx',
+    'CREATE INDEX responsibility_definitions_order_idx ON responsibility_definitions (sort_order)',
+  );
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4144,11 +4988,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     services,
     collections,
     agendaEvents,
+    responsibilityDefinitions,
     songsFolderIdx,
     songsUpdatedIdx,
     foldersParentIdx,
     servicesDateIdx,
     agendaDateIdx,
+    responsibilityDefinitionsOrderIdx,
   ];
 }
 
@@ -6083,6 +6929,420 @@ typedef $$AgendaEventsTableProcessedTableManager =
       AgendaEventRow,
       PrefetchHooks Function()
     >;
+typedef $$ResponsibilityDefinitionsTableCreateCompanionBuilder =
+    ResponsibilityDefinitionsCompanion Function({
+      required String id,
+      required String label,
+      required String icon,
+      required String color,
+      Value<String?> description,
+      Value<String?> instructions,
+      required int sortOrder,
+      Value<List<String>> teamIds,
+      Value<List<String>> memberIds,
+      Value<String> strategy,
+      Value<Object?> strategyConfig,
+      Value<String?> archivedAt,
+      required String createdAt,
+      required String updatedAt,
+      Value<int> rowid,
+    });
+typedef $$ResponsibilityDefinitionsTableUpdateCompanionBuilder =
+    ResponsibilityDefinitionsCompanion Function({
+      Value<String> id,
+      Value<String> label,
+      Value<String> icon,
+      Value<String> color,
+      Value<String?> description,
+      Value<String?> instructions,
+      Value<int> sortOrder,
+      Value<List<String>> teamIds,
+      Value<List<String>> memberIds,
+      Value<String> strategy,
+      Value<Object?> strategyConfig,
+      Value<String?> archivedAt,
+      Value<String> createdAt,
+      Value<String> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$ResponsibilityDefinitionsTableFilterComposer
+    extends Composer<_$AppDatabase, $ResponsibilityDefinitionsTable> {
+  $$ResponsibilityDefinitionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get instructions => $composableBuilder(
+    column: $table.instructions,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get teamIds => $composableBuilder(
+    column: $table.teamIds,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<List<String>, List<String>, String>
+  get memberIds => $composableBuilder(
+    column: $table.memberIds,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get strategy => $composableBuilder(
+    column: $table.strategy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<Object?, Object, String> get strategyConfig =>
+      $composableBuilder(
+        column: $table.strategyConfig,
+        builder: (column) => ColumnWithTypeConverterFilters(column),
+      );
+
+  ColumnFilters<String> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ResponsibilityDefinitionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ResponsibilityDefinitionsTable> {
+  $$ResponsibilityDefinitionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get icon => $composableBuilder(
+    column: $table.icon,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get instructions => $composableBuilder(
+    column: $table.instructions,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get teamIds => $composableBuilder(
+    column: $table.teamIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get memberIds => $composableBuilder(
+    column: $table.memberIds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get strategy => $composableBuilder(
+    column: $table.strategy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get strategyConfig => $composableBuilder(
+    column: $table.strategyConfig,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ResponsibilityDefinitionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ResponsibilityDefinitionsTable> {
+  $$ResponsibilityDefinitionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get icon =>
+      $composableBuilder(column: $table.icon, builder: (column) => column);
+
+  GeneratedColumn<String> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get instructions => $composableBuilder(
+    column: $table.instructions,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get teamIds =>
+      $composableBuilder(column: $table.teamIds, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<List<String>, String> get memberIds =>
+      $composableBuilder(column: $table.memberIds, builder: (column) => column);
+
+  GeneratedColumn<String> get strategy =>
+      $composableBuilder(column: $table.strategy, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<Object?, String> get strategyConfig =>
+      $composableBuilder(
+        column: $table.strategyConfig,
+        builder: (column) => column,
+      );
+
+  GeneratedColumn<String> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ResponsibilityDefinitionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ResponsibilityDefinitionsTable,
+          ResponsibilityDefinitionRow,
+          $$ResponsibilityDefinitionsTableFilterComposer,
+          $$ResponsibilityDefinitionsTableOrderingComposer,
+          $$ResponsibilityDefinitionsTableAnnotationComposer,
+          $$ResponsibilityDefinitionsTableCreateCompanionBuilder,
+          $$ResponsibilityDefinitionsTableUpdateCompanionBuilder,
+          (
+            ResponsibilityDefinitionRow,
+            BaseReferences<
+              _$AppDatabase,
+              $ResponsibilityDefinitionsTable,
+              ResponsibilityDefinitionRow
+            >,
+          ),
+          ResponsibilityDefinitionRow,
+          PrefetchHooks Function()
+        > {
+  $$ResponsibilityDefinitionsTableTableManager(
+    _$AppDatabase db,
+    $ResponsibilityDefinitionsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ResponsibilityDefinitionsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$ResponsibilityDefinitionsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ResponsibilityDefinitionsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<String> icon = const Value.absent(),
+                Value<String> color = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> instructions = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<List<String>> teamIds = const Value.absent(),
+                Value<List<String>> memberIds = const Value.absent(),
+                Value<String> strategy = const Value.absent(),
+                Value<Object?> strategyConfig = const Value.absent(),
+                Value<String?> archivedAt = const Value.absent(),
+                Value<String> createdAt = const Value.absent(),
+                Value<String> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ResponsibilityDefinitionsCompanion(
+                id: id,
+                label: label,
+                icon: icon,
+                color: color,
+                description: description,
+                instructions: instructions,
+                sortOrder: sortOrder,
+                teamIds: teamIds,
+                memberIds: memberIds,
+                strategy: strategy,
+                strategyConfig: strategyConfig,
+                archivedAt: archivedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String label,
+                required String icon,
+                required String color,
+                Value<String?> description = const Value.absent(),
+                Value<String?> instructions = const Value.absent(),
+                required int sortOrder,
+                Value<List<String>> teamIds = const Value.absent(),
+                Value<List<String>> memberIds = const Value.absent(),
+                Value<String> strategy = const Value.absent(),
+                Value<Object?> strategyConfig = const Value.absent(),
+                Value<String?> archivedAt = const Value.absent(),
+                required String createdAt,
+                required String updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ResponsibilityDefinitionsCompanion.insert(
+                id: id,
+                label: label,
+                icon: icon,
+                color: color,
+                description: description,
+                instructions: instructions,
+                sortOrder: sortOrder,
+                teamIds: teamIds,
+                memberIds: memberIds,
+                strategy: strategy,
+                strategyConfig: strategyConfig,
+                archivedAt: archivedAt,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $ResponsibilityDefinitionsTable,
+                    ResponsibilityDefinitionRow
+                  >(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ResponsibilityDefinitionsTable,
+                    ResponsibilityDefinitionRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ResponsibilityDefinitionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ResponsibilityDefinitionsTable,
+      ResponsibilityDefinitionRow,
+      $$ResponsibilityDefinitionsTableFilterComposer,
+      $$ResponsibilityDefinitionsTableOrderingComposer,
+      $$ResponsibilityDefinitionsTableAnnotationComposer,
+      $$ResponsibilityDefinitionsTableCreateCompanionBuilder,
+      $$ResponsibilityDefinitionsTableUpdateCompanionBuilder,
+      (
+        ResponsibilityDefinitionRow,
+        BaseReferences<
+          _$AppDatabase,
+          $ResponsibilityDefinitionsTable,
+          ResponsibilityDefinitionRow
+        >,
+      ),
+      ResponsibilityDefinitionRow,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -6097,4 +7357,9 @@ class $AppDatabaseManager {
       $$CollectionsTableTableManager(_db, _db.collections);
   $$AgendaEventsTableTableManager get agendaEvents =>
       $$AgendaEventsTableTableManager(_db, _db.agendaEvents);
+  $$ResponsibilityDefinitionsTableTableManager get responsibilityDefinitions =>
+      $$ResponsibilityDefinitionsTableTableManager(
+        _db,
+        _db.responsibilityDefinitions,
+      );
 }

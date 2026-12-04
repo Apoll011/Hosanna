@@ -210,6 +210,21 @@
   "agendaFieldResponsibilities": "Team",
   "agendaLinkedService": "Linked service",
   "agendaUnassigned": "Unassigned",
+  "agendaTeamAccountableNoPerson": "This team is accountable; no individual has been selected yet.",
+  "agendaUnknownPerson": "Member",
+  "agendaResponsibilityArchived": "Archived",
+  "agendaAutoSuggestion": "Suggested automatically",
+  "agendaAssignmentPending": "Awaiting response",
+  "agendaAssignmentAccepted": "Accepted",
+  "agendaAssignmentDeclined": "Declined",
+  "agendaResponsibilityStatus": "Response: {status}",
+  "@agendaResponsibilityStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "agendaMinutes": "{count} min",
   "@agendaMinutes": {
     "placeholders": {

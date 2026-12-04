@@ -238,3 +238,30 @@ class AgendaEvents extends Table with SyncMetadata {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+@TableIndex(name: 'responsibility_definitions_order_idx', columns: {#sortOrder})
+@DataClassName('ResponsibilityDefinitionRow')
+class ResponsibilityDefinitions extends Table {
+  TextColumn get id => text()();
+  TextColumn get label => text()();
+  TextColumn get icon => text()();
+  TextColumn get color => text()();
+  TextColumn get description => text().nullable()();
+  TextColumn get instructions => text().nullable()();
+  IntColumn get sortOrder => integer().named('sort_order')();
+  TextColumn get teamIds => text()
+      .map(const StringListConverter())
+      .withDefault(const Constant('[]'))();
+  TextColumn get memberIds => text()
+      .map(const StringListConverter())
+      .withDefault(const Constant('[]'))();
+  TextColumn get strategy => text().withDefault(const Constant('manual'))();
+  TextColumn get strategyConfig =>
+      text().map(const JsonConverter()).withDefault(const Constant('{}'))();
+  TextColumn get archivedAt => text().nullable().named('archived_at')();
+  TextColumn get createdAt => text().named('created_at')();
+  TextColumn get updatedAt => text().named('updated_at')();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

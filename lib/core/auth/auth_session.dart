@@ -20,20 +20,20 @@ class AuthUser {
   final String? image;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: (json['id'] ?? '').toString(),
-        name: (json['name'] ?? '').toString(),
-        email: (json['email'] ?? '').toString(),
-        emailVerified: json['emailVerified'] == true,
-        image: json['image'] as String?,
-      );
+    id: (json['id'] ?? '').toString(),
+    name: (json['name'] ?? '').toString(),
+    email: (json['email'] ?? '').toString(),
+    emailVerified: json['emailVerified'] == true,
+    image: json['image'] as String?,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'emailVerified': emailVerified,
-        if (image != null) 'image': image,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    'emailVerified': emailVerified,
+    if (image != null) 'image': image,
+  };
 }
 
 /// The active organization (tenant). Only the fields needed by v1.
@@ -43,44 +43,45 @@ class Organization {
     required this.name,
     required this.slug,
     this.metadata,
+    this.members = const [],
   });
 
   final String id;
   final String name;
   final String slug;
 
-  /// Better Auth org metadata (object or JSON string). Used for agenda
-  /// responsibility categories and other workspace settings.
   final Map<String, dynamic>? metadata;
+  final List<OrganizationMember> members;
 
-  /// `settings.agenda.responsibilityCategories` from [metadata], if present.
-  List<Map<String, dynamic>> get responsibilityCategoryMaps {
-    final agenda = metadata?['settings'];
-    if (agenda is! Map) return const [];
-    final agendaMap = Map<String, dynamic>.from(agenda);
-    final agendaSettings = agendaMap['agenda'];
-    if (agendaSettings is! Map) return const [];
-    final categories = Map<String, dynamic>.from(agendaSettings)['responsibilityCategories'];
-    if (categories is! List) return const [];
-    return [
-      for (final c in categories)
-        if (c is Map) Map<String, dynamic>.from(c),
-    ];
+  factory Organization.fromJson(Map<String, dynamic> json) {
+    final rawMembers = json['members'];
+    return Organization(
+      id: (json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      slug: (json['slug'] ?? '').toString(),
+      metadata: _parseMetadata(json['metadata']),
+      members: rawMembers is List
+          ? rawMembers
+                .whereType<Map>()
+                .map(
+                  (member) => OrganizationMember.fromJson(
+                    Map<String, dynamic>.from(member),
+                  ),
+                )
+                .where((member) => member.id.isNotEmpty)
+                .toList()
+          : const [],
+    );
   }
 
-  factory Organization.fromJson(Map<String, dynamic> json) => Organization(
-        id: (json['id'] ?? '').toString(),
-        name: (json['name'] ?? '').toString(),
-        slug: (json['slug'] ?? '').toString(),
-        metadata: _parseMetadata(json['metadata']),
-      );
-
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'slug': slug,
-        if (metadata != null) 'metadata': metadata,
-      };
+    'id': id,
+    'name': name,
+    'slug': slug,
+    if (metadata != null) 'metadata': metadata,
+    if (members.isNotEmpty)
+      'members': members.map((member) => member.toJson()).toList(),
+  };
 
   static Map<String, dynamic>? _parseMetadata(Object? raw) {
     if (raw == null) return null;
@@ -95,6 +96,38 @@ class Organization {
     }
     return null;
   }
+}
+
+class OrganizationMember {
+  const OrganizationMember({
+    required this.id,
+    required this.userId,
+    required this.name,
+    this.image,
+  });
+
+  final String id;
+  final String userId;
+  final String name;
+  final String? image;
+
+  factory OrganizationMember.fromJson(Map<String, dynamic> json) {
+    final rawUser = json['user'];
+    final user = rawUser is Map ? Map<String, dynamic>.from(rawUser) : const {};
+    return OrganizationMember(
+      id: (json['id'] ?? '').toString(),
+      userId: (json['userId'] ?? '').toString(),
+      name: (user['name'] ?? json['name'] ?? '').toString(),
+      image: user['image'] as String? ?? json['image'] as String?,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'userId': userId,
+    'name': name,
+    if (image != null) 'image': image,
+  };
 }
 
 /// A pending invitation to join an organization, as returned by Better Auth's
@@ -151,8 +184,10 @@ class OrganizationInvitation {
   static String _dateString(Object? value) {
     if (value is String) return value;
     if (value is int) {
-      return DateTime.fromMillisecondsSinceEpoch(value, isUtc: true)
-          .toIso8601String();
+      return DateTime.fromMillisecondsSinceEpoch(
+        value,
+        isUtc: true,
+      ).toIso8601String();
     }
     return '';
   }
@@ -201,8 +236,9 @@ class AuthSession {
 
   factory AuthSession.fromJson(Map<String, dynamic> json) {
     final session = json['session'];
-    final sessionMap =
-        session is Map ? Map<String, dynamic>.from(session) : <String, dynamic>{};
+    final sessionMap = session is Map
+        ? Map<String, dynamic>.from(session)
+        : <String, dynamic>{};
     final rawUser = json['user'];
     final user = rawUser is Map
         ? AuthUser.fromJson(Map<String, dynamic>.from(rawUser))
@@ -223,7 +259,8 @@ class AuthSession {
       user: user,
       sessionToken:
           (json['token'] as String?) ?? (sessionMap['token'] as String?) ?? '',
-      activeOrganizationId: (sessionMap['activeOrganizationId'] as String?) ??
+      activeOrganizationId:
+          (sessionMap['activeOrganizationId'] as String?) ??
           (json['activeOrganizationId'] as String?),
       organization: organization,
       expiresAt: rawExpiresAt is String
@@ -236,23 +273,23 @@ class AuthSession {
 
   /// Copies this session, replacing the per-session FCM fields.
   AuthSession copyWithFcm({String? fcm, bool? notify}) => AuthSession(
-        user: user,
-        sessionToken: sessionToken,
-        activeOrganizationId: activeOrganizationId,
-        organization: organization,
-        expiresAt: expiresAt,
-        fcm: fcm ?? this.fcm,
-        notify: notify ?? this.notify,
-      );
+    user: user,
+    sessionToken: sessionToken,
+    activeOrganizationId: activeOrganizationId,
+    organization: organization,
+    expiresAt: expiresAt,
+    fcm: fcm ?? this.fcm,
+    notify: notify ?? this.notify,
+  );
 
   Map<String, dynamic> toJson() => {
-        'user': user.toJson(),
-        'token': sessionToken,
-        if (activeOrganizationId != null)
-          'activeOrganizationId': activeOrganizationId,
-        if (organization != null) 'organization': organization!.toJson(),
-        if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
-        if (fcm != null) 'fcm': fcm,
-        'notify': notify,
-      };
+    'user': user.toJson(),
+    'token': sessionToken,
+    if (activeOrganizationId != null)
+      'activeOrganizationId': activeOrganizationId,
+    if (organization != null) 'organization': organization!.toJson(),
+    if (expiresAt != null) 'expiresAt': expiresAt!.toIso8601String(),
+    if (fcm != null) 'fcm': fcm,
+    'notify': notify,
+  };
 }

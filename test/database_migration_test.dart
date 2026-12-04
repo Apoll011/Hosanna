@@ -43,4 +43,38 @@ void main() {
     expect(rows.single.name, 'Sunday Set');
     expect(rows.single.songIds, ['s1']);
   });
+
+  test(
+    'responsibility definitions are pulled locally and never pushed',
+    () async {
+      final db = AppDatabase(NativeDatabase.memory());
+      addTearDown(() => db.close());
+      final adapter = ResponsibilityDefinitionReplicationAdapter(db);
+
+      await adapter.upsertFromWire([
+        {
+          'id': 'definition-1',
+          'label': 'Sound',
+          'icon': 'volume',
+          'color': 'sky',
+          'description': null,
+          'instructions': 'Check the microphones',
+          'sortOrder': 0,
+          'teamIds': ['team-1'],
+          'memberIds': ['member-1'],
+          'strategy': 'rotate',
+          'strategyConfig': {'count': 1},
+          'archivedAt': null,
+          'createdAt': '2026-12-01T00:00:00.000Z',
+          'updatedAt': '2026-12-02T00:00:00.000Z',
+        },
+      ]);
+
+      final rows = await db.select(db.responsibilityDefinitions).get();
+      expect(rows, hasLength(1));
+      expect(rows.single.teamIds, ['team-1']);
+      expect(rows.single.strategyConfig, {'count': 1});
+      expect(await adapter.collectChanges(), isEmpty);
+    },
+  );
 }

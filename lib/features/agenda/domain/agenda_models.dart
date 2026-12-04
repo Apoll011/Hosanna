@@ -1,165 +1,141 @@
-/// Org-configured responsibility role (Studio `responsibilityCategories`).
-class AgendaResponsibilityCategory {
-  const AgendaResponsibilityCategory({
+import '../../../core/db/database.dart';
+
+class AgendaResponsibilityDefinition {
+  const AgendaResponsibilityDefinition({
     required this.id,
     required this.label,
-    this.icon,
-    this.color,
+    required this.icon,
+    required this.color,
+    required this.sortOrder,
+    required this.teamIds,
+    required this.memberIds,
+    required this.strategy,
+    required this.strategyConfig,
+    required this.createdAt,
+    required this.updatedAt,
+    this.description,
+    this.instructions,
+    this.archivedAt,
   });
 
   final String id;
   final String label;
-  final String? icon;
-  final String? color;
+  final String icon;
+  final String color;
+  final String? description;
+  final String? instructions;
+  final int sortOrder;
+  final List<String> teamIds;
+  final List<String> memberIds;
+  final String strategy;
+  final Map<String, dynamic> strategyConfig;
+  final String? archivedAt;
+  final String createdAt;
+  final String updatedAt;
 
-  /// Built-in Studio defaults used when org metadata has no custom list.
-  static const List<AgendaResponsibilityCategory> defaults = [
-    AgendaResponsibilityCategory(
-      id: 'leader',
-      label: 'Líder do Culto',
-      icon: 'mic',
-      color: 'amber',
-    ),
-    AgendaResponsibilityCategory(
-      id: 'musicians',
-      label: 'Músicos',
-      icon: 'music',
-      color: 'violet',
-    ),
-    AgendaResponsibilityCategory(
-      id: 'sound',
-      label: 'Som',
-      icon: 'volume',
-      color: 'sky',
-    ),
-    AgendaResponsibilityCategory(
-      id: 'lighting',
-      label: 'Iluminação',
-      icon: 'light',
-      color: 'rose',
-    ),
-    AgendaResponsibilityCategory(
-      id: 'projection',
-      label: 'Projeção',
-      icon: 'monitor',
-      color: 'cyan',
-    ),
-    AgendaResponsibilityCategory(
-      id: 'preacher',
-      label: 'Pregador',
-      icon: 'book',
-      color: 'indigo',
-    ),
-    AgendaResponsibilityCategory(
-      id: 'welcome',
-      label: 'Bem-vindos',
-      icon: 'heart',
-      color: 'emerald',
-    ),
-  ];
-
-  static List<AgendaResponsibilityCategory> parse(Object? raw) {
-    if (raw is! List) return const [];
-    final out = <AgendaResponsibilityCategory>[];
-    for (final item in raw) {
-      if (item is! Map) continue;
-      final map = Map<String, dynamic>.from(item);
-      final id = (map['id'] as String?)?.trim() ?? '';
-      final label = (map['label'] as String?)?.trim() ?? '';
-      if (id.isEmpty || label.isEmpty) continue;
-      out.add(
-        AgendaResponsibilityCategory(
-          id: id,
-          label: label,
-          icon: map['icon'] as String?,
-          color: map['color'] as String?,
-        ),
-      );
-    }
-    return out;
-  }
-
-  /// Resolves a category by id from [categories], then [defaults].
-  static AgendaResponsibilityCategory? find(
-    String categoryId, {
-    List<AgendaResponsibilityCategory> categories = const [],
-  }) {
-    if (categoryId.isEmpty) return null;
-    for (final c in categories) {
-      if (c.id == categoryId) return c;
-    }
-    for (final c in defaults) {
-      if (c.id == categoryId) return c;
-    }
-    return null;
-  }
-
-  /// Resolves a display label for [categoryId], preferring [categories].
-  static String labelFor(
-    String categoryId, {
-    List<AgendaResponsibilityCategory> categories = const [],
-  }) {
-    return find(categoryId, categories: categories)?.label ?? categoryId;
-  }
+  factory AgendaResponsibilityDefinition.fromRow(
+    ResponsibilityDefinitionRow row,
+  ) => AgendaResponsibilityDefinition(
+    id: row.id,
+    label: row.label,
+    icon: row.icon,
+    color: row.color,
+    description: row.description,
+    instructions: row.instructions,
+    sortOrder: row.sortOrder,
+    teamIds: row.teamIds,
+    memberIds: row.memberIds,
+    strategy: row.strategy,
+    strategyConfig: row.strategyConfig is Map
+        ? Map<String, dynamic>.from(row.strategyConfig as Map)
+        : const {},
+    archivedAt: row.archivedAt,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  );
 }
 
-/// Parsed responsibility entry from an agenda event's JSON blob.
+class AgendaResponsibilityAssignee {
+  const AgendaResponsibilityAssignee.member({
+    required this.memberId,
+    this.notified = false,
+  }) : type = 'member',
+       name = null;
+
+  const AgendaResponsibilityAssignee.external({
+    required this.name,
+    this.notified = false,
+  }) : type = 'external',
+       memberId = null;
+
+  final String type;
+  final String? memberId;
+  final String? name;
+  final bool notified;
+}
+
 class AgendaResponsibility {
   const AgendaResponsibility({
     required this.id,
-    required this.categoryId,
+    required this.definitionId,
     required this.assignees,
+    required this.source,
+    required this.status,
   });
 
   final String id;
-  final String categoryId;
-  final List<AgendaAssignee> assignees;
+  final String definitionId;
+  final List<AgendaResponsibilityAssignee> assignees;
+  final String source;
+  final String status;
 
   static List<AgendaResponsibility> parse(Object? raw) {
     if (raw is! List) return const [];
-    final out = <AgendaResponsibility>[];
+    final assignments = <AgendaResponsibility>[];
     for (final item in raw) {
       if (item is! Map) continue;
       final map = Map<String, dynamic>.from(item);
-      final assigneesRaw = map['assignees'];
-      final assignees = <AgendaAssignee>[];
-      if (assigneesRaw is List) {
-        for (final a in assigneesRaw) {
-          if (a is! Map) continue;
-          final am = Map<String, dynamic>.from(a);
-          final name = (am['name'] as String?)?.trim() ?? '';
-          if (name.isEmpty) continue;
-          assignees.add(
-            AgendaAssignee(
-              id: (am['id'] as String?) ?? '',
-              name: name,
-              avatarUrl: am['avatarUrl'] as String?,
-            ),
-          );
+      final definitionId = map['definitionId'];
+      if (definitionId is! String || definitionId.isEmpty) continue;
+      final assignees = <AgendaResponsibilityAssignee>[];
+      final rawAssignees = map['assignees'];
+      if (rawAssignees is List) {
+        for (final rawAssignee in rawAssignees) {
+          if (rawAssignee is! Map) continue;
+          final assignee = Map<String, dynamic>.from(rawAssignee);
+          if (assignee['type'] == 'member' &&
+              assignee['memberId'] is String &&
+              (assignee['memberId'] as String).isNotEmpty) {
+            assignees.add(
+              AgendaResponsibilityAssignee.member(
+                memberId: assignee['memberId'] as String,
+                notified: assignee['notified'] == true,
+              ),
+            );
+          } else if (assignee['type'] == 'external' &&
+              assignee['name'] is String &&
+              (assignee['name'] as String).trim().isNotEmpty) {
+            assignees.add(
+              AgendaResponsibilityAssignee.external(
+                name: (assignee['name'] as String).trim(),
+                notified: assignee['notified'] == true,
+              ),
+            );
+          }
         }
       }
-      out.add(
+      assignments.add(
         AgendaResponsibility(
           id: (map['id'] as String?) ?? '',
-          categoryId: (map['categoryId'] as String?) ?? '',
+          definitionId: definitionId,
           assignees: assignees,
+          source: (map['source'] as String?) ?? 'manual',
+          status: (map['status'] as String?) ?? 'pending',
         ),
       );
     }
-    return out;
+    return assignments;
   }
-}
-
-class AgendaAssignee {
-  const AgendaAssignee({
-    required this.id,
-    required this.name,
-    this.avatarUrl,
-  });
-
-  final String id;
-  final String name;
-  final String? avatarUrl;
 }
 
 /// Formats an end clock from start `HH:mm` + duration minutes.

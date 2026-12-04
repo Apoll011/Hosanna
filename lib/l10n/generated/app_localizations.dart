@@ -1300,6 +1300,54 @@ abstract class AppLocalizations {
   /// **'Sem atribuição'**
   String get agendaUnassigned;
 
+  /// No description provided for @agendaTeamAccountableNoPerson.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta equipa é responsável, mas ainda não foi escolhida uma pessoa.'**
+  String get agendaTeamAccountableNoPerson;
+
+  /// No description provided for @agendaUnknownPerson.
+  ///
+  /// In pt, this message translates to:
+  /// **'Membro'**
+  String get agendaUnknownPerson;
+
+  /// No description provided for @agendaResponsibilityArchived.
+  ///
+  /// In pt, this message translates to:
+  /// **'Arquivada'**
+  String get agendaResponsibilityArchived;
+
+  /// No description provided for @agendaAutoSuggestion.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sugestão automática'**
+  String get agendaAutoSuggestion;
+
+  /// No description provided for @agendaAssignmentPending.
+  ///
+  /// In pt, this message translates to:
+  /// **'A aguardar resposta'**
+  String get agendaAssignmentPending;
+
+  /// No description provided for @agendaAssignmentAccepted.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceite'**
+  String get agendaAssignmentAccepted;
+
+  /// No description provided for @agendaAssignmentDeclined.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusada'**
+  String get agendaAssignmentDeclined;
+
+  /// No description provided for @agendaResponsibilityStatus.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resposta: {status}'**
+  String agendaResponsibilityStatus(String status);
+
   /// No description provided for @agendaMinutes.
   ///
   /// In pt, this message translates to:

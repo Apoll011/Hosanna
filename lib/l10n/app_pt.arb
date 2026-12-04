@@ -218,6 +218,21 @@
   "agendaFieldResponsibilities": "Equipa",
   "agendaLinkedService": "Culto associado",
   "agendaUnassigned": "Sem atribuição",
+  "agendaTeamAccountableNoPerson": "Esta equipa é responsável, mas ainda não foi escolhida uma pessoa.",
+  "agendaUnknownPerson": "Membro",
+  "agendaResponsibilityArchived": "Arquivada",
+  "agendaAutoSuggestion": "Sugestão automática",
+  "agendaAssignmentPending": "A aguardar resposta",
+  "agendaAssignmentAccepted": "Aceite",
+  "agendaAssignmentDeclined": "Recusada",
+  "agendaResponsibilityStatus": "Resposta: {status}",
+  "@agendaResponsibilityStatus": {
+    "placeholders": {
+      "status": {
+        "type": "String"
+      }
+    }
+  },
   "agendaMinutes": "{count} min",
   "@agendaMinutes": {
     "placeholders": {

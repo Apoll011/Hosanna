@@ -38,7 +38,7 @@ class ChangeRow {
 /// local Drift table. The engine owns the loop + checkpoints; adapters own the
 /// mapping.
 abstract class ReplicationAdapter {
-  /// `songs` | `folders` | `collections` | `services`.
+  /// Replicated collection name.
   String get resourceName;
 
   /// Upsert a batch of pulled wire documents into the local table.
@@ -229,8 +229,9 @@ class ReplicationEngine {
 
       // Only clear dirty on rows the server accepted — conflicted rows stay
       // dirty after applying the server snapshot (dirty cleared by upsert).
-      final accepted =
-          chunk.map((c) => c.id).where((id) => !conflictIds.contains(id));
+      final accepted = chunk
+          .map((c) => c.id)
+          .where((id) => !conflictIds.contains(id));
       await adapter.markPushed(accepted);
     }
   }
@@ -256,7 +257,8 @@ class ReplicationEngine {
   /// Removes pre-org-scoped checkpoint keys. Safe to call repeatedly; used to
   /// heal installs that advanced a global cursor while local rows were gone.
   Future<void> clearLegacyCheckpoints() async {
-    final keys = prefs.getKeys()
+    final keys = prefs
+        .getKeys()
         .where(
           (k) =>
               k.startsWith(_legacyCheckpointPrefix) &&
@@ -275,7 +277,9 @@ class ReplicationEngine {
     for (final adapter in adapters) {
       final scoped = prefs.getString(_checkpointKey(adapter.resourceName));
       if (scoped != null && scoped.isNotEmpty) return true;
-      final legacy = prefs.getString(_legacyCheckpointKey(adapter.resourceName));
+      final legacy = prefs.getString(
+        _legacyCheckpointKey(adapter.resourceName),
+      );
       if (legacy != null && legacy.isNotEmpty) return true;
     }
     return false;
@@ -284,9 +288,7 @@ class ReplicationEngine {
   Future<ReplicationCheckpoint?> _loadCheckpoint(String resource) async {
     final raw = prefs.getString(_checkpointKey(resource));
     if (raw == null || raw.isEmpty) return null;
-    return ReplicationCheckpoint.fromJson(
-      _prefsToJson(raw),
-    );
+    return ReplicationCheckpoint.fromJson(_prefsToJson(raw));
   }
 
   Future<void> _saveCheckpoint(
@@ -302,9 +304,6 @@ class ReplicationEngine {
   static Map<String, dynamic> _prefsToJson(String raw) {
     final parts = raw.split('|');
     if (parts.length != 2) return const {};
-    return {
-      'updatedAt': int.tryParse(parts[0]),
-      'id': parts[1],
-    };
+    return {'updatedAt': int.tryParse(parts[0]), 'id': parts[1]};
   }
 }

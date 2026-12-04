@@ -40,12 +40,8 @@ class SyncState {
 }
 
 class SyncController extends StateNotifier<SyncState> {
-  SyncController(
-    this._engine,
-    this._prefs,
-    this._db,
-    this._clearLocalData,
-  ) : super(const SyncState());
+  SyncController(this._engine, this._prefs, this._db, this._clearLocalData)
+    : super(const SyncState());
 
   static const _lastSyncedKey = 'sync.lastSyncedAt';
 
@@ -301,6 +297,7 @@ final replicationAdaptersProvider = Provider<List<ReplicationAdapter>>((ref) {
     CollectionReplicationAdapter(db),
     // Services before agendaEvents (FK: linkedServiceId).
     ServiceReplicationAdapter(db),
+    ResponsibilityDefinitionReplicationAdapter(db),
     AgendaEventReplicationAdapter(db),
   ];
 });
