@@ -86,6 +86,64 @@ void main() {
       );
     });
 
+    test('accepts part and transpose directives', () {
+      const src = '''
+{sop: Intro}
+{transpose: 2}
+[G]riff
+{eop}
+''';
+      final diags = lintChordPro(src);
+      expect(
+        diags.where((d) => d.code == ChordProDiagnosticCode.malformedDirective),
+        isEmpty,
+      );
+      expect(
+        diags.where((d) => d.code == ChordProDiagnosticCode.unclosedSection),
+        isEmpty,
+      );
+    });
+
+    test('warns on an unmatched end_of_part', () {
+      final diags = lintChordPro('{end_of_part}\n');
+      expect(
+        diags.any((d) => d.code == ChordProDiagnosticCode.unexpectedEndSection),
+        isTrue,
+      );
+    });
+
+    test('end_of_version closes sections opened inside the version', () {
+      const src = '''
+{start_of_version: Live}
+{start_of_verse}
+[G]sing
+{end_of_version}
+''';
+      final diags = lintChordPro(src);
+      expect(
+        diags.where((d) => d.code == ChordProDiagnosticCode.unclosedSection),
+        isEmpty,
+      );
+    });
+
+    test('ignores directives inside tab blocks', () {
+      const src = '''
+{start_of_tab}
+{c: not a comment}
+{start_of_verse}
+{end_of_tab}
+''';
+      final diags = lintChordPro(src);
+      expect(
+        diags.where((d) => d.code == ChordProDiagnosticCode.malformedDirective),
+        isEmpty,
+      );
+      expect(
+        diags.where((d) => d.code == ChordProDiagnosticCode.unclosedSection),
+        isEmpty,
+      );
+    });
+
     test('validates metadata fields', () {
       final diags = lintChordPro(
         '[G]hi',
@@ -141,10 +199,17 @@ void main() {
       expect(tokens.any((t) => t.type == ChordProTokenType.barline), isTrue);
 
       // Full coverage — concatenated token text equals source.
-      final rebuilt = tokens
-          .map((t) => src.substring(t.start, t.end))
-          .join();
+      final rebuilt = tokens.map((t) => src.substring(t.start, t.end)).join();
       expect(rebuilt, src);
+    });
+
+    test('highlights part directives as section directives', () {
+      const src = '{start_of_part: Intro}\n{sop: Intro}\n{eop}';
+      final tokens = tokenizeChordPro(src);
+      final sections = tokens
+          .where((t) => t.type == ChordProTokenType.sectionDirective)
+          .toList();
+      expect(sections.length, 3);
     });
 
     test('colors metadata directive names separately from sections', () {

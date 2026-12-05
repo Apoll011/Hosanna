@@ -533,6 +533,7 @@
   "songSectionChorus": "Chorus",
   "songSectionBridge": "Bridge",
   "songSectionTab": "Tab",
+  "songSectionPart": "Part",
   "songSectionInstrumental": "Instrumental",
   "songRepeatChorus": "(Repeat chorus)",
   "songKeyPill": "Key: {key}",

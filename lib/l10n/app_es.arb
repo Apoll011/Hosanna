@@ -533,6 +533,7 @@
   "songSectionChorus": "Estribillo",
   "songSectionBridge": "Puente",
   "songSectionTab": "Tablatura",
+  "songSectionPart": "Parte",
   "songSectionInstrumental": "Instrumental",
   "songRepeatChorus": "(Repetir estribillo)",
   "songKeyPill": "Tono: {key}",

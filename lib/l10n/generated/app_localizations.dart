@@ -2698,6 +2698,12 @@ abstract class AppLocalizations {
   /// **'Tablatura'**
   String get songSectionTab;
 
+  /// No description provided for @songSectionPart.
+  ///
+  /// In pt, this message translates to:
+  /// **'Parte'**
+  String get songSectionPart;
+
   /// No description provided for @songSectionInstrumental.
   ///
   /// In pt, this message translates to:

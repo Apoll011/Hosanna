@@ -90,6 +90,7 @@ const Set<String> kKnownChordProDirectives = {
   'capo',
   'keyshift',
   'key_shift',
+  'transpose',
   'copyright',
   'ccli',
   'song_number',
@@ -131,6 +132,10 @@ const Set<String> kKnownChordProDirectives = {
   'sog',
   'end_of_grid',
   'eog',
+  'start_of_part',
+  'sop',
+  'end_of_part',
+  'eop',
   'chorus',
   'ch',
   'verse',
@@ -178,6 +183,13 @@ final RegExp _timeSignaturePattern = RegExp(
   r'^(?:[1-9]|1[0-6])\s*/\s*(?:2|4|8|16)$',
 );
 final RegExp _durationPattern = RegExp(r'^(\d{1,3}:\d{2}|\d+)$');
+
+String? _directiveName(String trimmed) {
+  if (!trimmed.startsWith('{') || !trimmed.endsWith('}')) return null;
+  final inner = trimmed.substring(1, trimmed.length - 1).trim();
+  final colon = inner.indexOf(':');
+  return (colon == -1 ? inner : inner.substring(0, colon)).trim().toLowerCase();
+}
 
 class _OpenSection {
   const _OpenSection({
@@ -234,10 +246,7 @@ List<ChordProDiagnostic> lintChordPro(
   return diagnostics;
 }
 
-void _collectParserDiagnostics(
-  String content,
-  List<ChordProDiagnostic> out,
-) {
+void _collectParserDiagnostics(String content, List<ChordProDiagnostic> out) {
   final doc = parseChordProDocument(content);
   for (final raw in doc.errors) {
     final lineMatch = _parserLineRegex.firstMatch(raw);
@@ -310,6 +319,14 @@ void _scanLines(
     final trimmed = rawLine.trim();
     final lineStart = offset;
     final leading = rawLine.length - rawLine.trimLeft().length;
+
+    if (inTab) {
+      final tabName = _directiveName(trimmed);
+      if (tabName != 'end_of_tab' && tabName != 'eot') {
+        offset += rawLine.length + (i < lines.length - 1 ? 1 : 0);
+        continue;
+      }
+    }
 
     if (!inTab && trimmed.startsWith('#') && !trimmed.startsWith('#{')) {
       offset += rawLine.length + (i < lines.length - 1 ? 1 : 0);
@@ -453,6 +470,18 @@ void _handleSectionDirective({
   required List<ChordProDiagnostic> out,
   required void Function(bool) onTab,
 }) {
+  switch (lowerName) {
+    case 'start_of_version':
+    case 'sov_ver':
+      openSections.clear();
+      return;
+    case 'end_of_version':
+    case 'eov_ver':
+      openSections.clear();
+      onTab(false);
+      return;
+  }
+
   String? startType;
   switch (lowerName) {
     case 'start_of_chorus':
@@ -471,6 +500,9 @@ void _handleSectionDirective({
     case 'start_of_grid':
     case 'sog':
       startType = 'grid';
+    case 'start_of_part':
+    case 'sop':
+      startType = 'part';
     case 'chorus':
     case 'ch':
     case 'verse':
@@ -513,6 +545,9 @@ void _handleSectionDirective({
     case 'end_of_grid':
     case 'eog':
       endType = 'grid';
+    case 'end_of_part':
+    case 'eop':
+      endType = 'part';
   }
 
   if (endType == null) return;
@@ -760,5 +795,4 @@ void _lintMetadataFields(
 int countDiagnosticsBySeverity(
   List<ChordProDiagnostic> diagnostics,
   ChordProSeverity severity,
-) =>
-    diagnostics.where((d) => d.severity == severity).length;
+) => diagnostics.where((d) => d.severity == severity).length;

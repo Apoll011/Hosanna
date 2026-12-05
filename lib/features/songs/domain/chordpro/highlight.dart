@@ -52,6 +52,10 @@ const Set<String> _sectionDirectiveNames = {
   'sog',
   'end_of_grid',
   'eog',
+  'start_of_part',
+  'sop',
+  'end_of_part',
+  'eop',
   'chorus',
   'ch',
   'verse',
@@ -196,7 +200,10 @@ void _tokenizeLine(String line, int lineStart, List<ChordProToken> out) {
     var j = i + 1;
     while (j < line.length) {
       final c = line[j];
-      if (c == '{' || c == '[' || c == '|' || (c == ':' && _isBarish(line, j))) {
+      if (c == '{' ||
+          c == '[' ||
+          c == '|' ||
+          (c == ':' && _isBarish(line, j))) {
         break;
       }
       j++;

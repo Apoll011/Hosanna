@@ -3,9 +3,10 @@ import 'package:flutter/material.dart';
 import '../../../../../l10n/generated/app_localizations.dart';
 import 'line_renderers.dart';
 import 'render_model.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-/// One song section (verse, chorus, bridge, tab, grid, comment, new song).
+/// One song section (verse, chorus, bridge, tab, grid, comment, part, new song).
 class SectionView extends StatelessWidget {
   const SectionView({
     super.key,
@@ -26,6 +27,7 @@ class SectionView extends StatelessWidget {
       'new_song' => const _NewSongDivider(),
       'grid' => _GridSection(section: section, options: options),
       'tab' => _TabSection(section: section, fontSize: options.fontSize),
+      'part' => _PartSection(section: section, options: options),
       'comment' => Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(
@@ -259,6 +261,62 @@ class _LyricSection extends StatelessWidget {
                 ),
               ),
             ),
+          for (final line in section.lines)
+            LineRenderer(line: line, options: options),
+        ],
+      ),
+    );
+  }
+}
+
+class _PartSection extends StatelessWidget {
+  const _PartSection({required this.section, required this.options});
+
+  final PreparedSection section;
+  final LineRenderOptions options;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final l10n = AppLocalizations.of(context);
+    final scheme = theme.colorScheme;
+    final rawLabel = section.section.label?.trim();
+    final label = rawLabel != null && rawLabel.isNotEmpty
+        ? rawLabel
+        : l10n.songSectionPart;
+    final repeat = section.section.repeat;
+
+    return Container(
+      margin: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest.withValues(alpha: 0.35),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.music, size: 16, color: scheme.primary),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  label,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: scheme.onSurface,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (repeat != null) ...[
+                const SizedBox(width: 6),
+                _RepeatBadge(count: repeat, color: scheme.onSurfaceVariant),
+              ],
+            ],
+          ),
+          if (section.lines.isNotEmpty) const SizedBox(height: 8),
           for (final line in section.lines)
             LineRenderer(line: line, options: options),
         ],

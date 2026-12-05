@@ -742,8 +742,58 @@ pw.Widget _sectionWidget(
     'grid' => _gridSection(section, options, transpose, fonts),
     'tab' => _tabSection(section, fonts),
     'comment' => _commentSection(section, options, transpose, fonts),
+    'part' => _partSection(section, options, transpose, fonts),
     _ => _standardSection(section, options, transpose, fonts),
   };
+}
+
+pw.Widget _partSection(
+  SectionAst section,
+  SongPdfOptions options,
+  int transpose,
+  _Fonts fonts,
+) {
+  return pw.Container(
+    margin: const pw.EdgeInsets.symmetric(vertical: 10),
+    padding: const pw.EdgeInsets.fromLTRB(14, 10, 14, 10),
+    decoration: pw.BoxDecoration(
+      color: _neutralBg,
+      borderRadius: pw.BorderRadius.circular(12),
+      border: pw.Border.all(color: _outlineVariant),
+    ),
+    child: pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
+      children: [
+        pw.Row(
+          children: [
+            pw.Text(
+              _sanitize(_sectionLabel(section)),
+              style: pw.TextStyle(
+                font: fonts.bold,
+                fontSize: 11,
+                color: _onSurface,
+              ),
+            ),
+            if (section.repeat != null)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(left: 6),
+                child: pw.Text(
+                  '${section.repeat}x',
+                  style: pw.TextStyle(
+                    font: fonts.bold,
+                    fontSize: 9,
+                    color: _onSurfaceVariant,
+                  ),
+                ),
+              ),
+          ],
+        ),
+        if (section.lines.isNotEmpty) pw.SizedBox(height: 6),
+        for (final line in section.lines)
+          _lineWidget(line, options, transpose, fonts),
+      ],
+    ),
+  );
 }
 
 pw.Widget _standardSection(
@@ -911,6 +961,7 @@ String _sectionLabel(SectionAst section) {
   return switch (section.type) {
     'chorus' => 'Refrão',
     'bridge' => 'Ponte',
+    'part' => 'Parte',
     _ => '',
   };
 }

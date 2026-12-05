@@ -50,7 +50,7 @@ class SectionAst {
   }) : lines = lines ?? [];
 
   final String
-  type; // verse | chorus | bridge | tab | comment | grid | new_song
+  type; // verse | chorus | bridge | tab | comment | grid | new_song | part
   final String? label;
   final List<LineAst> lines;
   String? repeat;
@@ -169,6 +169,10 @@ const Map<String, String> _aliasMap = {
   'eot': 'end_of_tab',
   'sog': 'start_of_grid',
   'eog': 'end_of_grid',
+  'sop': 'start_of_part',
+  'start_of_part': 'start_of_part',
+  'eop': 'end_of_part',
+  'end_of_part': 'end_of_part',
   'ch': 'chorus',
   'v': 'verse',
   'b': 'bridge',
@@ -188,6 +192,7 @@ const Map<String, String> _aliasMap = {
   'tags': 'tags',
   'keyshift': 'key_shift',
   'key_shift': 'key_shift',
+  'transpose': 'key_shift',
   'yt': 'youtube',
   // variant directives
   'start_of_version': 'start_of_version',
@@ -312,6 +317,14 @@ ChordProDocument parseChordProDocument(String content) {
       final lowerName = rawName.toLowerCase();
       final name = _aliasMap[lowerName] ?? lowerName;
 
+      final tabContext = activeVariant ?? defaultCtx;
+      if (tabContext.isTab && name != 'end_of_tab') {
+        tabContext.currentSection?.lines.add(
+          LineAst(type: 'tab', text: rawLine),
+        );
+        continue;
+      }
+
       // ── Version block directives ────────────────────────────────────────
       if (name == 'start_of_version') {
         if (activeVariant != null) {
@@ -417,6 +430,9 @@ ChordProDocument parseChordProDocument(String content) {
           ctx.commitSection();
           ctx.isGrid = true;
           ctx.currentSection = SectionAst(type: 'grid', label: value);
+        case 'start_of_part':
+          ctx.commitSection();
+          ctx.currentSection = SectionAst(type: 'part', label: value);
         case 'end_of_chorus':
           if (ctx.currentSection?.type == 'chorus') ctx.commitSection();
         case 'end_of_verse':
@@ -429,6 +445,8 @@ ChordProDocument parseChordProDocument(String content) {
         case 'end_of_grid':
           ctx.isGrid = false;
           if (ctx.currentSection?.type == 'grid') ctx.commitSection();
+        case 'end_of_part':
+          if (ctx.currentSection?.type == 'part') ctx.commitSection();
         case 'chorus':
           ctx.commitSection();
           ctx.sections.add(

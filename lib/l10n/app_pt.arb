@@ -541,6 +541,7 @@
   "songSectionChorus": "Refrão",
   "songSectionBridge": "Ponte",
   "songSectionTab": "Tablatura",
+  "songSectionPart": "Parte",
   "songSectionInstrumental": "Instrumental",
   "songRepeatChorus": "(Repete o refrão)",
   "songKeyPill": "Tom: {key}",

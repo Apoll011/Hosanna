@@ -214,6 +214,103 @@ $directive
     });
   });
 
+  group('part sections', () {
+    test('parses start_of_part with a title and sop/eop aliases', () {
+      final ast = parseChordPro('''
+{title: Teste}
+{start_of_part: Refrão final}
+[C]Última vez
+{end_of_part}
+''');
+      final part = ast.sections.single;
+      expect(part.type, 'part');
+      expect(part.label, 'Refrão final');
+      expect(part.lines.single.type, 'lyrics');
+
+      final alias = parseChordPro('{sop: Intro}\n[G]riff\n{eop}');
+      expect(alias.sections.single.type, 'part');
+      expect(alias.sections.single.label, 'Intro');
+    });
+
+    test('end_of_version closes an open part inside a version', () {
+      const input = '''
+{title: Teste}
+{start_of_verse}
+[G]principal
+{end_of_verse}
+
+{start_of_version: Acústico}
+{start_of_part: Intro}
+[G]riff
+{end_of_version}
+''';
+      final doc = parseChordProDocument(input);
+      expect(doc.errors, isEmpty);
+      final variant = selectVersion(doc, slugifyVariantName('Acústico'));
+      expect(variant.body.single.type, 'part');
+      expect(variant.body.single.label, 'Intro');
+      expect(doc.defaultVersion.body.single.type, 'verse');
+    });
+
+    testWidgets('renders the part title, defaulting to Parte', (tester) async {
+      await tester.pumpWidget(
+        _host('''
+{title: Teste}
+{start_of_part: Refrão final}
+[G]Canta
+{end_of_part}
+'''),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Refrão final'), findsOneWidget);
+
+      await tester.pumpWidget(
+        _host('''
+{title: Teste}
+{start_of_part}
+[G]Canta
+{end_of_part}
+'''),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Parte'), findsOneWidget);
+    });
+  });
+
+  group('transpose alias', () {
+    test('maps transpose to key_shift', () {
+      final ast = parseChordPro('{title: Teste}\n{transpose: 2}\n[G]x\n');
+      expect(ast.metadata['keyShift'], '2');
+      expect(ast.metadata.containsKey('transpose'), isFalse);
+
+      final doc = parseChordProDocument('''
+{title: Teste}
+{start_of_version: Acústico}
+{transpose: -1}
+[G]x
+{end_of_version}
+''');
+      final variant = selectVersion(doc, slugifyVariantName('Acústico'));
+      expect(variant.declaredDirectives.contains('key_shift'), isTrue);
+      expect(variant.metadata['keyShift'], '-1');
+    });
+  });
+
+  group('tab blocks', () {
+    test('keeps every directive except end_of_tab as tab text', () {
+      final ast = parseChordPro('''
+{start_of_tab: Solo}
+e|--0--|
+{c: keep me}
+{end_of_tab}
+''');
+      final tab = ast.sections.single;
+      expect(tab.type, 'tab');
+      expect(tab.label, 'Solo');
+      expect(tab.lines.map((l) => l.text), ['e|--0--|', '{c: keep me}']);
+    });
+  });
+
   group('ChordProRenderer key_note widget display', () {
     testWidgets('renders key_note in metadata header', (tester) async {
       const content = '''

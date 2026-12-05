@@ -1433,6 +1433,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get songSectionTab => 'Tablatura';
 
   @override
+  String get songSectionPart => 'Parte';
+
+  @override
   String get songSectionInstrumental => 'Instrumental';
 
   @override

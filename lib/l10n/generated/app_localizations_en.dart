@@ -1428,6 +1428,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get songSectionTab => 'Tab';
 
   @override
+  String get songSectionPart => 'Part';
+
+  @override
   String get songSectionInstrumental => 'Instrumental';
 
   @override
