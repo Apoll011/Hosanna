@@ -94,6 +94,7 @@ abstract final class HosannaTheme {
         backgroundColor: tokens.canvas,
         foregroundColor: scheme.onSurface,
         surfaceTintColor: Colors.transparent,
+        iconTheme: const IconThemeData(size: 18),
         titleTextStyle: textTheme.titleLarge?.copyWith(
           fontWeight: FontWeight.w700,
           color: scheme.onSurface,
