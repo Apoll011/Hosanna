@@ -68,12 +68,45 @@ const double _pageMargin = 36;
 ///
 /// [fallbackTitle] / [fallbackArtist] are used when the parsed metadata does
 /// not carry them. [songNumber] is shown as a pill when the metadata has none.
+///
+/// Two-column rows can't split across pages, so a document that still can't fit
+/// is rebuilt as a single column instead of failing the export.
 Future<Uint8List> buildSongPdf({
   required String content,
   String? fallbackTitle,
   String? fallbackArtist,
   int? songNumber,
   SongPdfOptions options = const SongPdfOptions(),
+}) async {
+  try {
+    return await _buildSongPdf(
+      content: content,
+      fallbackTitle: fallbackTitle,
+      fallbackArtist: fallbackArtist,
+      songNumber: songNumber,
+      options: options,
+      twoColumn: options.twoColumn,
+    );
+  } on PdfException {
+    if (!options.twoColumn) rethrow;
+    return _buildSongPdf(
+      content: content,
+      fallbackTitle: fallbackTitle,
+      fallbackArtist: fallbackArtist,
+      songNumber: songNumber,
+      options: options,
+      twoColumn: false,
+    );
+  }
+}
+
+Future<Uint8List> _buildSongPdf({
+  required String content,
+  String? fallbackTitle,
+  String? fallbackArtist,
+  int? songNumber,
+  required SongPdfOptions options,
+  required bool twoColumn,
 }) async {
   final document = parseChordProDocument(content);
   final version = selectVersion(document, options.variantId);
@@ -123,7 +156,7 @@ Future<Uint8List> buildSongPdf({
       theme: theme,
       build: (context) => [
         ...header,
-        if (options.twoColumn)
+        if (twoColumn)
           ..._twoColumnRows(version.body, options, effectiveTranspose, fonts)
         else
           ...version.body.map(
@@ -143,7 +176,8 @@ class _Fonts {
       italic = pw.Font.helveticaOblique(),
       mono = pw.Font.courier(),
       monoBold = pw.Font.courierBold(),
-      drawBase = PdfFont.helvetica(document);
+      drawBase = PdfFont.helvetica(document),
+      drawMonoBold = PdfFont.courierBold(document);
 
   final pw.Font base;
   final pw.Font bold;
@@ -153,6 +187,9 @@ class _Fonts {
 
   /// Fully-resolved font used to paint text directly on the canvas (diagrams).
   final PdfFont drawBase;
+
+  /// Fully-resolved fonts used to measure text before laying it out.
+  final PdfFont drawMonoBold;
 }
 
 // ── Metadata header ─────────────────────────────────────────────────────────
@@ -1212,6 +1249,8 @@ List<({String chord, String text})> _tokenizeLine(LineAst line) {
 
 // ── Two-column layout ───────────────────────────────────────────────────────
 
+const double _twoColumnGap = 18;
+
 List<pw.Widget> _twoColumnRows(
   List<SectionAst> sections,
   SongPdfOptions options,
@@ -1222,27 +1261,58 @@ List<pw.Widget> _twoColumnRows(
     return [_twoColumnRow(sections, const [], options, transpose, fonts)];
   }
 
-  // Usable A4 height minus margins, expressed in "section weight" units.
-  final lineHeight = options.fontSize * (options.showChords ? 2.7 : 1.6);
-  final maxWeight = (770 / lineHeight).floor().clamp(6, 60);
+  final pageHeight = PdfPageFormat.a4.height - 2 * _pageMargin;
+  final columnWidth =
+      (PdfPageFormat.a4.width - 2 * _pageMargin - _twoColumnGap) / 2;
+  // A Row can't split across pages, so only fill the page up to a safe height.
+  final rowBudget = pageHeight * 0.78;
 
   final rows = <pw.Widget>[];
   var index = 0;
   while (index < sections.length) {
     final column1 = <SectionAst>[];
-    final column2 = <SectionAst>[];
-    var weight1 = 0;
-    var weight2 = 0;
+    var height1 = 0.0;
 
-    while (index < sections.length && weight1 < maxWeight) {
+    while (index < sections.length) {
+      final height = _estimatedSectionHeight(
+        sections[index],
+        options,
+        fonts,
+        columnWidth,
+      );
+      if (column1.isEmpty) {
+        if (height > pageHeight) break;
+      } else if (height1 + height > rowBudget) {
+        break;
+      }
       column1.add(sections[index]);
-      weight1 += _sectionWeight(sections[index]);
+      height1 += height;
       index++;
+      if (height1 >= rowBudget) break;
     }
-    while (index < sections.length && weight2 < maxWeight) {
-      column2.add(sections[index]);
-      weight2 += _sectionWeight(sections[index]);
+
+    if (column1.isEmpty) {
+      // Only a full-width section can span pages when it is taller than one.
+      rows.add(_sectionWidget(sections[index], options, transpose, fonts));
       index++;
+      continue;
+    }
+
+    final column2 = <SectionAst>[];
+    var height2 = 0.0;
+    while (index < sections.length) {
+      final height = _estimatedSectionHeight(
+        sections[index],
+        options,
+        fonts,
+        columnWidth,
+      );
+      if (height > pageHeight) break;
+      if (column2.isNotEmpty && height2 + height > rowBudget) break;
+      column2.add(sections[index]);
+      height2 += height;
+      index++;
+      if (height2 >= rowBudget) break;
     }
 
     rows.add(_twoColumnRow(column1, column2, options, transpose, fonts));
@@ -1271,22 +1341,111 @@ pw.Widget _twoColumnRow(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
       pw.Expanded(child: buildColumn(column1)),
-      pw.SizedBox(width: 18),
+      pw.SizedBox(width: _twoColumnGap),
       pw.Expanded(child: buildColumn(column2)),
     ],
   );
 }
 
-int _sectionWeight(SectionAst section) {
-  final lines = section.lines.isEmpty ? 1 : section.lines.length;
-  return switch (section.type) {
-    'tab' => lines,
-    'grid' => lines + 2,
-    'new_song' => 2,
-    'comment' => 1,
-    _ => lines + 1,
-  };
+/// Upper bound for how tall [section] renders inside a column of [columnWidth],
+/// so two-column rows are never taller than a page.
+///
+/// Overestimating only spreads the columns across more pages; underestimating
+/// makes the whole export fail, so text is measured and padded generously.
+double _estimatedSectionHeight(
+  SectionAst section,
+  SongPdfOptions options,
+  _Fonts fonts,
+  double columnWidth,
+) {
+  if (section.type == 'new_song') return 48;
+
+  var height = 20.0;
+  if (_sectionLabel(section).isNotEmpty ||
+      section.type == 'chorus' ||
+      section.type == 'bridge' ||
+      section.type == 'part') {
+    height += 16;
+  }
+  switch (section.type) {
+    case 'tab':
+      height += 28;
+    case 'grid':
+      height += 32;
+    case 'comment':
+      height += 8;
+    default:
+      height += section.type == 'part' ? 20 : 8;
+  }
+
+  for (final line in section.lines) {
+    height += _estimatedLineHeight(line, options, fonts, columnWidth);
+  }
+  return height * 1.12;
 }
+
+double _estimatedLineHeight(
+  LineAst line,
+  SongPdfOptions options,
+  _Fonts fonts,
+  double columnWidth,
+) {
+  final size = options.fontSize;
+  final chordSize = size * 0.85;
+
+  switch (line.type) {
+    case 'empty':
+      return 8;
+    case 'tab':
+      return size * 1.7;
+    case 'comment':
+      return size * 1.2 + 10;
+    case 'comment_italic':
+      return size * 1.2 + 16;
+    case 'comment_box':
+      return size * 1.2 + 22;
+    case 'key_note':
+      return size * 1.5 + 14;
+    case 'chord-section':
+      final chords = <String>[
+        for (final measure in line.measures ?? const <MeasureAst>[])
+          for (final chord in measure.chords) chord.chord,
+      ];
+      final width = chords.fold<double>(
+        0,
+        (sum, chord) =>
+            sum +
+            _pdfTextWidth(
+              fonts.drawMonoBold,
+              _displayChord(chord, options.chordNotationId),
+              chordSize,
+            ) +
+            10,
+      );
+      final rows = (width / columnWidth).ceil().clamp(1, 40);
+      return rows * (chordSize * 1.2 + 6) + 8;
+  }
+
+  var width = 0.0;
+  for (final item in _tokenizeLine(line)) {
+    final textWidth = _pdfTextWidth(fonts.drawBase, item.text, size);
+    final chordWidth = options.showChords && item.chord.isNotEmpty
+        ? _pdfTextWidth(
+            fonts.drawMonoBold,
+            _displayChord(item.chord, options.chordNotationId),
+            chordSize,
+          )
+        : 0.0;
+    width += textWidth > chordWidth ? textWidth : chordWidth;
+  }
+
+  final rows = (width / columnWidth).ceil().clamp(1, 40);
+  final rowHeight = size * 1.3 + (options.showChords ? chordSize * 1.2 + 2 : 0);
+  return rows * rowHeight + 4;
+}
+
+double _pdfTextWidth(PdfFont font, String text, double size) =>
+    (font.stringMetrics(_sanitize(text)) * size).width;
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 

@@ -65,6 +65,25 @@ void main() {
       expect(String.fromCharCodes(bytes.take(4)), '%PDF');
     });
 
+    test('builds a long two-column PDF without overflowing', () async {
+      final content = StringBuffer('{title: Canção Longa}\n{key: C}\n');
+      for (var verse = 1; verse <= 8; verse++) {
+        content.writeln('{start_of_verse: Verso $verse}');
+        for (var line = 0; line < 6; line++) {
+          content.writeln(
+            '[C]Linha $line da estrofe $verse, com [G]algumas palavras',
+          );
+        }
+        content.writeln('{end_of_verse}');
+      }
+
+      final bytes = await buildSongPdf(
+        content: content.toString(),
+        options: const SongPdfOptions(twoColumn: true, showDiagrams: true),
+      );
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+    });
+
     test('builds without chords', () async {
       final bytes = await buildSongPdf(
         content: _sample,
