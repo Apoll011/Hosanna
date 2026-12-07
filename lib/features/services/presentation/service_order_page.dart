@@ -1316,6 +1316,7 @@ class _ElementViewerPageState extends ConsumerState<_ElementViewerPage> {
         ? _SongDetailBody(
             serviceId: widget.serviceId,
             songId: element.songId!,
+            variantId: element.variantId,
             notes: element.notes,
             canPrev: canPrev,
             canNext: canNext,
@@ -1653,6 +1654,7 @@ class _SongDetailBody extends ConsumerWidget {
   const _SongDetailBody({
     required this.serviceId,
     required this.songId,
+    required this.variantId,
     required this.notes,
     required this.canPrev,
     required this.canNext,
@@ -1663,6 +1665,7 @@ class _SongDetailBody extends ConsumerWidget {
 
   final String serviceId;
   final String songId;
+  final String? variantId;
   final String? notes;
   final bool canPrev;
   final bool canNext;
@@ -1694,6 +1697,7 @@ class _SongDetailBody extends ConsumerWidget {
               serviceId: serviceId,
               showYoutube: false,
               songId: songId,
+              plannedVariantId: variantId,
               canPrev: canPrev,
               canNext: canNext,
               positionLabel: positionLabel,

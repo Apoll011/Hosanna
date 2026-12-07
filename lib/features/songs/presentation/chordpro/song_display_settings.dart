@@ -230,6 +230,7 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
     required String serviceId,
     required String songId,
     SongAst? song,
+    String? defaultVariantId,
   }) {
     final key = _scopeKey(serviceId, songId);
     if (_transpositionScopeKey == key) return;
@@ -246,7 +247,9 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
           ? stored.transpose
           : _directiveDefaults.transpose,
       capo: stored.hasStored ? stored.capo : _directiveDefaults.capo,
-      variantId: stored.variantId,
+      variantId: stored.hasStored
+          ? stored.variantId
+          : (defaultVariantId ?? 'default'),
       autoScrollSpeed: stored.autoScrollSpeed,
     );
   }
@@ -270,6 +273,17 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
       variantId: 'default',
       autoScrollSpeed: SongDisplaySettings.defaultAutoScrollSpeed,
     );
+  }
+
+  void updateServiceSongDefaultVariant({
+    required String serviceId,
+    required String songId,
+    String? defaultVariantId,
+  }) {
+    if (_transpositionScopeKey != _scopeKey(serviceId, songId)) return;
+    final stored = _readScopedSongSettings(_transpositionScopeKey!);
+    if (stored.variantId != 'default') return;
+    state = state.copyWith(variantId: defaultVariantId ?? 'default');
   }
 
   static String _scopeKey(String serviceId, String songId) =>

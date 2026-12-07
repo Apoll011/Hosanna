@@ -19,6 +19,7 @@ import 'service_element_meta.dart';
 import 'service_order_page.dart';
 import 'widgets/horizontal_swipe_navigator.dart';
 import 'widgets/service_notes_panel.dart';
+
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Entry point for a service. Honours [AppSettings.musicianMode]: musician
@@ -298,6 +299,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
               ? _SongElementView(
                   serviceId: widget.serviceId,
                   songId: current.songId!,
+                  variantId: current.variantId,
                   notes: current.notes,
                   isAnnotating: _isAnnotating,
                   onToggleAnnotation: () {
@@ -430,6 +432,7 @@ class _SongElementView extends ConsumerWidget {
   const _SongElementView({
     required this.serviceId,
     required this.songId,
+    required this.variantId,
     required this.notes,
     required this.isAnnotating,
     required this.onToggleAnnotation,
@@ -442,6 +445,7 @@ class _SongElementView extends ConsumerWidget {
 
   final String serviceId;
   final String songId;
+  final String? variantId;
 
   /// Musician notes attached to this song element in the service order,
   /// shown in a card below the song metadata.
@@ -479,6 +483,7 @@ class _SongElementView extends ConsumerWidget {
               notes: notes,
               serviceId: serviceId,
               songId: songId,
+              plannedVariantId: variantId,
               isAnnotating: isAnnotating,
               onToggleAnnotation: onToggleAnnotation,
               canPrev: canPrev,

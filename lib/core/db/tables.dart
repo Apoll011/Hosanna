@@ -14,6 +14,7 @@ class ServiceElement {
     this.content,
     this.position,
     this.songId,
+    this.variantId,
     this.notes,
     this.passage,
     this.duration,
@@ -25,6 +26,7 @@ class ServiceElement {
   final String? content;
   final int? position;
   final String? songId;
+  final String? variantId;
   final String? notes;
   final String? passage;
   final int? duration;
@@ -37,6 +39,7 @@ class ServiceElement {
       content: json['content'] as String?,
       position: (json['position'] as num?)?.toInt(),
       songId: json['songId'] as String?,
+      variantId: json['variantId'] as String?,
       notes: json['notes'] as String?,
       passage: json['passage'] as String?,
       duration: (json['duration'] as num?)?.toInt(),
@@ -50,6 +53,7 @@ class ServiceElement {
     if (content != null) 'content': content,
     if (position != null) 'position': position,
     if (songId != null) 'songId': songId,
+    if (variantId != null) 'variantId': variantId,
     if (notes != null) 'notes': notes,
     if (passage != null) 'passage': passage,
     if (duration != null) 'duration': duration,

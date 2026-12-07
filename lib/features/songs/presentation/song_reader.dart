@@ -45,6 +45,7 @@ class SongReader extends ConsumerStatefulWidget {
     this.notes,
     this.serviceId,
     this.songId,
+    this.plannedVariantId,
     this.isAnnotating = false,
     this.onToggleAnnotation,
     this.onPrev,
@@ -63,6 +64,7 @@ class SongReader extends ConsumerStatefulWidget {
   /// Identifiers for saving/loading per-song, per-service annotations.
   final String? serviceId;
   final String? songId;
+  final String? plannedVariantId;
 
   /// Whether annotation mode is currently active.
   final bool isAnnotating;
@@ -171,7 +173,11 @@ class _SongReaderState extends ConsumerState<SongReader>
     final serviceId = widget.serviceId;
     final songId = widget.songId;
     if (serviceId != null && songId != null) {
-      _displaySettings.enterServiceSong(serviceId: serviceId, songId: songId);
+      _displaySettings.enterServiceSong(
+        serviceId: serviceId,
+        songId: songId,
+        defaultVariantId: widget.plannedVariantId,
+      );
     } else if (songId != null) {
       _displaySettings.enterSongStandalone(songId: songId);
     } else {
@@ -337,6 +343,14 @@ class _SongReaderState extends ConsumerState<SongReader>
       _saveAnnotation(oldWidget.serviceId, oldWidget.songId);
       _applyTranspositionScope();
       _loadAnnotationForCurrentSong();
+    } else if (oldWidget.plannedVariantId != widget.plannedVariantId &&
+        widget.serviceId != null &&
+        widget.songId != null) {
+      _displaySettings.updateServiceSongDefaultVariant(
+        serviceId: widget.serviceId!,
+        songId: widget.songId!,
+        defaultVariantId: widget.plannedVariantId,
+      );
     } else if (oldWidget.isAnnotating && !widget.isAnnotating) {
       _saveCurrentAnnotation();
       if (_hasPendingRemoteUpdate) {
