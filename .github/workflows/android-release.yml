@@ -9,6 +9,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: android-google-play-release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -72,17 +76,30 @@ jobs:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: |
           umask 077
-          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" \
-            > "$RUNNER_TEMP/play-service-account.json"
+          credentials="$RUNNER_TEMP/play-service-account.json"
+          if [ -z "$PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is empty. Add the Google Play service account key to repository secrets."
+            exit 1
+          fi
+          printf '%s' "$PLAY_SERVICE_ACCOUNT_JSON" > "$credentials"
+          if ! jq -e '.type == "service_account" and (.client_email | type == "string") and (.private_key | type == "string")' "$credentials" > /dev/null; then
+            echo "::error::PLAY_SERVICE_ACCOUNT_JSON is not a valid Google service account key."
+            exit 1
+          fi
 
-      - name: Upload to Google Play (Internal Testing)
-        uses: lukasa1993/android-upload-google-play@v2.1.8
+      - name: Upload AAB and publish beta release (Google Play)
+        uses: r0adkll/upload-google-play@v1.1.5
         with:
-          service-account: ${{ runner.temp }}/play-service-account.json
-          package-name: live.hosanna.music
-          release-file: build/app/outputs/bundle/release/app-release.aab
-          track: beta
+          serviceAccountJson: ${{ runner.temp }}/play-service-account.json
+          packageName: live.hosanna.music
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          tracks: beta
           status: completed
+          changesNotSentForReview: false
+
+      - name: Remove Google Play credentials
+        if: always()
+        run: rm -f "$RUNNER_TEMP/play-service-account.json"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
