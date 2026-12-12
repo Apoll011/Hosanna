@@ -711,6 +711,75 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
+  String get agendaTabAgenda => 'Agenda';
+
+  @override
+  String get agendaTabRequests => 'Solicitudes';
+
+  @override
+  String get agendaRequestsPendingSection => 'Esperando tu respuesta';
+
+  @override
+  String get agendaRequestsHistorySection => 'Historial';
+
+  @override
+  String get agendaRequestsAllCaughtUpBody =>
+      'No tienes solicitudes pendientes.';
+
+  @override
+  String get agendaRequestsEmptyTitle => 'Sin solicitudes';
+
+  @override
+  String get agendaRequestsEmptyBody =>
+      'Cuando te asignen una responsabilidad, la solicitud aparecerá aquí.';
+
+  @override
+  String get agendaRequestsLoadError => 'No se pudieron cargar las solicitudes';
+
+  @override
+  String get agendaRequestsRefreshError =>
+      'No se pudo actualizar. Comprueba tu conexión e inténtalo de nuevo.';
+
+  @override
+  String get agendaRequestsRespondError =>
+      'No se pudo guardar tu respuesta. Inténtalo de nuevo.';
+
+  @override
+  String get agendaRequestsConflict =>
+      'Esta solicitud ya se respondió. Actualizamos la lista.';
+
+  @override
+  String get agendaRequestsResponseSaved => 'Respuesta guardada.';
+
+  @override
+  String get agendaRequestsAccept => 'Aceptar';
+
+  @override
+  String get agendaRequestsDecline => 'Rechazar';
+
+  @override
+  String get agendaRequestsSaving => 'Guardando…';
+
+  @override
+  String agendaRequestsService(String name) {
+    return 'Servicio: $name';
+  }
+
+  @override
+  String agendaRequestsAssignedBy(String name) {
+    return 'Asignada por $name';
+  }
+
+  @override
+  String get agendaRequestsAssignedByPlanner =>
+      'Asignada por el equipo de planificación';
+
+  @override
+  String agendaRequestsRespondedOn(String date) {
+    return 'Respondida el $date';
+  }
+
+  @override
   String get navAllSongs => 'Todas las canciones';
 
   @override

@@ -249,6 +249,46 @@
       }
     }
   },
+  "agendaTabAgenda": "Agenda",
+  "agendaTabRequests": "Requests",
+  "agendaRequestsPendingSection": "Awaiting your response",
+  "agendaRequestsHistorySection": "History",
+  "agendaRequestsAllCaughtUpBody": "You have no pending requests.",
+  "agendaRequestsEmptyTitle": "No requests",
+  "agendaRequestsEmptyBody": "When you are assigned to a responsibility, the request appears here.",
+  "agendaRequestsLoadError": "Could not load requests",
+  "agendaRequestsRefreshError": "Could not refresh. Check your connection and try again.",
+  "agendaRequestsRespondError": "Could not save your response. Please try again.",
+  "agendaRequestsConflict": "This request was already answered. We refreshed the list.",
+  "agendaRequestsResponseSaved": "Response saved.",
+  "agendaRequestsAccept": "Accept",
+  "agendaRequestsDecline": "Decline",
+  "agendaRequestsSaving": "Saving…",
+  "agendaRequestsService": "Service: {name}",
+  "@agendaRequestsService": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestsAssignedBy": "Assigned by {name}",
+  "@agendaRequestsAssignedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestsAssignedByPlanner": "Assigned by the planning team",
+  "agendaRequestsRespondedOn": "Responded on {date}",
+  "@agendaRequestsRespondedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "navAllSongs": "All songs",
   "navFavorites": "Favorites",
   "navRecents": "Recent",

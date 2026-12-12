@@ -18,6 +18,7 @@ class HosannaApi {
     required this.serviceNotes,
     required this.songImport,
     required this.ai,
+    required this.assignmentRequests,
   });
 
   final ReplicationApi replication;
@@ -25,6 +26,7 @@ class HosannaApi {
   final ServiceNotesApi serviceNotes;
   final SongImportApi songImport;
   final AiApi ai;
+  final AssignmentRequestsApi assignmentRequests;
 
   factory HosannaApi.fromSharedDio(Dio shared, {required AppConfig config}) {
     final apiRoot = config.apiRoot.replaceFirst(RegExp(r'/$'), '');
@@ -36,7 +38,39 @@ class HosannaApi {
       serviceNotes: ServiceNotesApi(dio),
       songImport: SongImportApi(dio),
       ai: AiApi(dio),
+      assignmentRequests: AssignmentRequestsApi(dio),
     );
+  }
+}
+
+/// Assignment-request inbox and response endpoint.
+///
+/// The payload shapes are defined by the suite OpenAPI contract; callers map
+/// them into feature models so core stays free of feature imports.
+class AssignmentRequestsApi {
+  AssignmentRequestsApi(this._dio);
+  final Dio _dio;
+
+  Future<List<Map<String, dynamic>>> listRequests() async {
+    final res = await _dio.get<List<dynamic>>('/assignment-requests');
+    return (res.data ?? const [])
+        .whereType<Map>()
+        .map((row) => Map<String, dynamic>.from(row))
+        .toList();
+  }
+
+  Future<Map<String, dynamic>> respond({
+    required String eventId,
+    required String responsibilityId,
+    required String responseStatus,
+  }) async {
+    final res = await _dio.post<Map<String, dynamic>>(
+      '/assignment-requests/'
+      '${Uri.encodeComponent(eventId)}/'
+      '${Uri.encodeComponent(responsibilityId)}/respond',
+      data: {'responseStatus': responseStatus},
+    );
+    return res.data ?? const {};
   }
 }
 

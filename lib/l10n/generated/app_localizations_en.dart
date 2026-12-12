@@ -706,6 +706,73 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get agendaTabAgenda => 'Agenda';
+
+  @override
+  String get agendaTabRequests => 'Requests';
+
+  @override
+  String get agendaRequestsPendingSection => 'Awaiting your response';
+
+  @override
+  String get agendaRequestsHistorySection => 'History';
+
+  @override
+  String get agendaRequestsAllCaughtUpBody => 'You have no pending requests.';
+
+  @override
+  String get agendaRequestsEmptyTitle => 'No requests';
+
+  @override
+  String get agendaRequestsEmptyBody =>
+      'When you are assigned to a responsibility, the request appears here.';
+
+  @override
+  String get agendaRequestsLoadError => 'Could not load requests';
+
+  @override
+  String get agendaRequestsRefreshError =>
+      'Could not refresh. Check your connection and try again.';
+
+  @override
+  String get agendaRequestsRespondError =>
+      'Could not save your response. Please try again.';
+
+  @override
+  String get agendaRequestsConflict =>
+      'This request was already answered. We refreshed the list.';
+
+  @override
+  String get agendaRequestsResponseSaved => 'Response saved.';
+
+  @override
+  String get agendaRequestsAccept => 'Accept';
+
+  @override
+  String get agendaRequestsDecline => 'Decline';
+
+  @override
+  String get agendaRequestsSaving => 'Saving…';
+
+  @override
+  String agendaRequestsService(String name) {
+    return 'Service: $name';
+  }
+
+  @override
+  String agendaRequestsAssignedBy(String name) {
+    return 'Assigned by $name';
+  }
+
+  @override
+  String get agendaRequestsAssignedByPlanner => 'Assigned by the planning team';
+
+  @override
+  String agendaRequestsRespondedOn(String date) {
+    return 'Responded on $date';
+  }
+
+  @override
   String get navAllSongs => 'All songs';
 
   @override

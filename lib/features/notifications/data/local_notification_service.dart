@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
@@ -20,6 +22,15 @@ class LocalNotificationService {
   final _plugin = FlutterLocalNotificationsPlugin();
 
   bool _initialised = false;
+  void Function(String payload)? _onTap;
+
+  /// Registers the handler invoked when a shown notification is tapped.
+  ///
+  /// Foreground FCM messages are re-posted through this service, so their tap
+  /// has to feed the same navigation path as background/cold-start FCM taps.
+  void setTapHandler(void Function(String payload)? handler) {
+    _onTap = handler;
+  }
 
   /// Initialises the plugin and, on Android, creates the notification channel
   /// that is also referenced in `AndroidManifest.xml`.
@@ -41,7 +52,10 @@ class LocalNotificationService {
     );
 
     try {
-      await _plugin.initialize(settings: settings);
+      await _plugin.initialize(
+        settings: settings,
+        onDidReceiveNotificationResponse: _handleResponse,
+      );
 
       // Create the notification channel on Android 8+.  This is idempotent;
       // Android ignores duplicate-channel calls for an already-registered id.
@@ -57,10 +71,24 @@ class LocalNotificationService {
             ),
           );
 
+      final launch = await _plugin.getNotificationAppLaunchDetails();
+      final payload = launch?.notificationResponse?.payload;
+      if (launch?.didNotificationLaunchApp == true &&
+          payload != null &&
+          payload.isNotEmpty) {
+        scheduleMicrotask(() => _onTap?.call(payload));
+      }
+
       _initialised = true;
     } catch (e) {
       debugPrint('LocalNotificationService: init failed: $e');
     }
+  }
+
+  void _handleResponse(NotificationResponse response) {
+    final payload = response.payload;
+    if (payload == null || payload.isEmpty) return;
+    _onTap?.call(payload);
   }
 
   /// Shows a notification with [title] and [body].

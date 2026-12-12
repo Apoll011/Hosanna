@@ -249,6 +249,46 @@
       }
     }
   },
+  "agendaTabAgenda": "Agenda",
+  "agendaTabRequests": "Solicitudes",
+  "agendaRequestsPendingSection": "Esperando tu respuesta",
+  "agendaRequestsHistorySection": "Historial",
+  "agendaRequestsAllCaughtUpBody": "No tienes solicitudes pendientes.",
+  "agendaRequestsEmptyTitle": "Sin solicitudes",
+  "agendaRequestsEmptyBody": "Cuando te asignen una responsabilidad, la solicitud aparecerá aquí.",
+  "agendaRequestsLoadError": "No se pudieron cargar las solicitudes",
+  "agendaRequestsRefreshError": "No se pudo actualizar. Comprueba tu conexión e inténtalo de nuevo.",
+  "agendaRequestsRespondError": "No se pudo guardar tu respuesta. Inténtalo de nuevo.",
+  "agendaRequestsConflict": "Esta solicitud ya se respondió. Actualizamos la lista.",
+  "agendaRequestsResponseSaved": "Respuesta guardada.",
+  "agendaRequestsAccept": "Aceptar",
+  "agendaRequestsDecline": "Rechazar",
+  "agendaRequestsSaving": "Guardando…",
+  "agendaRequestsService": "Servicio: {name}",
+  "@agendaRequestsService": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestsAssignedBy": "Asignada por {name}",
+  "@agendaRequestsAssignedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestsAssignedByPlanner": "Asignada por el equipo de planificación",
+  "agendaRequestsRespondedOn": "Respondida el {date}",
+  "@agendaRequestsRespondedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "navAllSongs": "Todas las canciones",
   "navFavorites": "Favoritos",
   "navRecents": "Recientes",

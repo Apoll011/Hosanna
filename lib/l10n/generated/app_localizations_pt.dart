@@ -710,6 +710,74 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get agendaTabAgenda => 'Agenda';
+
+  @override
+  String get agendaTabRequests => 'Pedidos';
+
+  @override
+  String get agendaRequestsPendingSection => 'À espera de resposta';
+
+  @override
+  String get agendaRequestsHistorySection => 'Histórico';
+
+  @override
+  String get agendaRequestsAllCaughtUpBody => 'Não tem pedidos por responder.';
+
+  @override
+  String get agendaRequestsEmptyTitle => 'Sem pedidos';
+
+  @override
+  String get agendaRequestsEmptyBody =>
+      'Quando for escalado para uma responsabilidade, o pedido aparece aqui.';
+
+  @override
+  String get agendaRequestsLoadError => 'Não foi possível carregar os pedidos';
+
+  @override
+  String get agendaRequestsRefreshError =>
+      'Não foi possível atualizar. Verifique a ligação e tente novamente.';
+
+  @override
+  String get agendaRequestsRespondError =>
+      'Não foi possível guardar a sua resposta. Tente novamente.';
+
+  @override
+  String get agendaRequestsConflict =>
+      'Este pedido já foi respondido. Atualizámos a lista.';
+
+  @override
+  String get agendaRequestsResponseSaved => 'Resposta guardada.';
+
+  @override
+  String get agendaRequestsAccept => 'Aceitar';
+
+  @override
+  String get agendaRequestsDecline => 'Recusar';
+
+  @override
+  String get agendaRequestsSaving => 'A guardar…';
+
+  @override
+  String agendaRequestsService(String name) {
+    return 'Culto: $name';
+  }
+
+  @override
+  String agendaRequestsAssignedBy(String name) {
+    return 'Atribuído por $name';
+  }
+
+  @override
+  String get agendaRequestsAssignedByPlanner =>
+      'Atribuído pela equipa de planeamento';
+
+  @override
+  String agendaRequestsRespondedOn(String date) {
+    return 'Respondido a $date';
+  }
+
+  @override
   String get navAllSongs => 'Todos os cânticos';
 
   @override

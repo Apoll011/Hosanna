@@ -285,7 +285,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/agenda',
-                builder: (_, _) => const AgendaPage(),
+                builder: (_, state) => AgendaPage(
+                  showRequests: state.uri.queryParameters['tab'] == 'requests',
+                ),
                 routes: [
                   GoRoute(
                     path: ':id',

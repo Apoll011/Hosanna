@@ -257,6 +257,46 @@
       }
     }
   },
+  "agendaTabAgenda": "Agenda",
+  "agendaTabRequests": "Pedidos",
+  "agendaRequestsPendingSection": "À espera de resposta",
+  "agendaRequestsHistorySection": "Histórico",
+  "agendaRequestsAllCaughtUpBody": "Não tem pedidos por responder.",
+  "agendaRequestsEmptyTitle": "Sem pedidos",
+  "agendaRequestsEmptyBody": "Quando for escalado para uma responsabilidade, o pedido aparece aqui.",
+  "agendaRequestsLoadError": "Não foi possível carregar os pedidos",
+  "agendaRequestsRefreshError": "Não foi possível atualizar. Verifique a ligação e tente novamente.",
+  "agendaRequestsRespondError": "Não foi possível guardar a sua resposta. Tente novamente.",
+  "agendaRequestsConflict": "Este pedido já foi respondido. Atualizámos a lista.",
+  "agendaRequestsResponseSaved": "Resposta guardada.",
+  "agendaRequestsAccept": "Aceitar",
+  "agendaRequestsDecline": "Recusar",
+  "agendaRequestsSaving": "A guardar…",
+  "agendaRequestsService": "Culto: {name}",
+  "@agendaRequestsService": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestsAssignedBy": "Atribuído por {name}",
+  "@agendaRequestsAssignedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestsAssignedByPlanner": "Atribuído pela equipa de planeamento",
+  "agendaRequestsRespondedOn": "Respondido a {date}",
+  "@agendaRequestsRespondedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
   "navAllSongs": "Todos os cânticos",
   "navFavorites": "Favoritos",
   "navRecents": "Recentes",

@@ -1366,6 +1366,120 @@ abstract class AppLocalizations {
   /// **'{count} pessoas'**
   String agendaAssigneeCount(int count);
 
+  /// No description provided for @agendaTabAgenda.
+  ///
+  /// In pt, this message translates to:
+  /// **'Agenda'**
+  String get agendaTabAgenda;
+
+  /// No description provided for @agendaTabRequests.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedidos'**
+  String get agendaTabRequests;
+
+  /// No description provided for @agendaRequestsPendingSection.
+  ///
+  /// In pt, this message translates to:
+  /// **'À espera de resposta'**
+  String get agendaRequestsPendingSection;
+
+  /// No description provided for @agendaRequestsHistorySection.
+  ///
+  /// In pt, this message translates to:
+  /// **'Histórico'**
+  String get agendaRequestsHistorySection;
+
+  /// No description provided for @agendaRequestsAllCaughtUpBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não tem pedidos por responder.'**
+  String get agendaRequestsAllCaughtUpBody;
+
+  /// No description provided for @agendaRequestsEmptyTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Sem pedidos'**
+  String get agendaRequestsEmptyTitle;
+
+  /// No description provided for @agendaRequestsEmptyBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Quando for escalado para uma responsabilidade, o pedido aparece aqui.'**
+  String get agendaRequestsEmptyBody;
+
+  /// No description provided for @agendaRequestsLoadError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível carregar os pedidos'**
+  String get agendaRequestsLoadError;
+
+  /// No description provided for @agendaRequestsRefreshError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível atualizar. Verifique a ligação e tente novamente.'**
+  String get agendaRequestsRefreshError;
+
+  /// No description provided for @agendaRequestsRespondError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Não foi possível guardar a sua resposta. Tente novamente.'**
+  String get agendaRequestsRespondError;
+
+  /// No description provided for @agendaRequestsConflict.
+  ///
+  /// In pt, this message translates to:
+  /// **'Este pedido já foi respondido. Atualizámos a lista.'**
+  String get agendaRequestsConflict;
+
+  /// No description provided for @agendaRequestsResponseSaved.
+  ///
+  /// In pt, this message translates to:
+  /// **'Resposta guardada.'**
+  String get agendaRequestsResponseSaved;
+
+  /// No description provided for @agendaRequestsAccept.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitar'**
+  String get agendaRequestsAccept;
+
+  /// No description provided for @agendaRequestsDecline.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusar'**
+  String get agendaRequestsDecline;
+
+  /// No description provided for @agendaRequestsSaving.
+  ///
+  /// In pt, this message translates to:
+  /// **'A guardar…'**
+  String get agendaRequestsSaving;
+
+  /// No description provided for @agendaRequestsService.
+  ///
+  /// In pt, this message translates to:
+  /// **'Culto: {name}'**
+  String agendaRequestsService(String name);
+
+  /// No description provided for @agendaRequestsAssignedBy.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atribuído por {name}'**
+  String agendaRequestsAssignedBy(String name);
+
+  /// No description provided for @agendaRequestsAssignedByPlanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atribuído pela equipa de planeamento'**
+  String get agendaRequestsAssignedByPlanner;
+
+  /// No description provided for @agendaRequestsRespondedOn.
+  ///
+  /// In pt, this message translates to:
+  /// **'Respondido a {date}'**
+  String agendaRequestsRespondedOn(String date);
+
   /// No description provided for @navAllSongs.
   ///
   /// In pt, this message translates to:

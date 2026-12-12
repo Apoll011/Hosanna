@@ -13,13 +13,20 @@ import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../data/agenda_repository.dart';
 import '../domain/agenda_models.dart';
+import '../domain/assignment_requests_controller.dart';
+import 'assignment_requests_tab.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Calendar-style agenda: horizontal day strip of dates that have events,
 /// with the selected day's events listed below.
+///
+/// The Requests tab uses the same page shell so assignment notifications can
+/// open the member inbox without a parallel navigation branch.
 class AgendaPage extends ConsumerStatefulWidget {
-  const AgendaPage({super.key});
+  const AgendaPage({super.key, this.showRequests = false});
+
+  final bool showRequests;
 
   @override
   ConsumerState<AgendaPage> createState() => _AgendaPageState();
@@ -83,81 +90,152 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final eventsAsync = ref.watch(agendaEventsStreamProvider);
+    final pendingCount = ref
+        .watch(assignmentRequestsControllerProvider)
+        .pendingCount;
 
     return Scaffold(
       appBar: AppBar(
         leading: const ShellLeadingButton(),
         title: Text(l10n.navAgenda),
       ),
-      body: eventsAsync.when(
-        loading: () => HosannaRefreshIndicator(
-          onRefresh: _refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: const [
-              SizedBox(height: 180),
-              Center(child: CircularProgressIndicator()),
-            ],
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _AgendaTabSwitcher(
+            selected: widget.showRequests
+                ? _AgendaTab.requests
+                : _AgendaTab.agenda,
+            pendingCount: pendingCount,
+            onSelected: (tab) => context.go(
+              tab == _AgendaTab.requests ? '/agenda?tab=requests' : '/agenda',
+            ),
           ),
-        ),
-        error: (_, _) => HosannaRefreshIndicator(
-          onRefresh: _refresh,
-          child: ErrorState(
-            illustrationAsset: HosannaIllustrations.stateError,
-            title: l10n.commonError,
-            description: l10n.commonErrorDesc,
-            retryLabel: l10n.commonRetry,
-            onRetry: _refresh,
-            scrollable: true,
+          const Divider(height: 1),
+          Expanded(
+            child: widget.showRequests
+                ? const AssignmentRequestsTab()
+                : _buildAgendaTab(l10n, eventsAsync),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildAgendaTab(
+    AppLocalizations l10n,
+    AsyncValue<List<AgendaEventRow>> eventsAsync,
+  ) {
+    return eventsAsync.when(
+      loading: () => HosannaRefreshIndicator(
+        onRefresh: _refresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 180),
+            Center(child: CircularProgressIndicator()),
+          ],
         ),
-        data: (events) {
-          if (events.isEmpty) {
-            return HosannaRefreshIndicator(
-              onRefresh: _refresh,
-              child: EmptyState(
-                illustrationAsset: HosannaIllustrations.emptyAgenda,
-                title: l10n.agendaEmptyTitle,
-                description: l10n.agendaEmptyBody,
-                scrollable: true,
-              ),
-            );
-          }
-
-          final byDate = <String, List<AgendaEventRow>>{};
-          for (final e in events) {
-            byDate.putIfAbsent(e.date, () => []).add(e);
-          }
-          _ensureSelection(byDate);
-
-          final dates = byDate.keys.toList()..sort();
-          final selected = _selectedDate;
-          final dayEvents = selected == null
-              ? const <AgendaEventRow>[]
-              : byDate[selected] ?? const [];
-
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              _DayStrip(
-                dates: dates,
-                selectedDate: selected,
-                controller: _dayStripController,
-                eventCounts: {
-                  for (final e in byDate.entries) e.key: e.value.length,
-                },
-                onSelect: (date) => setState(() => _selectedDate = date),
-              ),
-              const Divider(height: 1),
-              Expanded(
-                child: HosannaRefreshIndicator(
-                  onRefresh: _refresh,
-                  child: _DayEventsList(dateKey: selected, events: dayEvents),
-                ),
-              ),
-            ],
+      ),
+      error: (_, _) => HosannaRefreshIndicator(
+        onRefresh: _refresh,
+        child: ErrorState(
+          illustrationAsset: HosannaIllustrations.stateError,
+          title: l10n.commonError,
+          description: l10n.commonErrorDesc,
+          retryLabel: l10n.commonRetry,
+          onRetry: _refresh,
+          scrollable: true,
+        ),
+      ),
+      data: (events) {
+        if (events.isEmpty) {
+          return HosannaRefreshIndicator(
+            onRefresh: _refresh,
+            child: EmptyState(
+              illustrationAsset: HosannaIllustrations.emptyAgenda,
+              title: l10n.agendaEmptyTitle,
+              description: l10n.agendaEmptyBody,
+              scrollable: true,
+            ),
           );
-        },
+        }
+
+        final byDate = <String, List<AgendaEventRow>>{};
+        for (final e in events) {
+          byDate.putIfAbsent(e.date, () => []).add(e);
+        }
+        _ensureSelection(byDate);
+
+        final dates = byDate.keys.toList()..sort();
+        final selected = _selectedDate;
+        final dayEvents = selected == null
+            ? const <AgendaEventRow>[]
+            : byDate[selected] ?? const [];
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _DayStrip(
+              dates: dates,
+              selectedDate: selected,
+              controller: _dayStripController,
+              eventCounts: {
+                for (final e in byDate.entries) e.key: e.value.length,
+              },
+              onSelect: (date) => setState(() => _selectedDate = date),
+            ),
+            const Divider(height: 1),
+            Expanded(
+              child: HosannaRefreshIndicator(
+                onRefresh: _refresh,
+                child: _DayEventsList(dateKey: selected, events: dayEvents),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+enum _AgendaTab { agenda, requests }
+
+class _AgendaTabSwitcher extends StatelessWidget {
+  const _AgendaTabSwitcher({
+    required this.selected,
+    required this.pendingCount,
+    required this.onSelected,
+  });
+
+  final _AgendaTab selected;
+  final int pendingCount;
+  final ValueChanged<_AgendaTab> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+      child: SegmentedButton<_AgendaTab>(
+        segments: [
+          ButtonSegment(
+            value: _AgendaTab.agenda,
+            label: Text(l10n.agendaTabAgenda),
+          ),
+          ButtonSegment(
+            value: _AgendaTab.requests,
+            label: Badge.count(
+              count: pendingCount,
+              isLabelVisible: pendingCount > 0,
+              child: Text(l10n.agendaTabRequests),
+            ),
+          ),
+        ],
+        selected: {selected},
+        onSelectionChanged: (selection) => onSelected(selection.first),
+        showSelectedIcon: false,
       ),
     );
   }

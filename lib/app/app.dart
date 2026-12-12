@@ -113,7 +113,9 @@ class _HosannaAppState extends ConsumerState<HosannaApp>
 
     // Notification taps. Routed through the same deferred `_openLocation` as
     // launcher links, so cold starts wait for the session/organization to
-    // resolve before navigating.
+    // resolve before navigating. Foreground messages are re-posted through
+    // LocalNotificationService, so its taps use the same path.
+    LocalNotificationService.instance.setTapHandler(_openLocation);
     final fcm = ref.read(fcmServiceProvider);
     _notificationTaps = fcm.onNotificationTap.listen(_openLocation);
     unawaited(
