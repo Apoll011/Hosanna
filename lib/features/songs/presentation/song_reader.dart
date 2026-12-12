@@ -148,6 +148,7 @@ class _SongReaderState extends ConsumerState<SongReader>
   /// Cached so dispose / post-await work never looks up ancestors via [ref].
   late final ServiceAnnotationRepository _annotationRepo;
   late final SongDisplaySettingsController _displaySettings;
+  late ChordProDocument _document;
   bool _syncAnnotations = false;
 
   @override
@@ -164,8 +165,16 @@ class _SongReaderState extends ConsumerState<SongReader>
     );
     _canvasController = InfiniteCanvasController();
     _scrollController.addListener(_onScrollUpdated);
-    _applyTranspositionScope();
+    _document = parseChordProDocument(widget.content);
+    _scheduleTranspositionScope();
     _loadAnnotationForCurrentSong();
+  }
+
+  void _scheduleTranspositionScope() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _applyTranspositionScope();
+    });
   }
 
   /// Service songs restore their own transpose/capo; standalone songs seed from directives.
@@ -176,10 +185,11 @@ class _SongReaderState extends ConsumerState<SongReader>
       _displaySettings.enterServiceSong(
         serviceId: serviceId,
         songId: songId,
+        document: _document,
         defaultVariantId: widget.plannedVariantId,
       );
     } else if (songId != null) {
-      _displaySettings.enterSongStandalone(songId: songId);
+      _displaySettings.enterSongStandalone(songId: songId, document: _document);
     } else {
       _displaySettings.leaveTranspositionScope();
     }
@@ -341,7 +351,10 @@ class _SongReaderState extends ConsumerState<SongReader>
       _metronomeInitialized = false;
       _playerVideoId = null;
       _saveAnnotation(oldWidget.serviceId, oldWidget.songId);
-      _applyTranspositionScope();
+      if (oldWidget.content != widget.content) {
+        _document = parseChordProDocument(widget.content);
+      }
+      _scheduleTranspositionScope();
       _loadAnnotationForCurrentSong();
     } else if (oldWidget.plannedVariantId != widget.plannedVariantId &&
         widget.serviceId != null &&
@@ -400,7 +413,16 @@ class _SongReaderState extends ConsumerState<SongReader>
     _saveAnnotation(widget.serviceId, widget.songId);
     // Drop scope so the next song (service or library) never inherits this
     // one's transpose/capo. Service values are already saved on each change.
-    _displaySettings.leaveTranspositionScope();
+    // Deferred because provider state cannot change while the tree finalizes.
+    final leavingServiceId = widget.serviceId;
+    final leavingSongId = widget.songId;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!_displaySettings.mounted) return;
+      _displaySettings.leaveTranspositionScope(
+        serviceId: leavingServiceId,
+        songId: leavingSongId,
+      );
+    });
     _unsubscribeAnnotations();
     _scrollController.removeListener(_onScrollUpdated);
     _stopAutoScroll();
@@ -762,18 +784,22 @@ class _SongReaderState extends ConsumerState<SongReader>
     final showNav = widget.onPrev != null || widget.onNext != null;
     final hasServiceSong = widget.serviceId != null && widget.songId != null;
 
-    final document = ref.watch(songCurrentDocumentProvider);
-    final variantId = ref.watch(
-      songDisplaySettingsProvider.select((s) => s.variantId),
+    final display = ref.watch(
+      songDisplaySettingsProvider.select(
+        (s) => (transpose: s.transpose, capo: s.capo, variantId: s.variantId),
+      ),
     );
-    final metadata = document == null
-        ? null
-        : selectVersion(document, variantId).metadata;
-    final videoId = metadata == null
-        ? null
-        : youtubeVideoIdFromMetadata(metadata);
-    final tempo = int.tryParse(metadata?['tempo']?.trim() ?? '');
-    final timeSignature = _parseTimeSignature(metadata?['time'] ?? '');
+    final songDisplay = _displaySettings.displayForSong(
+      serviceId: widget.serviceId,
+      songId: widget.songId,
+      document: _document,
+      current: display,
+      defaultVariantId: widget.plannedVariantId,
+    );
+    final metadata = selectVersion(_document, songDisplay.variantId).metadata;
+    final videoId = youtubeVideoIdFromMetadata(metadata);
+    final tempo = int.tryParse(metadata['tempo']?.trim() ?? '');
+    final timeSignature = _parseTimeSignature(metadata['time'] ?? '');
     const defaultTimeSignature = (4, 4);
     final showSongMetronome = tempo != null && tempo > 0;
     if (!_metronomeInitialized || !_metronomeState.value.playing) {
@@ -827,7 +853,10 @@ class _SongReaderState extends ConsumerState<SongReader>
                             return false;
                           },
                           child: SongBodyRenderer(
-                            content: widget.content,
+                            document: _document,
+                            transpose: songDisplay.transpose,
+                            capo: songDisplay.capo,
+                            variantId: songDisplay.variantId,
                             notes: widget.notes,
                             scrollController: _scrollController,
                             bottomInset: bottomInset,
@@ -974,7 +1003,7 @@ class _SongReaderState extends ConsumerState<SongReader>
                       child: YoutubeMiniPlayer(
                         key: ValueKey(playerVideoId),
                         videoId: playerVideoId,
-                        fallbackTitle: metadata?['title'],
+                        fallbackTitle: metadata['title'],
                         onClose: _closeYoutubePlayer,
                       ),
                     ),

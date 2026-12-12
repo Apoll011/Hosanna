@@ -169,9 +169,12 @@ void main() {
   });
 
   group('parseKeyShiftValue', () {
-    test('returns valid signed integers', () {
+    test('accepts signed and unsigned integers', () {
       expect(parseKeyShiftValue('2'), 2);
       expect(parseKeyShiftValue('-3'), -3);
+      expect(parseKeyShiftValue('+2'), 2);
+      expect(parseKeyShiftValue('+0'), 0);
+      expect(parseKeyShiftValue(' +2 '), 2);
       expect(parseKeyShiftValue(0), 0);
     });
 
@@ -180,7 +183,34 @@ void main() {
       expect(parseKeyShiftValue(null), 0);
       expect(parseKeyShiftValue('2.5'), 0);
       expect(parseKeyShiftValue(''), 0);
+      expect(parseKeyShiftValue('++2'), 0);
+      expect(parseKeyShiftValue('+-2'), 0);
+      expect(parseKeyShiftValue('+'), 0);
+      expect(parseKeyShiftValue('-'), 0);
     });
+  });
+
+  group('variant fixture — main version keyshift', () {
+    final fixtures = jsonDecode(
+      File('test/fixtures/variant-defaults.json').readAsStringSync(),
+    ) as List<dynamic>;
+    final signedFixtures = fixtures.where((raw) {
+      final content = (raw as Map<String, dynamic>)['content'] as String;
+      return content.contains('{keyshift: +2}');
+    }).toList();
+
+    test('fixtures include a main keyshift written with a plus sign', () {
+      expect(signedFixtures, isNotEmpty);
+    });
+
+    for (final raw in signedFixtures) {
+      final fixture = raw as Map<String, dynamic>;
+      test('${fixture['id']} — main keyshift +2 parses as 2', () {
+        final document = parseChordProDocument(fixture['content'] as String);
+        final defaults = resolveVariantDefaults(document.defaultVersion);
+        expect(defaults.transpose, 2);
+      });
+    }
   });
 
   group('parser — keyshift directive', () {

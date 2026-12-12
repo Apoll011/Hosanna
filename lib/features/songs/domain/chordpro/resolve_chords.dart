@@ -16,7 +16,7 @@ int parseCapoValue(Object? raw) {
 int parseKeyShiftValue(Object? raw) {
   if (raw == null) return 0;
   final s = raw.toString().trim();
-  if (!RegExp(r'^-?[0-9]+$').hasMatch(s)) return 0;
+  if (!RegExp(r'^[+-]?[0-9]+$').hasMatch(s)) return 0;
   final n = int.tryParse(s);
   return n ?? 0;
 }

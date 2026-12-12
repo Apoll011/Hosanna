@@ -14,20 +14,28 @@ import '../domain/chordpro/resolve_chords.dart';
 /// renderer) with the current [SongDisplaySettings]. Any future parser/renderer
 /// swap happens here without touching the rest of the song feature.
 ///
-/// Parses the content once and also publishes the [ChordProDocument] to
-/// [songCurrentDocumentProvider] so the toolbar can display the variant
-/// switcher without prop-drilling.
+/// Publishes the [ChordProDocument] to [songCurrentDocumentProvider] so the
+/// toolbar can display the variant switcher without prop-drilling.
+///
+/// Transposition is passed in resolved for the current song so the first frame
+/// after switching songs never renders with the previous song's transpose.
 class SongBodyRenderer extends ConsumerStatefulWidget {
   const SongBodyRenderer({
     super.key,
-    required this.content,
+    required this.document,
+    required this.transpose,
+    required this.capo,
+    required this.variantId,
     this.scrollController,
     this.notes,
     this.bottomInset = 0,
     this.onYoutubeTap,
   });
 
-  final String content;
+  final ChordProDocument document;
+  final int transpose;
+  final int capo;
+  final String variantId;
 
   /// Optional external controller for auto-scroll / programmatic scrolling.
   final ScrollController? scrollController;
@@ -46,26 +54,24 @@ class SongBodyRenderer extends ConsumerStatefulWidget {
 }
 
 class _SongBodyRendererState extends ConsumerState<SongBodyRenderer> {
-  late ChordProDocument _document;
   int _documentGeneration = 0;
 
   @override
   void initState() {
     super.initState();
-    _parseAndPublish();
+    _publishDocument();
   }
 
   @override
   void didUpdateWidget(covariant SongBodyRenderer oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.content != widget.content) {
-      _parseAndPublish();
+    if (!identical(oldWidget.document, widget.document)) {
+      _publishDocument();
     }
   }
 
-  void _parseAndPublish() {
-    final doc = parseChordProDocument(widget.content);
-    _document = doc;
+  void _publishDocument() {
+    final doc = widget.document;
     final generation = ++_documentGeneration;
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || generation != _documentGeneration) return;
@@ -97,44 +103,35 @@ class _SongBodyRendererState extends ConsumerState<SongBodyRenderer> {
   }
 
   @override
-  void deactivate() {
-    ref.read(songCurrentDocumentProvider.notifier).state = null;
-    super.deactivate();
-  }
-
-  @override
   Widget build(BuildContext context) {
     // Everything but the transient auto-scroll speed affects rendering.
     final s = ref.watch(
       songDisplaySettingsProvider.select(
         (s) => (
           showChords: s.showChords,
-          transpose: s.transpose,
-          capo: s.capo,
           twoColumn: s.twoColumn,
           fontSize: s.fontSize,
           instrument: s.instrument,
           showDiagrams: s.showDiagrams,
           sectionColorBackground: s.sectionColorBackground,
-          variantId: s.variantId,
           chordNotationId: s.chordNotationId,
           instrumentPreferences: s.instrumentPreferences,
         ),
       ),
     );
     return ChordProRenderer(
-      document: _document,
+      document: widget.document,
       notes: widget.notes,
       showChords: s.showChords,
-      transpose: s.transpose,
-      capo: s.capo,
+      transpose: widget.transpose,
+      capo: widget.capo,
       twoColumn: s.twoColumn,
       fontSize: s.fontSize,
       instrument: s.instrument,
       showDiagrams: s.showDiagrams,
       sectionColorBackground: s.sectionColorBackground,
       scrollController: widget.scrollController,
-      variantId: s.variantId,
+      variantId: widget.variantId,
       chordNotationId: s.chordNotationId,
       instrumentPreferences: s.instrumentPreferences,
       bottomInset: widget.bottomInset,

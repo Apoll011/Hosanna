@@ -189,6 +189,51 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
     _persistScopedTransposition();
   }
 
+  /// Settings [enterSongStandalone] / [enterServiceSong] would apply for the
+  /// given song, without mutating state.
+  ///
+  /// Lets the song body render the newly selected song correctly on the frame
+  /// before the scope is entered.
+  ({int transpose, int capo, String variantId}) displayForSong({
+    required String? serviceId,
+    required String? songId,
+    required ChordProDocument document,
+    required ({int transpose, int capo, String variantId}) current,
+    String? defaultVariantId,
+  }) {
+    if (songId == null) {
+      return _transpositionScopeKey == null
+          ? (
+              transpose: current.transpose,
+              capo: current.capo,
+              variantId: current.variantId,
+            )
+          : (transpose: 0, capo: 0, variantId: 'default');
+    }
+    final key = serviceId == null
+        ? 'standalone|$songId'
+        : _scopeKey(serviceId, songId);
+    if (_transpositionScopeKey == key) {
+      return (
+        transpose: current.transpose,
+        capo: current.capo,
+        variantId: current.variantId,
+      );
+    }
+    final stored = _readScopedSongSettings(key);
+    final variantId = stored.hasStored
+        ? stored.variantId
+        : serviceId == null
+        ? 'default'
+        : (defaultVariantId ?? 'default');
+    final defaults = _directiveDefaultsFor(document, variantId);
+    return (
+      transpose: stored.hasStored ? stored.transpose : defaults.transpose,
+      capo: stored.hasStored ? stored.capo : defaults.capo,
+      variantId: variantId,
+    );
+  }
+
   /// Seeds transposition defaults from document directives ({keyshift}, {capo}).
   void seedDirectiveDefaults({required int keyShift, required int capo}) {
     _directiveDefaults = (transpose: keyShift, capo: capo);
@@ -203,17 +248,15 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
   }
 
   /// Enters a standalone song view.
-  void enterSongStandalone({required String songId, SongAst? song}) {
+  void enterSongStandalone({
+    required String songId,
+    ChordProDocument? document,
+  }) {
     final key = 'standalone|$songId';
     if (_transpositionScopeKey == key) return;
     _transpositionScopeKey = key;
-    if (song != null) {
-      _directiveDefaults = (
-        transpose: parseKeyShiftValue(song.metadata['keyShift']),
-        capo: parseCapoValue(song.metadata['capo']),
-      );
-    }
     final stored = _readScopedSongSettings(key);
+    _seedSongDefaults(document, stored.variantId);
     state = state.copyWith(
       transpose: stored.hasStored
           ? stored.transpose
@@ -229,36 +272,57 @@ class SongDisplaySettingsController extends StateNotifier<SongDisplaySettings> {
   void enterServiceSong({
     required String serviceId,
     required String songId,
-    SongAst? song,
+    ChordProDocument? document,
     String? defaultVariantId,
   }) {
     final key = _scopeKey(serviceId, songId);
     if (_transpositionScopeKey == key) return;
     _transpositionScopeKey = key;
-    if (song != null) {
-      _directiveDefaults = (
-        transpose: parseKeyShiftValue(song.metadata['keyShift']),
-        capo: parseCapoValue(song.metadata['capo']),
-      );
-    }
     final stored = _readScopedSongSettings(key);
+    final variantId = stored.hasStored
+        ? stored.variantId
+        : (defaultVariantId ?? 'default');
+    _seedSongDefaults(document, variantId);
     state = state.copyWith(
       transpose: stored.hasStored
           ? stored.transpose
           : _directiveDefaults.transpose,
       capo: stored.hasStored ? stored.capo : _directiveDefaults.capo,
-      variantId: stored.hasStored
-          ? stored.variantId
-          : (defaultVariantId ?? 'default'),
+      variantId: variantId,
       autoScrollSpeed: stored.autoScrollSpeed,
     );
+  }
+
+  void _seedSongDefaults(ChordProDocument? document, String variantId) {
+    if (document == null) return;
+    _directiveDefaults = _directiveDefaultsFor(document, variantId);
+  }
+
+  ({int transpose, int capo}) _directiveDefaultsFor(
+    ChordProDocument document,
+    String variantId,
+  ) {
+    final variant = variantId == 'default'
+        ? null
+        : selectVersion(document, variantId);
+    final defaults = resolveVariantDefaults(document.defaultVersion, variant);
+    return (transpose: defaults.transpose, capo: defaults.capo);
   }
 
   /// Clears the service-song scope and resets transpose/capo/variant.
   ///
   /// Call when leaving a [SongReader] (service or standalone) so the next song
-  /// never inherits the previous one's transposition or variant.
-  void leaveTranspositionScope() {
+  /// never inherits the previous one's transposition or variant. When
+  /// [serviceId]/[songId] are given, the scope only clears if it still belongs
+  /// to that song, so a reader disposed after the next song entered cannot
+  /// reset the new song.
+  void leaveTranspositionScope({String? serviceId, String? songId}) {
+    if (songId != null) {
+      final key = serviceId == null
+          ? 'standalone|$songId'
+          : _scopeKey(serviceId, songId);
+      if (_transpositionScopeKey != key) return;
+    }
     _transpositionScopeKey = null;
     _directiveDefaults = (transpose: 0, capo: 0);
     if (state.transpose == 0 &&
