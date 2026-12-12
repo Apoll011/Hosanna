@@ -11,6 +11,7 @@ import 'design/tokens.dart';
 import 'hosanna_drawer.dart';
 import 'nav_branches.dart';
 import 'providers.dart';
+import 'settings_controller.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -55,10 +56,19 @@ class _HosannaShellState extends ConsumerState<HosannaShell> {
     shell.goBranch(index, initialLocation: index == shell.currentIndex);
   }
 
-  /// Bottom-bar Songs tap: always land on the full library.
+  /// Songs destination: always land on the full library.
   void _goSongsHub() {
     ref.read(libraryControllerProvider.notifier).selectAll();
     _goBranch(kSongsBranch);
+  }
+
+  /// Navigates to the role's home branch, resetting the songs hub when needed.
+  void _goHome(int homeBranch) {
+    if (homeBranch == kSongsBranch) {
+      _goSongsHub();
+    } else {
+      _goBranch(homeBranch);
+    }
   }
 
   void _syncBranchIndex() {
@@ -91,23 +101,25 @@ class _HosannaShellState extends ConsumerState<HosannaShell> {
     final l10n = AppLocalizations.of(context);
     final sidebarCollapsed = ref.watch(sidebarCollapsedProvider);
     final currentBranch = widget.navigationShell.currentIndex;
-    // Order must match the shell branches in router.dart (see nav_branches.dart).
-    // Note: only songs/services appear in the Floating Nav Bar; the tools
-    // (metronome, circle of fifths) live in the sidebar/drawer only.
-    final destinations = [
-      _NavItem(
-        branch: kSongsBranch,
-        icon: LucideIcons.music,
-        selectedIcon: LucideIcons.music,
-        label: l10n.navSongs,
-      ),
-      _NavItem(
-        branch: kServicesBranch,
-        icon: LucideIcons.calendar,
-        selectedIcon: LucideIcons.calendar,
-        label: l10n.navServices,
-      ),
-    ];
+    final musicianMode = ref.watch(settingsControllerProvider).musicianMode;
+    final homeBranch = homeBranchFor(musicianMode: musicianMode);
+    // Services leads in non-musician mode; the tools (metronome, circle of
+    // fifths) live in the sidebar/drawer only.
+    final songsDestination = _NavItem(
+      branch: kSongsBranch,
+      icon: LucideIcons.music,
+      selectedIcon: LucideIcons.music,
+      label: l10n.navSongs,
+    );
+    final servicesDestination = _NavItem(
+      branch: kServicesBranch,
+      icon: LucideIcons.calendar,
+      selectedIcon: LucideIcons.calendar,
+      label: l10n.navServices,
+    );
+    final destinations = musicianMode
+        ? [songsDestination, servicesDestination]
+        : [servicesDestination, songsDestination];
     final selectedDestination = destinations.indexWhere(
       (d) => d.branch == currentBranch,
     );
@@ -171,10 +183,10 @@ class _HosannaShellState extends ConsumerState<HosannaShell> {
     }
 
     return PopScope(
-      canPop: currentBranch == kSongsBranch,
+      canPop: currentBranch == homeBranch,
       onPopInvokedWithResult: (didPop, _) {
-        if (didPop || currentBranch == kSongsBranch) return;
-        _goSongsHub();
+        if (didPop || currentBranch == homeBranch) return;
+        _goHome(homeBranch);
       },
       child: LayoutBuilder(
         builder: (context, constraints) {
@@ -202,12 +214,7 @@ class _HosannaShellState extends ConsumerState<HosannaShell> {
                               child: _FloatingNavBar(
                                 selectedIndex: selectedDestination,
                                 onSelected: (index) {
-                                  final branch = destinations[index].branch;
-                                  if (branch == kSongsBranch) {
-                                    _goSongsHub();
-                                  } else {
-                                    _goBranch(branch);
-                                  }
+                                  _goHome(destinations[index].branch);
                                 },
                                 destinations: destinations,
                               ),
@@ -233,12 +240,7 @@ class _HosannaShellState extends ConsumerState<HosannaShell> {
                 ? _FloatingNavBar(
                     selectedIndex: selectedDestination,
                     onSelected: (index) {
-                      final branch = destinations[index].branch;
-                      if (branch == kSongsBranch) {
-                        _goSongsHub();
-                      } else {
-                        _goBranch(branch);
-                      }
+                      _goHome(destinations[index].branch);
                     },
                     destinations: destinations,
                   )
@@ -340,6 +342,7 @@ class _FloatingNavBar extends StatelessWidget {
                     for (var i = 0; i < destinations.length; i++)
                       Expanded(
                         child: _NavButton(
+                          key: ValueKey('shell-nav-${destinations[i].branch}'),
                           item: destinations[i],
                           selected: i == selectedIndex,
                           onTap: () => onSelected(i),
@@ -358,6 +361,7 @@ class _FloatingNavBar extends StatelessWidget {
 
 class _NavButton extends StatelessWidget {
   const _NavButton({
+    super.key,
     required this.item,
     required this.selected,
     required this.onTap,

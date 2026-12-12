@@ -37,6 +37,8 @@ import '../features/songs/presentation/song_detail_page.dart';
 import '../features/songs/presentation/song_editor_page.dart';
 import '../features/songs/presentation/song_library_page.dart';
 import '../shared/widgets/hosanna_logo.dart';
+import 'nav_branches.dart';
+import 'settings_controller.dart';
 import 'shell.dart';
 
 bool _isAuthRoute(String path) {
@@ -60,6 +62,9 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
       final setupComplete = ref.read(setupControllerProvider);
+      final homePath = homePathFor(
+        musicianMode: ref.read(settingsControllerProvider).musicianMode,
+      );
       final path = state.uri.path;
       final loading = auth.status == AuthStatus.loading;
       final loggedIn = auth.isAuthenticated;
@@ -80,7 +85,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       if (onAuthRoute) {
         if (!hasOrg) return '/onboarding';
-        return setupComplete ? '/songs' : '/setup';
+        return setupComplete ? homePath : '/setup';
       }
 
       if (!hasOrg) {
@@ -94,7 +99,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
 
       // Has an org + finished setup — leave the pre-app screens.
       if (path == '/onboarding' || path == '/setup' || path == '/splash') {
-        return '/songs';
+        return homePath;
       }
       return null;
     },

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/design/illustrations.dart';
+import '../../../app/nav_branches.dart';
 import '../../../app/settings_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../songs/presentation/chordpro/song_display_settings.dart';
@@ -104,7 +105,7 @@ class _SetupPageState extends ConsumerState<SetupPage> {
           display: ref.read(songDisplaySettingsProvider.notifier),
         );
     if (!mounted) return;
-    context.go('/songs');
+    context.go(homePathFor(musicianMode: role == SetupRole.musician));
   }
 
   @override

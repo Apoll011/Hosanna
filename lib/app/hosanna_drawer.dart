@@ -17,6 +17,7 @@ import '../shared/widgets/hosanna_surface.dart';
 import '../shared/widgets/sync_status_banner.dart';
 import 'design/tokens.dart';
 import 'nav_branches.dart';
+import 'settings_controller.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -92,11 +93,16 @@ class HosannaNavContent extends ConsumerWidget {
     );
     final library = ref.watch(libraryControllerProvider);
     final libraryController = ref.read(libraryControllerProvider.notifier);
+    final musicianMode = ref.watch(settingsControllerProvider).musicianMode;
     final displaySettings = ref.watch(songDisplaySettingsProvider);
     final tunerProfile = TuningProfileResolver.resolve(
       instrumentId: displaySettings.instrument,
       preference: displaySettings.currentInstrumentPreference,
     );
+    // Metronome and circle of fifths are musician tools. Keep the heading only
+    // when a non-musician still has tuner or agenda below it.
+    final showToolsSection =
+        musicianMode || tunerProfile != null || hasAgendaAccess;
     final songs = ref.watch(songsStreamProvider).valueOrNull ?? const [];
     final folders = ref.watch(foldersStreamProvider).valueOrNull ?? const [];
     final collections =
@@ -287,7 +293,7 @@ class HosannaNavContent extends ConsumerWidget {
                     ),
 
                   _RevealBlock(
-                    visible: !collapsed,
+                    visible: !collapsed && showToolsSection,
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -296,20 +302,22 @@ class HosannaNavContent extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  _NavItem(
-                    icon: LucideIcons.metronome,
-                    label: l10n.navMetronome,
-                    selected: currentBranch == kMetronomeBranch,
-                    collapsed: collapsed,
-                    onTap: () => onNavigate(kMetronomeBranch),
-                  ),
-                  _NavItem(
-                    icon: LucideIcons.disc,
-                    label: l10n.navCircleOfFifths,
-                    selected: currentBranch == kCircleOfFifthsBranch,
-                    collapsed: collapsed,
-                    onTap: () => onNavigate(kCircleOfFifthsBranch),
-                  ),
+                  if (musicianMode) ...[
+                    _NavItem(
+                      icon: LucideIcons.metronome,
+                      label: l10n.navMetronome,
+                      selected: currentBranch == kMetronomeBranch,
+                      collapsed: collapsed,
+                      onTap: () => onNavigate(kMetronomeBranch),
+                    ),
+                    _NavItem(
+                      icon: LucideIcons.disc,
+                      label: l10n.navCircleOfFifths,
+                      selected: currentBranch == kCircleOfFifthsBranch,
+                      collapsed: collapsed,
+                      onTap: () => onNavigate(kCircleOfFifthsBranch),
+                    ),
+                  ],
                   if (tunerProfile != null)
                     _NavItem(
                       icon: LucideIcons.audioLines,

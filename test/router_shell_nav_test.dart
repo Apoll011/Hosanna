@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:hosanna/app/nav_branches.dart';
 import 'package:hosanna/app/providers.dart';
 import 'package:hosanna/app/router.dart';
 import 'package:hosanna/core/auth/auth_session.dart';
@@ -19,6 +20,7 @@ import 'package:hosanna/core/sync/sync_controller.dart';
 import 'package:hosanna/features/auth/data/auth_repository.dart';
 import 'package:hosanna/features/auth/domain/auth_controller.dart';
 import 'package:hosanna/features/circle_of_fifths/presentation/circle_of_fifths_page.dart';
+import 'package:hosanna/features/services/presentation/service_list_page.dart';
 import 'package:hosanna/features/songs/presentation/song_library_page.dart';
 import 'package:hosanna/l10n/generated/app_localizations.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -250,6 +252,60 @@ void main() {
 
     expect(find.text('Reading'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    await disposeApp(tester);
+  });
+
+  testWidgets('non-musician lands on services, which leads the nav pill', (
+    tester,
+  ) async {
+    SharedPreferences.setMockInitialValues({
+      'setup.completed': true,
+      'settings.musicianMode': false,
+    });
+    await pumpApp(tester);
+
+    expect(find.byType(ServiceListPage), findsOneWidget);
+    final services = tester.getCenter(
+      find.byKey(ValueKey('shell-nav-$kServicesBranch')),
+    );
+    final songs = tester.getCenter(
+      find.byKey(ValueKey('shell-nav-$kSongsBranch')),
+    );
+    expect(services.dx, lessThan(songs.dx));
+    await disposeApp(tester);
+  });
+
+  testWidgets('non-musician drawer hides musician-only tools', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'setup.completed': true,
+      'settings.musicianMode': false,
+    });
+    await pumpApp(tester, logicalSize: const Size(390, 1200));
+    await tester.tap(find.byIcon(LucideIcons.menu));
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(find.text('All songs'), findsWidgets);
+    expect(find.byIcon(LucideIcons.audioLines), findsOneWidget);
+    expect(find.text('TOOLS'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.metronome), findsNothing);
+    expect(find.byIcon(LucideIcons.disc), findsNothing);
+    await disposeApp(tester);
+  });
+
+  testWidgets('non-musician back returns to services', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      'setup.completed': true,
+      'settings.musicianMode': false,
+    });
+    await pumpApp(tester);
+    final router = GoRouter.of(tester.element(find.byType(ServiceListPage)));
+    router.go('/metronome');
+    await pumpFrames(tester, const Duration(seconds: 1));
+    expect(find.byType(ServiceListPage), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await pumpFrames(tester, const Duration(seconds: 1));
+    expect(find.byType(ServiceListPage), findsOneWidget);
     await disposeApp(tester);
   });
 }
