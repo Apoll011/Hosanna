@@ -2,21 +2,41 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hosanna/features/notifications/domain/notification_route.dart';
 
 void main() {
-  test('assignment.requested type opens the Requests tab', () {
+  test('assignment.requested type opens the dedicated inbox', () {
     expect(
       notificationTapLocation({'type': 'assignment.requested'}),
       kAssignmentRequestsLocation,
     );
   });
 
-  test('the Auth href opens the mobile Requests tab', () {
+  test('assignment.requested keeps event and responsibility focus ids', () {
+    expect(
+      notificationTapLocation({
+        'type': 'assignment.requested',
+        'eventId': 'event-1',
+        'responsibilityId': 'resp-1',
+      }),
+      '/account/assignment-requests?eventId=event-1&responsibilityId=resp-1',
+    );
+  });
+
+  test('the Auth href opens the dedicated inbox', () {
     expect(
       notificationTapLocation({'href': '/account/assignment-requests'}),
       kAssignmentRequestsLocation,
     );
   });
 
-  test('absolute Auth URLs map their path to the mobile Requests tab', () {
+  test('the Auth href keeps its query focus ids', () {
+    expect(
+      notificationTapLocation({
+        'href': '/account/assignment-requests?eventId=event-1',
+      }),
+      '/account/assignment-requests?eventId=event-1',
+    );
+  });
+
+  test('absolute Auth URLs map their path to the dedicated inbox', () {
     expect(
       notificationTapLocation({
         'url': 'https://auth.hosanna.live/account/assignment-requests',
@@ -40,6 +60,38 @@ void main() {
     expect(
       notificationTapLocation({'href': '/events/event-1'}),
       '/agenda/event-1',
+    );
+  });
+
+  test('organization-scoped Studio links map to the Flutter agenda routes', () {
+    expect(notificationTapLocation({'href': '/grace/events'}), '/agenda');
+    expect(
+      notificationTapLocation({'href': '/grace/events/event-1'}),
+      '/agenda/event-1',
+    );
+    expect(
+      notificationTapLocation({
+        'url': 'https://studio.hosanna.live/grace/events/event-1',
+      }),
+      '/agenda/event-1',
+    );
+  });
+
+  test('unknown organization-scoped paths do not navigate', () {
+    expect(notificationTapLocation({'href': '/grace/unknown'}), isNull);
+    expect(
+      notificationTapLocation({
+        'url': 'https://studio.hosanna.live/grace/services',
+      }),
+      isNull,
+    );
+  });
+
+  test('a bare root link does not navigate to an unregistered route', () {
+    expect(notificationTapLocation({'href': '/'}), isNull);
+    expect(
+      notificationTapLocation({'url': 'https://studio.hosanna.live/'}),
+      isNull,
     );
   });
 

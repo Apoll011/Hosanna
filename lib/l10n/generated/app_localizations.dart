@@ -220,6 +220,12 @@ abstract class AppLocalizations {
   /// **'Fechar o Menu'**
   String get commonCloseDrawer;
 
+  /// No description provided for @commonGoHome.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ir para o início'**
+  String get commonGoHome;
+
   /// No description provided for @authSignIn.
   ///
   /// In pt, this message translates to:
@@ -1377,6 +1383,12 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Pedidos'**
   String get agendaTabRequests;
+
+  /// No description provided for @agendaRequestsTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedidos de atribuição'**
+  String get agendaRequestsTitle;
 
   /// No description provided for @agendaRequestsPendingSection.
   ///

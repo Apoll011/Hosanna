@@ -6,6 +6,7 @@ import '../core/analytics/analytics.dart';
 import '../core/auth/two_factor_required_exception.dart';
 import '../features/agenda/presentation/agenda_event_page.dart';
 import '../features/agenda/presentation/agenda_page.dart';
+import '../features/agenda/presentation/assignment_requests_page.dart';
 import '../features/auth/domain/auth_controller.dart';
 import '../features/auth/presentation/email_verification_page.dart';
 import '../features/auth/presentation/forgot_password_page.dart';
@@ -59,6 +60,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     initialLocation: '/splash',
     refreshListenable: refresh,
     observers: [AnalyticsRouteObserver()],
+    errorBuilder: (context, state) => _RouteErrorPage(state: state),
     redirect: (context, state) {
       final auth = ref.read(authControllerProvider);
       final setupComplete = ref.read(setupControllerProvider);
@@ -130,6 +132,13 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(path: '/onboarding', builder: (_, _) => const OnboardingPage()),
       GoRoute(path: '/setup', builder: (_, _) => const SetupPage()),
+      GoRoute(
+        path: '/account/assignment-requests',
+        builder: (_, state) => AssignmentRequestsPage(
+          focusEventId: state.uri.queryParameters['eventId'],
+          focusResponsibilityId: state.uri.queryParameters['responsibilityId'],
+        ),
+      ),
       // Branch order must match the constants in nav_branches.dart in
       // nav_branches.dart (used by the shell + sidebar).
       StatefulShellRoute.indexedStack(
@@ -392,6 +401,54 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     ],
   );
 });
+
+class _RouteErrorPage extends ConsumerWidget {
+  const _RouteErrorPage({required this.state});
+
+  final GoRouterState state;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    return Scaffold(
+      body: Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                l10n.commonError,
+                style: theme.textTheme.titleMedium,
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                state.uri.toString(),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              FilledButton(
+                onPressed: () => context.go(
+                  homePathFor(
+                    musicianMode: ref
+                        .read(settingsControllerProvider)
+                        .musicianMode,
+                  ),
+                ),
+                child: Text(l10n.commonGoHome),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 class _SplashPage extends StatelessWidget {
   const _SplashPage();

@@ -23,7 +23,14 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 /// member was assigned and submits accept/decline responses through the same
 /// endpoint the Auth app uses.
 class AssignmentRequestsTab extends ConsumerWidget {
-  const AssignmentRequestsTab({super.key});
+  const AssignmentRequestsTab({
+    super.key,
+    this.focusEventId,
+    this.focusResponsibilityId,
+  });
+
+  final String? focusEventId;
+  final String? focusResponsibilityId;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -67,7 +74,11 @@ class AssignmentRequestsTab extends ConsumerWidget {
         scrollable: true,
       );
     } else {
-      content = _RequestsList(state: state);
+      content = _RequestsList(
+        state: state,
+        focusEventId: focusEventId,
+        focusResponsibilityId: focusResponsibilityId,
+      );
     }
 
     return HosannaRefreshIndicator(
@@ -84,9 +95,21 @@ class AssignmentRequestsTab extends ConsumerWidget {
 }
 
 class _RequestsList extends ConsumerWidget {
-  const _RequestsList({required this.state});
+  const _RequestsList({
+    required this.state,
+    this.focusEventId,
+    this.focusResponsibilityId,
+  });
 
   final AssignmentRequestsState state;
+  final String? focusEventId;
+  final String? focusResponsibilityId;
+
+  bool _isFocused(AssignmentRequest request) {
+    if (focusEventId == null || request.eventId != focusEventId) return false;
+    return focusResponsibilityId == null ||
+        request.responsibilityId == focusResponsibilityId;
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -121,6 +144,7 @@ class _RequestsList extends ConsumerWidget {
           for (final request in pending) ...[
             _RequestCard(
               request: request,
+              isFocused: _isFocused(request),
               respondingStatus: state.isRespondingTo(request.key)
                   ? state.respondingStatus
                   : null,
@@ -147,6 +171,7 @@ class _RequestsList extends ConsumerWidget {
           for (final request in history) ...[
             _RequestCard(
               request: request,
+              isFocused: _isFocused(request),
               respondingStatus: null,
               isBusy: false,
               onAccept: null,
@@ -207,6 +232,7 @@ class _RequestCard extends StatelessWidget {
     required this.isBusy,
     required this.onAccept,
     required this.onDecline,
+    this.isFocused = false,
   });
 
   final AssignmentRequest request;
@@ -214,6 +240,7 @@ class _RequestCard extends StatelessWidget {
   final bool isBusy;
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
+  final bool isFocused;
 
   @override
   Widget build(BuildContext context) {
@@ -229,9 +256,16 @@ class _RequestCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(HosannaSpacing.md),
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
+        color: isFocused
+            ? scheme.primaryContainer.withValues(alpha: 0.35)
+            : scheme.surfaceContainerHighest.withValues(alpha: 0.55),
         borderRadius: HosannaRadii.card,
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.14)),
+        border: Border.all(
+          color: isFocused
+              ? scheme.primary.withValues(alpha: 0.55)
+              : scheme.outline.withValues(alpha: 0.14),
+          width: isFocused ? 1.5 : 1,
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

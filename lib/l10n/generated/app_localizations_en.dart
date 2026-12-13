@@ -71,6 +71,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonCloseDrawer => 'Close menu';
 
   @override
+  String get commonGoHome => 'Go to home page';
+
+  @override
   String get authSignIn => 'Sign In';
 
   @override
@@ -710,6 +713,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get agendaTabRequests => 'Requests';
+
+  @override
+  String get agendaRequestsTitle => 'Assignment requests';
 
   @override
   String get agendaRequestsPendingSection => 'Awaiting your response';

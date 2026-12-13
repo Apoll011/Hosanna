@@ -71,6 +71,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get commonCloseDrawer => 'Fechar o Menu';
 
   @override
+  String get commonGoHome => 'Ir para o início';
+
+  @override
   String get authSignIn => 'Iniciar Sessão';
 
   @override
@@ -714,6 +717,9 @@ class AppLocalizationsPt extends AppLocalizations {
 
   @override
   String get agendaTabRequests => 'Pedidos';
+
+  @override
+  String get agendaRequestsTitle => 'Pedidos de atribuição';
 
   @override
   String get agendaRequestsPendingSection => 'À espera de resposta';
