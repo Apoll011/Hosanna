@@ -93,7 +93,7 @@ jobs:
           serviceAccountJson: ${{ runner.temp }}/play-service-account.json
           packageName: live.hosanna.music
           releaseFiles: build/app/outputs/bundle/release/app-release.aab
-          tracks: beta
+          tracks: alpha
           status: completed
           changesNotSentForReview: false
 
