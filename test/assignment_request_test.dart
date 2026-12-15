@@ -38,6 +38,7 @@ void main() {
       'serviceName': 'Morning service',
       'responsibilityId': 'responsibility-1',
       'responsibilityName': 'Vocals',
+      'responsibilityDescription': 'Lead the vocal team for the service.',
       'responseStatus': 'accepted',
       'responseAt': '2026-12-01T12:00:00.000Z',
       'createdAt': '2026-11-01T09:00:00.000Z',
@@ -51,6 +52,10 @@ void main() {
     expect(request.eventTime, '10:30');
     expect(request.serviceName, 'Morning service');
     expect(request.responsibilityName, 'Vocals');
+    expect(
+      request.responsibilityDescription,
+      'Lead the vocal team for the service.',
+    );
     expect(request.responseStatus, AssignmentResponseStatus.accepted);
     expect(request.responseAt, '2026-12-01T12:00:00.000Z');
     expect(request.assignedByName, 'Ana Silva');

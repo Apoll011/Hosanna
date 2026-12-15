@@ -1,12 +1,8 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:intl/intl.dart';
 
 import '../../../app/design/illustrations.dart';
 import '../../../app/design/tokens.dart';
-import '../../../core/network/api_exception.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../../shared/widgets/empty_state.dart';
@@ -14,6 +10,8 @@ import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../domain/assignment_request.dart';
 import '../domain/assignment_requests_controller.dart';
+import 'assignment_request_actions.dart';
+import 'assignment_request_format.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
@@ -149,13 +147,13 @@ class _RequestsList extends ConsumerWidget {
                   ? state.respondingStatus
                   : null,
               isBusy: state.isResponding,
-              onAccept: () => _respond(
+              onAccept: () => submitAssignmentResponse(
                 context,
                 ref,
                 request,
                 AssignmentResponseStatus.accepted,
               ),
-              onDecline: () => _respond(
+              onDecline: () => submitAssignmentResponse(
                 context,
                 ref,
                 request,
@@ -188,40 +186,6 @@ class _RequestsList extends ConsumerWidget {
     await ref.read(assignmentRequestsControllerProvider.notifier).load();
     if (!context.mounted) return;
     await ref.read(syncControllerProvider.notifier).syncAll();
-  }
-
-  Future<void> _respond(
-    BuildContext context,
-    WidgetRef ref,
-    AssignmentRequest request,
-    AssignmentResponseStatus responseStatus,
-  ) async {
-    final l10n = AppLocalizations.of(context);
-    final controller = ref.read(assignmentRequestsControllerProvider.notifier);
-    try {
-      final saved = await controller.respond(request, responseStatus);
-      if (!context.mounted || saved == null) return;
-      unawaited(controller.load(silent: true));
-      unawaited(ref.read(syncControllerProvider.notifier).syncAll());
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.agendaRequestsResponseSaved)));
-    } on ApiException catch (error) {
-      if (!context.mounted) return;
-      final message = switch (error) {
-        ApiException(statusCode: 409) => l10n.agendaRequestsConflict,
-        ApiException(isNetworkError: true) => l10n.commonErrorDesc,
-        _ => l10n.agendaRequestsRespondError,
-      };
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
-      unawaited(controller.load(silent: true));
-    } catch (_) {
-      if (!context.mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.agendaRequestsRespondError)));
-    }
   }
 }
 
@@ -296,8 +260,8 @@ class _RequestCard extends StatelessWidget {
           _MetaLine(
             icon: LucideIcons.calendarDays,
             text:
-                '${_formatDate(request.eventDate, locale)}'
-                ' · ${_formatTime(request.eventTime, locale)}',
+                '${formatAssignmentDate(request.eventDate, locale)}'
+                ' · ${formatAssignmentTime(request.eventTime, locale)}',
           ),
           if (serviceName != null) ...[
             const SizedBox(height: 6),
@@ -318,7 +282,7 @@ class _RequestCard extends StatelessWidget {
             _MetaLine(
               icon: LucideIcons.checkCircle2,
               text: l10n.agendaRequestsRespondedOn(
-                _formatDate(responseAt, locale),
+                formatAssignmentDate(responseAt, locale),
               ),
             ),
           ],
@@ -552,20 +516,4 @@ class _RefreshErrorBanner extends StatelessWidget {
       ),
     );
   }
-}
-
-String _formatDate(String raw, String locale) {
-  final date = DateTime.tryParse(raw);
-  if (date == null) return raw;
-  return DateFormat.yMMMEd(locale).format(date.toLocal());
-}
-
-String _formatTime(String raw, String locale) {
-  final parts = raw.split(':');
-  if (parts.length < 2) return raw;
-  final hour = int.tryParse(parts[0]);
-  final minute = int.tryParse(parts[1]);
-  if (hour == null || minute == null) return raw;
-  final time = DateTime(2000, 1, 1, hour, minute);
-  return DateFormat.Hm(locale).format(time);
 }

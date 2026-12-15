@@ -291,6 +291,23 @@
       }
     }
   },
+  "agendaRequestTitle": "Solicitud de asignación",
+  "agendaRequestAssignedHeading": "Te han asignado",
+  "agendaRequestInvitedBy": "{name} te ha invitado a asumir una responsabilidad en un servicio.",
+  "@agendaRequestInvitedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestInvitedByPlanner": "El equipo de planificación te ha invitado a asumir una responsabilidad en un servicio.",
+  "agendaRequestYourAssignment": "Tu asignación",
+  "agendaRequestUnavailableTitle": "Asignación no disponible",
+  "agendaRequestUnavailableBody": "Esta asignación puede haber sido eliminada o reasignada, o ya no está disponible.",
+  "agendaRequestViewAll": "Ver todas las solicitudes",
+  "agendaRequestAcceptedNotice": "Aceptaste esta asignación.",
+  "agendaRequestDeclinedNotice": "Rechazaste esta asignación.",
   "navAllSongs": "Todas las canciones",
   "navFavorites": "Favoritos",
   "navRecents": "Recientes",

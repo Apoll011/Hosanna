@@ -9,6 +9,11 @@ const String kAssignmentRequestsLocation = '/account/assignment-requests';
 /// unit-testable. Returns null when the payload does not point anywhere we
 /// know how to open, so the caller simply leaves the user where they are.
 String? notificationTapLocation(Map<String, dynamic> data) {
+  final type = _firstNonEmpty([data['type']])?.toLowerCase();
+  if (type == 'assignment_removed' || type == 'assignment.removed') {
+    return '/agenda';
+  }
+
   final explicit = _firstNonEmpty([
     data['url'],
     data['link'],
@@ -34,7 +39,6 @@ String? notificationTapLocation(Map<String, dynamic> data) {
     }
   }
 
-  final type = _firstNonEmpty([data['type']])?.toLowerCase();
   final id = _firstNonEmpty([data['id'], data['songId'], data['serviceId']]);
 
   return switch (type) {

@@ -784,6 +784,40 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
+  String get agendaRequestTitle => 'Pedido de atribuição';
+
+  @override
+  String get agendaRequestAssignedHeading => 'Foi atribuído';
+
+  @override
+  String agendaRequestInvitedBy(String name) {
+    return '$name convidou-o a assumir uma responsabilidade num culto.';
+  }
+
+  @override
+  String get agendaRequestInvitedByPlanner =>
+      'A equipa de planeamento convidou-o a assumir uma responsabilidade num culto.';
+
+  @override
+  String get agendaRequestYourAssignment => 'A sua atribuição';
+
+  @override
+  String get agendaRequestUnavailableTitle => 'Atribuição indisponível';
+
+  @override
+  String get agendaRequestUnavailableBody =>
+      'Esta atribuição pode ter sido removida ou reatribuída, ou já não está disponível.';
+
+  @override
+  String get agendaRequestViewAll => 'Ver todos os pedidos';
+
+  @override
+  String get agendaRequestAcceptedNotice => 'Aceitou esta atribuição.';
+
+  @override
+  String get agendaRequestDeclinedNotice => 'Recusou esta atribuição.';
+
+  @override
   String get navAllSongs => 'Todos os cânticos';
 
   @override

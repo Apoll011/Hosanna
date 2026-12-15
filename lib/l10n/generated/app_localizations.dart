@@ -1492,6 +1492,66 @@ abstract class AppLocalizations {
   /// **'Respondido a {date}'**
   String agendaRequestsRespondedOn(String date);
 
+  /// No description provided for @agendaRequestTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pedido de atribuição'**
+  String get agendaRequestTitle;
+
+  /// No description provided for @agendaRequestAssignedHeading.
+  ///
+  /// In pt, this message translates to:
+  /// **'Foi atribuído'**
+  String get agendaRequestAssignedHeading;
+
+  /// No description provided for @agendaRequestInvitedBy.
+  ///
+  /// In pt, this message translates to:
+  /// **'{name} convidou-o a assumir uma responsabilidade num culto.'**
+  String agendaRequestInvitedBy(String name);
+
+  /// No description provided for @agendaRequestInvitedByPlanner.
+  ///
+  /// In pt, this message translates to:
+  /// **'A equipa de planeamento convidou-o a assumir uma responsabilidade num culto.'**
+  String get agendaRequestInvitedByPlanner;
+
+  /// No description provided for @agendaRequestYourAssignment.
+  ///
+  /// In pt, this message translates to:
+  /// **'A sua atribuição'**
+  String get agendaRequestYourAssignment;
+
+  /// No description provided for @agendaRequestUnavailableTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atribuição indisponível'**
+  String get agendaRequestUnavailableTitle;
+
+  /// No description provided for @agendaRequestUnavailableBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Esta atribuição pode ter sido removida ou reatribuída, ou já não está disponível.'**
+  String get agendaRequestUnavailableBody;
+
+  /// No description provided for @agendaRequestViewAll.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ver todos os pedidos'**
+  String get agendaRequestViewAll;
+
+  /// No description provided for @agendaRequestAcceptedNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitou esta atribuição.'**
+  String get agendaRequestAcceptedNotice;
+
+  /// No description provided for @agendaRequestDeclinedNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusou esta atribuição.'**
+  String get agendaRequestDeclinedNotice;
+
   /// No description provided for @navAllSongs.
   ///
   /// In pt, this message translates to:

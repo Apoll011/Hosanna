@@ -291,6 +291,23 @@
       }
     }
   },
+  "agendaRequestTitle": "Assignment request",
+  "agendaRequestAssignedHeading": "You've been assigned",
+  "agendaRequestInvitedBy": "{name} has invited you to take on a responsibility for a service.",
+  "@agendaRequestInvitedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestInvitedByPlanner": "The planning team has invited you to take on a responsibility for a service.",
+  "agendaRequestYourAssignment": "Your assignment",
+  "agendaRequestUnavailableTitle": "Assignment unavailable",
+  "agendaRequestUnavailableBody": "This assignment may have been removed, reassigned, or is no longer available.",
+  "agendaRequestViewAll": "View all requests",
+  "agendaRequestAcceptedNotice": "You accepted this assignment.",
+  "agendaRequestDeclinedNotice": "You declined this assignment.",
   "navAllSongs": "All songs",
   "navFavorites": "Favorites",
   "navRecents": "Recent",

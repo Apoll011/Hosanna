@@ -28,6 +28,7 @@ class AssignmentRequest {
     required this.createdAt,
     this.serviceId,
     this.serviceName,
+    this.responsibilityDescription,
     this.responseAt,
     this.assignedByUserId,
     this.assignedByName,
@@ -41,6 +42,7 @@ class AssignmentRequest {
   final String? serviceName;
   final String responsibilityId;
   final String responsibilityName;
+  final String? responsibilityDescription;
   final AssignmentResponseStatus responseStatus;
   final String? responseAt;
   final String createdAt;
@@ -60,6 +62,9 @@ class AssignmentRequest {
       serviceName: _nullableString(json['serviceName']),
       responsibilityId: _string(json['responsibilityId']),
       responsibilityName: _string(json['responsibilityName']),
+      responsibilityDescription: _nullableString(
+        json['responsibilityDescription'],
+      ),
       responseStatus: AssignmentResponseStatus.parse(json['responseStatus']),
       responseAt: _nullableString(json['responseAt']),
       createdAt: _string(json['createdAt']),
@@ -81,6 +86,7 @@ class AssignmentRequest {
       serviceName: serviceName,
       responsibilityId: responsibilityId,
       responsibilityName: responsibilityName,
+      responsibilityDescription: responsibilityDescription,
       responseStatus: responseStatus ?? this.responseStatus,
       responseAt: responseAt ?? this.responseAt,
       createdAt: createdAt,

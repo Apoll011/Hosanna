@@ -55,6 +55,39 @@ void main() {
     expect(notificationTapLocation(data), kAssignmentRequestsLocation);
   });
 
+  test(
+    'assignment.removed opens the events agenda without request actions',
+    () {
+      expect(
+        notificationTapLocation({
+          'type': 'assignment_removed',
+          'eventId': 'event-1',
+          'responsibilityId': 'resp-1',
+        }),
+        '/agenda',
+      );
+      expect(
+        notificationTapLocation({
+          'type': 'assignment.removed',
+          'href': 'https://auth.hosanna.live/grace/events',
+        }),
+        '/agenda',
+      );
+    },
+  );
+
+  test('organization events href for removals maps to the Flutter agenda', () {
+    expect(
+      notificationTapLocation({
+        'type': 'assignment_removed',
+        'href': '/grace/events',
+        'eventId': 'event-1',
+        'responsibilityId': 'resp-1',
+      }),
+      '/agenda',
+    );
+  });
+
   test('agenda event links map to the Flutter agenda routes', () {
     expect(notificationTapLocation({'href': '/events'}), '/agenda');
     expect(

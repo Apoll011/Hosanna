@@ -299,6 +299,23 @@
       }
     }
   },
+  "agendaRequestTitle": "Pedido de atribuição",
+  "agendaRequestAssignedHeading": "Foi atribuído",
+  "agendaRequestInvitedBy": "{name} convidou-o a assumir uma responsabilidade num culto.",
+  "@agendaRequestInvitedBy": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "agendaRequestInvitedByPlanner": "A equipa de planeamento convidou-o a assumir uma responsabilidade num culto.",
+  "agendaRequestYourAssignment": "A sua atribuição",
+  "agendaRequestUnavailableTitle": "Atribuição indisponível",
+  "agendaRequestUnavailableBody": "Esta atribuição pode ter sido removida ou reatribuída, ou já não está disponível.",
+  "agendaRequestViewAll": "Ver todos os pedidos",
+  "agendaRequestAcceptedNotice": "Aceitou esta atribuição.",
+  "agendaRequestDeclinedNotice": "Recusou esta atribuição.",
   "navAllSongs": "Todos os cânticos",
   "navFavorites": "Favoritos",
   "navRecents": "Recentes",

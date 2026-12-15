@@ -779,6 +779,40 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get agendaRequestTitle => 'Assignment request';
+
+  @override
+  String get agendaRequestAssignedHeading => 'You\'ve been assigned';
+
+  @override
+  String agendaRequestInvitedBy(String name) {
+    return '$name has invited you to take on a responsibility for a service.';
+  }
+
+  @override
+  String get agendaRequestInvitedByPlanner =>
+      'The planning team has invited you to take on a responsibility for a service.';
+
+  @override
+  String get agendaRequestYourAssignment => 'Your assignment';
+
+  @override
+  String get agendaRequestUnavailableTitle => 'Assignment unavailable';
+
+  @override
+  String get agendaRequestUnavailableBody =>
+      'This assignment may have been removed, reassigned, or is no longer available.';
+
+  @override
+  String get agendaRequestViewAll => 'View all requests';
+
+  @override
+  String get agendaRequestAcceptedNotice => 'You accepted this assignment.';
+
+  @override
+  String get agendaRequestDeclinedNotice => 'You declined this assignment.';
+
+  @override
   String get navAllSongs => 'All songs';
 
   @override

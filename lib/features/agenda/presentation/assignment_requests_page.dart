@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../app/nav_branches.dart';
 import '../../../app/settings_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import 'assignment_request_detail.dart';
 import 'assignment_requests_tab.dart';
 
 class AssignmentRequestsPage extends ConsumerWidget {
@@ -21,6 +22,9 @@ class AssignmentRequestsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
+    final eventId = focusEventId?.trim() ?? '';
+    final responsibilityId = focusResponsibilityId?.trim() ?? '';
+    final isDetail = eventId.isNotEmpty && responsibilityId.isNotEmpty;
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -38,12 +42,19 @@ class AssignmentRequestsPage extends ConsumerWidget {
             );
           },
         ),
-        title: Text(l10n.agendaRequestsTitle),
+        title: Text(
+          isDetail ? l10n.agendaRequestTitle : l10n.agendaRequestsTitle,
+        ),
       ),
-      body: AssignmentRequestsTab(
-        focusEventId: focusEventId,
-        focusResponsibilityId: focusResponsibilityId,
-      ),
+      body: isDetail
+          ? AssignmentRequestDetail(
+              eventId: eventId,
+              responsibilityId: responsibilityId,
+            )
+          : AssignmentRequestsTab(
+              focusEventId: focusEventId,
+              focusResponsibilityId: focusResponsibilityId,
+            ),
     );
   }
 }
