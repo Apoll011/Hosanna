@@ -169,6 +169,7 @@ class _DetailContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final l10n = AppLocalizations.of(context);
     final isPending = request.responseStatus.isPending;
 
@@ -176,7 +177,7 @@ class _DetailContent extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: EdgeInsets.fromLTRB(
         16,
-        16,
+        28,
         16,
         24 + MediaQuery.paddingOf(context).bottom,
       ),
@@ -191,11 +192,13 @@ class _DetailContent extends StatelessWidget {
         _DetailHeader(request: request),
         const SizedBox(height: 28),
         _EventCard(request: request),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
         Text(
           l10n.agendaRequestYourAssignment,
           style: theme.textTheme.titleSmall?.copyWith(
             fontWeight: FontWeight.w700,
+            fontSize: 17,
+            color: scheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 10),
@@ -263,13 +266,13 @@ class _DetailHeader extends StatelessWidget {
     return Column(
       children: [
         Container(
-          width: 72,
-          height: 72,
+          width: 64,
+          height: 64,
           decoration: BoxDecoration(
-            color: scheme.primary,
-            shape: BoxShape.circle,
+            color: scheme.primaryContainer,
+            borderRadius: BorderRadius.circular(20),
           ),
-          child: Icon(LucideIcons.mailCheck, size: 32, color: scheme.onPrimary),
+          child: Icon(LucideIcons.userPlus, size: 30, color: scheme.primary),
         ),
         const SizedBox(height: 20),
         Text(
@@ -277,14 +280,15 @@ class _DetailHeader extends StatelessWidget {
           textAlign: TextAlign.center,
           style: theme.textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w700,
-            height: 1.2,
+            fontSize: 26,
+            height: 1.15,
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         Text(
           subtitle,
           textAlign: TextAlign.center,
-          style: theme.textTheme.bodyMedium?.copyWith(
+          style: theme.textTheme.bodyLarge?.copyWith(
             color: scheme.onSurfaceVariant,
             height: 1.45,
           ),
@@ -314,8 +318,7 @@ class _EventCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: HosannaRadii.card,
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.18)),
-        boxShadow: HosannaElevation.card(theme.brightness),
+        border: Border.all(color: scheme.outline.withValues(alpha: 0.22)),
       ),
       child: Material(
         color: Colors.transparent,
@@ -346,24 +349,17 @@ class _EventCard extends StatelessWidget {
                     children: [
                       Text(
                         request.eventTitle,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          fontWeight: FontWeight.w600,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 3),
-                      Text(
-                        dateTime,
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
+                      const SizedBox(height: 4),
+                      _MetaLine(icon: LucideIcons.calendarDays, text: dateTime),
                       if (serviceName != null && serviceName.isNotEmpty) ...[
-                        const SizedBox(height: 2),
-                        Text(
-                          l10n.agendaRequestsService(serviceName),
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
+                        const SizedBox(height: 4),
+                        _MetaLine(
+                          icon: LucideIcons.church,
+                          text: l10n.agendaRequestsService(serviceName),
                         ),
                       ],
                     ],
@@ -372,7 +368,7 @@ class _EventCard extends StatelessWidget {
                 const SizedBox(width: 8),
                 Icon(
                   LucideIcons.chevronRight,
-                  size: 18,
+                  size: 20,
                   color: scheme.onSurfaceVariant,
                 ),
               ],
@@ -401,22 +397,21 @@ class _AssignmentCard extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: HosannaRadii.card,
-        border: Border.all(color: scheme.outline.withValues(alpha: 0.18)),
-        boxShadow: HosannaElevation.card(theme.brightness),
+        border: Border.all(color: scheme.outline.withValues(alpha: 0.22)),
       ),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 44,
-            height: 44,
+            width: 48,
+            height: 48,
             decoration: BoxDecoration(
               color: scheme.primaryContainer,
-              borderRadius: BorderRadius.circular(12),
+              shape: BoxShape.circle,
             ),
             child: Icon(
-              LucideIcons.clipboardList,
-              size: 22,
+              _responsibilityIcon(request),
+              size: 24,
               color: scheme.primary,
             ),
           ),
@@ -435,7 +430,7 @@ class _AssignmentCard extends StatelessWidget {
                   const SizedBox(height: 4),
                   Text(
                     description,
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
                       color: scheme.onSurfaceVariant,
                       height: 1.4,
                     ),
@@ -448,6 +443,58 @@ class _AssignmentCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _MetaLine extends StatelessWidget {
+  const _MetaLine({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 15, color: scheme.onSurfaceVariant),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: scheme.onSurfaceVariant,
+              height: 1.3,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+IconData _responsibilityIcon(AssignmentRequest request) {
+  final text =
+      '${request.responsibilityName} ${request.responsibilityDescription ?? ''}'
+          .toLowerCase();
+  const musicTerms = [
+    'music',
+    'músic',
+    'música',
+    'band',
+    'vocal',
+    'worship',
+    'choir',
+    'coro',
+    'canto',
+    'song',
+  ];
+  if (musicTerms.any(text.contains)) return LucideIcons.music;
+  return LucideIcons.clipboardList;
 }
 
 class _AnsweredNotice extends StatelessWidget {
@@ -535,54 +582,61 @@ class _ResponseBar extends StatelessWidget {
     final accepting = respondingStatus == AssignmentResponseStatus.accepted;
     final declining = respondingStatus == AssignmentResponseStatus.declined;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(
-          top: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.7)),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: FilledButton(
-                  onPressed: isBusy ? null : onAccept,
-                  child: _ButtonLabel(
-                    label: accepting
-                        ? l10n.agendaRequestsSaving
-                        : l10n.agendaRequestsAccept,
-                    loading: accepting,
-                    indicatorColor: scheme.onPrimary,
-                  ),
-                ),
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(HosannaRadii.md),
+    );
+    final buttonTextStyle = theme.textTheme.titleMedium?.copyWith(
+      fontWeight: FontWeight.w700,
+      fontSize: 16,
+    );
+
+    return SafeArea(
+      top: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            FilledButton(
+              onPressed: isBusy ? null : onAccept,
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                shape: buttonShape,
+                textStyle: buttonTextStyle,
               ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                height: 50,
-                child: OutlinedButton(
-                  onPressed: isBusy ? null : onDecline,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: scheme.error,
-                  ),
-                  child: _ButtonLabel(
-                    label: declining
-                        ? l10n.agendaRequestsSaving
-                        : l10n.agendaRequestsDecline,
-                    loading: declining,
-                    indicatorColor: scheme.error,
-                  ),
-                ),
+              child: _ButtonLabel(
+                icon: LucideIcons.check,
+                label: accepting
+                    ? l10n.agendaRequestsSaving
+                    : l10n.agendaRequestsAccept,
+                loading: accepting,
+                indicatorColor: scheme.onPrimary,
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 10),
+            OutlinedButton(
+              onPressed: isBusy ? null : onDecline,
+              style: OutlinedButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                foregroundColor: scheme.primary,
+                side: BorderSide(
+                  color: scheme.primary.withValues(alpha: 0.6),
+                  width: 1.2,
+                ),
+                shape: buttonShape,
+                textStyle: buttonTextStyle,
+              ),
+              child: _ButtonLabel(
+                icon: LucideIcons.x,
+                label: declining
+                    ? l10n.agendaRequestsSaving
+                    : l10n.agendaRequestsDecline,
+                loading: declining,
+                indicatorColor: scheme.primary,
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -591,32 +645,39 @@ class _ResponseBar extends StatelessWidget {
 
 class _ButtonLabel extends StatelessWidget {
   const _ButtonLabel({
+    required this.icon,
     required this.label,
     required this.loading,
     required this.indicatorColor,
   });
 
+  final IconData icon;
   final String label;
   final bool loading;
   final Color indicatorColor;
 
   @override
   Widget build(BuildContext context) {
-    if (!loading) return Text(label);
+    if (loading) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 18,
+            height: 18,
+            child: CircularProgressIndicator(
+              strokeWidth: 2,
+              color: indicatorColor,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(label),
+        ],
+      );
+    }
     return Row(
       mainAxisSize: MainAxisSize.min,
-      children: [
-        SizedBox(
-          width: 18,
-          height: 18,
-          child: CircularProgressIndicator(
-            strokeWidth: 2,
-            color: indicatorColor,
-          ),
-        ),
-        const SizedBox(width: 8),
-        Text(label),
-      ],
+      children: [Icon(icon, size: 21), const SizedBox(width: 8), Text(label)],
     );
   }
 }

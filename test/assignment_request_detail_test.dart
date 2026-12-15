@@ -16,6 +16,7 @@ import 'package:hosanna/features/agenda/domain/assignment_request.dart';
 import 'package:hosanna/features/agenda/domain/assignment_requests_controller.dart';
 import 'package:hosanna/features/agenda/presentation/assignment_requests_page.dart';
 import 'package:hosanna/l10n/generated/app_localizations.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'test_pump.dart';
@@ -163,8 +164,12 @@ void main() {
     expect(find.text('Your assignment'), findsOneWidget);
     expect(find.text('Vocals'), findsOneWidget);
     expect(find.text('Lead the vocal team.'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.userPlus), findsOneWidget);
+    expect(find.byIcon(LucideIcons.music), findsOneWidget);
     expect(find.widgetWithText(FilledButton, 'Accept'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, 'Decline'), findsOneWidget);
+    expect(find.byIcon(LucideIcons.check), findsOneWidget);
+    expect(find.byIcon(LucideIcons.x), findsOneWidget);
   });
 
   testWidgets('missing focus ids keep the request inbox list', (tester) async {
