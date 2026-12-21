@@ -910,6 +910,19 @@ class _ServiceTab extends ConsumerWidget {
             ),
           ),
         ],
+        if (section != 'pedal' && !settings.musicianMode) ...[
+          const SizedBox(height: 12),
+          _Card(
+            child: _SwitchRow(
+              icon: LucideIcons.list,
+              iconColor: theme.colorScheme.onSurfaceVariant,
+              title: l10n.settingsMinimalLeaderView,
+              subtitle: l10n.settingsMinimalLeaderViewDesc,
+              value: settings.minimalLeaderView,
+              onChanged: settingsController.setMinimalLeaderView,
+            ),
+          ),
+        ],
         if (section != 'pedal') ...[
           const SizedBox(height: 12),
           _Card(

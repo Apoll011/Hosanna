@@ -3304,6 +3304,12 @@ abstract class AppLocalizations {
   /// **'Notas'**
   String get servicesNotes;
 
+  /// No description provided for @servicesTabElements.
+  ///
+  /// In pt, this message translates to:
+  /// **'Elementos'**
+  String get servicesTabElements;
+
   /// No description provided for @servicesGeneralNotes.
   ///
   /// In pt, this message translates to:
@@ -4737,6 +4743,18 @@ abstract class AppLocalizations {
   /// In pt, this message translates to:
   /// **'Em tablets, mantém a ordem do culto visível ao lado do item atual nos modos músico e não músico.'**
   String get settingsServiceOrderSidePanelDesc;
+
+  /// No description provided for @settingsMinimalLeaderView.
+  ///
+  /// In pt, this message translates to:
+  /// **'Vista mínima de líder'**
+  String get settingsMinimalLeaderView;
+
+  /// No description provided for @settingsMinimalLeaderViewDesc.
+  ///
+  /// In pt, this message translates to:
+  /// **'Abre os cultos não músico num momento de cada vez, como o Modo Líder do Planning. Desativado mostra a vista completa da ordem do culto.'**
+  String get settingsMinimalLeaderViewDesc;
 
   /// No description provided for @servicesCollapseOrderPanel.
   ///

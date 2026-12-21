@@ -1797,6 +1797,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get servicesNotes => 'Notas';
 
   @override
+  String get servicesTabElements => 'Elementos';
+
+  @override
   String get servicesGeneralNotes => 'Notas generales';
 
   @override
@@ -2550,6 +2553,13 @@ class AppLocalizationsEs extends AppLocalizations {
   @override
   String get settingsServiceOrderSidePanelDesc =>
       'En tablets, mantiene el orden del servicio visible junto al elemento actual en los modos músico y no músico.';
+
+  @override
+  String get settingsMinimalLeaderView => 'Vista mínima de líder';
+
+  @override
+  String get settingsMinimalLeaderViewDesc =>
+      'Abre los servicios no músico en un momento cada vez, como el Modo Líder de Planning. Desactivado muestra la vista completa del orden del servicio.';
 
   @override
   String get servicesCollapseOrderPanel => 'Contraer panel del orden';

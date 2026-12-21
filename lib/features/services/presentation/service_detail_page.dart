@@ -15,6 +15,7 @@ import '../../songs/presentation/song_reader.dart';
 import '../../songs/presentation/song_toolbar.dart';
 import '../data/service_repository.dart';
 import '../data/service_notes_watch.dart';
+import 'minimal_leader_view_page.dart';
 import 'service_element_meta.dart';
 import 'service_order_page.dart';
 import 'widgets/horizontal_swipe_navigator.dart';
@@ -24,7 +25,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Entry point for a service. Honours [AppSettings.musicianMode]: musician
 /// view opens the first song with a drawer order; otherwise the run-of-show
-/// [ServiceOrderPage] is shown.
+/// [ServiceOrderPage] or [MinimalLeaderViewPage] is shown.
 class ServiceDetailPage extends ConsumerStatefulWidget {
   const ServiceDetailPage({super.key, required this.serviceId});
 
@@ -51,9 +52,11 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
 
   @override
   Widget build(BuildContext context) {
-    final musicianMode = ref.watch(settingsControllerProvider).musicianMode;
-    if (!musicianMode) {
-      return ServiceOrderPage(serviceId: widget.serviceId);
+    final settings = ref.watch(settingsControllerProvider);
+    if (!settings.musicianMode) {
+      return settings.minimalLeaderView
+          ? MinimalLeaderViewPage(serviceId: widget.serviceId)
+          : ServiceOrderPage(serviceId: widget.serviceId);
     }
 
     final l10n = AppLocalizations.of(context);

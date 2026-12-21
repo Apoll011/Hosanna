@@ -17,6 +17,7 @@ class AppSettings {
     this.syncAnnotations = false,
     this.analyticsEnabled = false,
     this.serviceOrderSidePanel = false,
+    this.minimalLeaderView = false,
     this.pedalEnabled = true,
     this.pedalActionMode = PedalActionMode.navigateSongs,
     this.pedalPreset = PedalPreset.universal,
@@ -45,6 +46,10 @@ class AppSettings {
   /// Non-musician tablet layout: keep the service order visible in a side rail.
   final bool serviceOrderSidePanel;
 
+  /// Non-musician service view: focused one-element viewer instead of the
+  /// complete service order flow.
+  final bool minimalLeaderView;
+
   /// Whether Bluetooth HID page-turner pedals drive prev/next.
   final bool pedalEnabled;
 
@@ -72,6 +77,7 @@ class AppSettings {
     bool? syncAnnotations,
     bool? analyticsEnabled,
     bool? serviceOrderSidePanel,
+    bool? minimalLeaderView,
     bool? pedalEnabled,
     PedalActionMode? pedalActionMode,
     PedalPreset? pedalPreset,
@@ -90,6 +96,7 @@ class AppSettings {
       analyticsEnabled: analyticsEnabled ?? this.analyticsEnabled,
       serviceOrderSidePanel:
           serviceOrderSidePanel ?? this.serviceOrderSidePanel,
+      minimalLeaderView: minimalLeaderView ?? this.minimalLeaderView,
       pedalEnabled: pedalEnabled ?? this.pedalEnabled,
       pedalActionMode: pedalActionMode ?? this.pedalActionMode,
       pedalPreset: pedalPreset ?? this.pedalPreset,
@@ -116,6 +123,7 @@ class SettingsController extends StateNotifier<AppSettings> {
   static const _syncAnnotation = 'settings.syncAnnotation';
   static const _analyticsEnabledKey = 'settings.analyticsEnabled';
   static const _serviceOrderSidePanelKey = 'settings.serviceOrderSidePanel';
+  static const _minimalLeaderViewKey = 'settings.minimalLeaderView';
   static const _pedalEnabledKey = 'settings.pedalEnabled';
   static const _pedalActionModeKey = 'settings.pedalActionMode';
   static const _pedalPresetKey = 'settings.pedalPreset';
@@ -134,6 +142,7 @@ class SettingsController extends StateNotifier<AppSettings> {
       syncAnnotations: _prefs.getBool(_syncAnnotation) ?? true,
       analyticsEnabled: _prefs.getBool(_analyticsEnabledKey) ?? false,
       serviceOrderSidePanel: _prefs.getBool(_serviceOrderSidePanelKey) ?? false,
+      minimalLeaderView: _prefs.getBool(_minimalLeaderViewKey) ?? false,
       pedalEnabled: _prefs.getBool(_pedalEnabledKey) ?? true,
       pedalActionMode: pedalActionModeFromName(
         _prefs.getString(_pedalActionModeKey),
@@ -195,6 +204,11 @@ class SettingsController extends StateNotifier<AppSettings> {
   void setServiceOrderSidePanel(bool value) {
     state = state.copyWith(serviceOrderSidePanel: value);
     _prefs.setBool(_serviceOrderSidePanelKey, value);
+  }
+
+  void setMinimalLeaderView(bool value) {
+    state = state.copyWith(minimalLeaderView: value);
+    _prefs.setBool(_minimalLeaderViewKey, value);
   }
 
   void setPedalEnabled(bool value) {

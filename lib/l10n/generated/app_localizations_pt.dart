@@ -1794,6 +1794,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get servicesNotes => 'Notas';
 
   @override
+  String get servicesTabElements => 'Elementos';
+
+  @override
   String get servicesGeneralNotes => 'Notas gerais';
 
   @override
@@ -2547,6 +2550,13 @@ class AppLocalizationsPt extends AppLocalizations {
   @override
   String get settingsServiceOrderSidePanelDesc =>
       'Em tablets, mantém a ordem do culto visível ao lado do item atual nos modos músico e não músico.';
+
+  @override
+  String get settingsMinimalLeaderView => 'Vista mínima de líder';
+
+  @override
+  String get settingsMinimalLeaderViewDesc =>
+      'Abre os cultos não músico num momento de cada vez, como o Modo Líder do Planning. Desativado mostra a vista completa da ordem do culto.';
 
   @override
   String get servicesCollapseOrderPanel => 'Recolher painel da ordem';
