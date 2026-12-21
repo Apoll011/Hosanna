@@ -11,7 +11,9 @@ class ServiceRepository {
 
   Stream<List<ServiceRow>> watchServices() {
     return (_db.select(_db.services)
-          ..where((t) => t.isDeleted.equals(false))
+          ..where(
+            (t) => t.isDeleted.equals(false) & t.draft.equals(false),
+          )
           ..orderBy([(t) => OrderingTerm.desc(t.date)]))
         .watch();
   }

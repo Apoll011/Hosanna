@@ -4,6 +4,7 @@ import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hosanna/core/db/database.dart';
 import 'package:hosanna/core/sync/adapters.dart';
+import 'package:hosanna/features/services/data/service_repository.dart';
 
 void main() {
   test('v2 collections table without song_count is migrated', () async {
@@ -42,6 +43,83 @@ void main() {
     expect(rows, hasLength(1));
     expect(rows.single.name, 'Sunday Set');
     expect(rows.single.songIds, ['s1']);
+  });
+
+  test('v7 services table without draft is migrated', () async {
+    final dir = Directory.systemTemp.createTempSync('hosanna_migration');
+    final file = File('${dir.path}/hosanna.db');
+    addTearDown(() => dir.deleteSync(recursive: true));
+
+    final current = AppDatabase(NativeDatabase(file));
+    await current.into(current.services).insert(
+      ServicesCompanion.insert(
+        id: 'svc-existing',
+        name: 'Existing Service',
+        date: '2026-12-01',
+        createdAt: '2026-12-01T00:00:00.000Z',
+        updatedAt: '2026-12-01T00:00:00.000Z',
+      ),
+    );
+    await current.customStatement('ALTER TABLE services DROP COLUMN draft');
+    await current.customStatement('PRAGMA user_version = 7');
+    await current.close();
+
+    final db = AppDatabase(NativeDatabase(file));
+    addTearDown(() => db.close());
+
+    final existing = await db.select(db.services).getSingle();
+    expect(existing.draft, isFalse);
+
+    final adapter = ServiceReplicationAdapter(db);
+    await adapter.upsertFromWire([
+      {
+        'id': 'svc-draft',
+        'name': 'Draft Service',
+        'date': '2026-12-08',
+        'notes': '',
+        'elements': <Map<String, dynamic>>[],
+        'archived': false,
+        'draft': true,
+        'createdAt': '2026-12-02T00:00:00.000Z',
+        'updatedAt': '2026-12-02T00:00:00.000Z',
+        'isDeleted': false,
+        'purgeAt': null,
+        '_deleted': false,
+      },
+    ]);
+
+    final draft = await (db.select(
+      db.services,
+    )..where((t) => t.id.equals('svc-draft'))).getSingle();
+    expect(draft.draft, isTrue);
+  });
+
+  test('service list hides unpublished drafts', () async {
+    final db = AppDatabase(NativeDatabase.memory());
+    addTearDown(() => db.close());
+
+    final adapter = ServiceReplicationAdapter(db);
+    Map<String, dynamic> wire(String id, {required bool draft}) => {
+      'id': id,
+      'name': id,
+      'date': '2026-12-01',
+      'notes': '',
+      'elements': <Map<String, dynamic>>[],
+      'archived': false,
+      'draft': draft,
+      'createdAt': '2026-12-01T00:00:00.000Z',
+      'updatedAt': '2026-12-01T00:00:00.000Z',
+      'isDeleted': false,
+      'purgeAt': null,
+      '_deleted': false,
+    };
+    await adapter.upsertFromWire([
+      wire('published', draft: false),
+      wire('draft', draft: true),
+    ]);
+
+    final services = await ServiceRepository(db).watchServices().first;
+    expect(services.map((s) => s.id), ['published']);
   });
 
   test(

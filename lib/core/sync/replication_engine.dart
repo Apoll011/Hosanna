@@ -254,6 +254,12 @@ class ReplicationEngine {
     await clearLegacyCheckpoints();
   }
 
+  /// Drops one resource cursor so its next pull starts from scratch.
+  Future<void> clearCheckpoint(String resource) async {
+    await prefs.remove(_checkpointKey(resource));
+    await prefs.remove(_legacyCheckpointKey(resource));
+  }
+
   /// Removes pre-org-scoped checkpoint keys. Safe to call repeatedly; used to
   /// heal installs that advanced a global cursor while local rows were gone.
   Future<void> clearLegacyCheckpoints() async {

@@ -198,6 +198,7 @@ class Services extends Table with SyncMetadata {
       .map(const ServiceElementListConverter())
       .withDefault(const Constant('[]'))();
   BoolColumn get archived => boolean().withDefault(const Constant(false))();
+  BoolColumn get draft => boolean().withDefault(const Constant(false))();
   TextColumn get createdAt => text()();
   TextColumn get updatedAt => text()();
 

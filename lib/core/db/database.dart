@@ -28,7 +28,7 @@ class AppDatabase extends _$AppDatabase {
   }
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -87,6 +87,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 7) {
         await m.createTable(responsibilityDefinitions);
+      }
+      if (from < 8 && !await _hasColumn('services', 'draft')) {
+        await m.addColumn(services, services.draft);
       }
     },
   );

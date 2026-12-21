@@ -1741,6 +1741,19 @@ class $ServicesTable extends Services
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _draftMeta = const VerificationMeta('draft');
+  @override
+  late final GeneratedColumn<bool> draft = GeneratedColumn<bool>(
+    'draft',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("draft" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1775,6 +1788,7 @@ class $ServicesTable extends Services
     notes,
     elements,
     archived,
+    draft,
     createdAt,
     updatedAt,
   ];
@@ -1850,6 +1864,12 @@ class $ServicesTable extends Services
         archived.isAcceptableOrUnknown(data['archived']!, _archivedMeta),
       );
     }
+    if (data.containsKey('draft')) {
+      context.handle(
+        _draftMeta,
+        draft.isAcceptableOrUnknown(data['draft']!, _draftMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1917,6 +1937,10 @@ class $ServicesTable extends Services
         DriftSqlType.bool,
         data['${effectivePrefix}archived'],
       )!,
+      draft: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}draft'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}created_at'],
@@ -1948,6 +1972,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
   final String? notes;
   final List<ServiceElement> elements;
   final bool archived;
+  final bool draft;
   final String createdAt;
   final String updatedAt;
   const ServiceRow({
@@ -1961,6 +1986,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
     this.notes,
     required this.elements,
     required this.archived,
+    required this.draft,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1987,6 +2013,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
       );
     }
     map['archived'] = Variable<bool>(archived);
+    map['draft'] = Variable<bool>(draft);
     map['created_at'] = Variable<String>(createdAt);
     map['updated_at'] = Variable<String>(updatedAt);
     return map;
@@ -2010,6 +2037,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
           : Value(notes),
       elements: Value(elements),
       archived: Value(archived),
+      draft: Value(draft),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -2031,6 +2059,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
       notes: serializer.fromJson<String?>(json['notes']),
       elements: serializer.fromJson<List<ServiceElement>>(json['elements']),
       archived: serializer.fromJson<bool>(json['archived']),
+      draft: serializer.fromJson<bool>(json['draft']),
       createdAt: serializer.fromJson<String>(json['createdAt']),
       updatedAt: serializer.fromJson<String>(json['updatedAt']),
     );
@@ -2049,6 +2078,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
       'notes': serializer.toJson<String?>(notes),
       'elements': serializer.toJson<List<ServiceElement>>(elements),
       'archived': serializer.toJson<bool>(archived),
+      'draft': serializer.toJson<bool>(draft),
       'createdAt': serializer.toJson<String>(createdAt),
       'updatedAt': serializer.toJson<String>(updatedAt),
     };
@@ -2065,6 +2095,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
     Value<String?> notes = const Value.absent(),
     List<ServiceElement>? elements,
     bool? archived,
+    bool? draft,
     String? createdAt,
     String? updatedAt,
   }) => ServiceRow(
@@ -2080,6 +2111,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
     notes: notes.present ? notes.value : this.notes,
     elements: elements ?? this.elements,
     archived: archived ?? this.archived,
+    draft: draft ?? this.draft,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -2097,6 +2129,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
       notes: data.notes.present ? data.notes.value : this.notes,
       elements: data.elements.present ? data.elements.value : this.elements,
       archived: data.archived.present ? data.archived.value : this.archived,
+      draft: data.draft.present ? data.draft.value : this.draft,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -2115,6 +2148,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
           ..write('notes: $notes, ')
           ..write('elements: $elements, ')
           ..write('archived: $archived, ')
+          ..write('draft: $draft, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -2133,6 +2167,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
     notes,
     elements,
     archived,
+    draft,
     createdAt,
     updatedAt,
   );
@@ -2150,6 +2185,7 @@ class ServiceRow extends DataClass implements Insertable<ServiceRow> {
           other.notes == this.notes &&
           other.elements == this.elements &&
           other.archived == this.archived &&
+          other.draft == this.draft &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -2165,6 +2201,7 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
   final Value<String?> notes;
   final Value<List<ServiceElement>> elements;
   final Value<bool> archived;
+  final Value<bool> draft;
   final Value<String> createdAt;
   final Value<String> updatedAt;
   final Value<int> rowid;
@@ -2179,6 +2216,7 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
     this.notes = const Value.absent(),
     this.elements = const Value.absent(),
     this.archived = const Value.absent(),
+    this.draft = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2194,6 +2232,7 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
     this.notes = const Value.absent(),
     this.elements = const Value.absent(),
     this.archived = const Value.absent(),
+    this.draft = const Value.absent(),
     required String createdAt,
     required String updatedAt,
     this.rowid = const Value.absent(),
@@ -2213,6 +2252,7 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
     Expression<String>? notes,
     Expression<String>? elements,
     Expression<bool>? archived,
+    Expression<bool>? draft,
     Expression<String>? createdAt,
     Expression<String>? updatedAt,
     Expression<int>? rowid,
@@ -2228,6 +2268,7 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
       if (notes != null) 'notes': notes,
       if (elements != null) 'elements': elements,
       if (archived != null) 'archived': archived,
+      if (draft != null) 'draft': draft,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -2245,6 +2286,7 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
     Value<String?>? notes,
     Value<List<ServiceElement>>? elements,
     Value<bool>? archived,
+    Value<bool>? draft,
     Value<String>? createdAt,
     Value<String>? updatedAt,
     Value<int>? rowid,
@@ -2260,6 +2302,7 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
       notes: notes ?? this.notes,
       elements: elements ?? this.elements,
       archived: archived ?? this.archived,
+      draft: draft ?? this.draft,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -2301,6 +2344,9 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
     if (archived.present) {
       map['archived'] = Variable<bool>(archived.value);
     }
+    if (draft.present) {
+      map['draft'] = Variable<bool>(draft.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<String>(createdAt.value);
     }
@@ -2326,6 +2372,7 @@ class ServicesCompanion extends UpdateCompanion<ServiceRow> {
           ..write('notes: $notes, ')
           ..write('elements: $elements, ')
           ..write('archived: $archived, ')
+          ..write('draft: $draft, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -5763,6 +5810,7 @@ typedef $$ServicesTableCreateCompanionBuilder = ServicesCompanion Function({
   Value<String?> notes,
   Value<List<ServiceElement>> elements,
   Value<bool> archived,
+  Value<bool> draft,
   required String createdAt,
   required String updatedAt,
   Value<int> rowid,
@@ -5778,6 +5826,7 @@ typedef $$ServicesTableUpdateCompanionBuilder = ServicesCompanion Function({
   Value<String?> notes,
   Value<List<ServiceElement>> elements,
   Value<bool> archived,
+  Value<bool> draft,
   Value<String> createdAt,
   Value<String> updatedAt,
   Value<int> rowid,
@@ -5844,6 +5893,11 @@ class $$ServicesTableFilterComposer
 
   ColumnFilters<bool> get archived => $composableBuilder(
     column: $table.archived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get draft => $composableBuilder(
+    column: $table.draft,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5917,6 +5971,11 @@ class $$ServicesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<bool> get draft => $composableBuilder(
+    column: $table.draft,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -5969,6 +6028,9 @@ class $$ServicesTableAnnotationComposer
   GeneratedColumn<bool> get archived =>
       $composableBuilder(column: $table.archived, builder: (column) => column);
 
+  GeneratedColumn<bool> get draft =>
+      $composableBuilder(column: $table.draft, builder: (column) => column);
+
   GeneratedColumn<String> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -6017,6 +6079,7 @@ class $$ServicesTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<List<ServiceElement>> elements = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<bool> draft = const Value.absent(),
                 Value<String> createdAt = const Value.absent(),
                 Value<String> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6031,6 +6094,7 @@ class $$ServicesTableTableManager
                 notes: notes,
                 elements: elements,
                 archived: archived,
+                draft: draft,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -6047,6 +6111,7 @@ class $$ServicesTableTableManager
                 Value<String?> notes = const Value.absent(),
                 Value<List<ServiceElement>> elements = const Value.absent(),
                 Value<bool> archived = const Value.absent(),
+                Value<bool> draft = const Value.absent(),
                 required String createdAt,
                 required String updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -6061,6 +6126,7 @@ class $$ServicesTableTableManager
                 notes: notes,
                 elements: elements,
                 archived: archived,
+                draft: draft,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

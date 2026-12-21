@@ -54,6 +54,8 @@ class SyncController extends StateNotifier<SyncState> {
   /// wipe+pull once so a leftover global cursor cannot keep hiding older rows.
   static const _checkpointSchemeKey = 'sync.checkpointScheme';
   static const _checkpointSchemeVersion = 2;
+  static const _serviceDraftSchemeKey = 'sync.serviceDraftScheme';
+  static const _serviceDraftSchemeVersion = 1;
 
   final ReplicationEngine _engine;
   final SharedPreferences _prefs;
@@ -173,6 +175,10 @@ class SyncController extends StateNotifier<SyncState> {
       _engine.bindOrganization(orgId);
     }
     await _engine.clearLegacyCheckpoints();
+    if (orgId != null &&
+        _prefs.getInt(_serviceDraftSchemeKey) != _serviceDraftSchemeVersion) {
+      await _engine.clearCheckpoint('services');
+    }
 
     // Checkpoint without rows = cursor advanced while the DB was empty. Drop
     // the cursor and pull from scratch rather than only fetching "newer" docs.
@@ -193,6 +199,10 @@ class SyncController extends StateNotifier<SyncState> {
       final now = DateTime.now();
       await _prefs.setInt(_lastSyncedKey, now.millisecondsSinceEpoch);
       await _prefs.setInt(_checkpointSchemeKey, _checkpointSchemeVersion);
+      await _prefs.setInt(
+        _serviceDraftSchemeKey,
+        _serviceDraftSchemeVersion,
+      );
       if (!_isCurrent(epoch)) return;
       state = state.copyWith(status: SyncStatus.synced, lastSyncedAt: now);
     } on ApiException catch (e) {
@@ -258,6 +268,10 @@ class SyncController extends StateNotifier<SyncState> {
       final now = DateTime.now();
       await _prefs.setInt(_lastSyncedKey, now.millisecondsSinceEpoch);
       await _prefs.setInt(_checkpointSchemeKey, _checkpointSchemeVersion);
+      await _prefs.setInt(
+        _serviceDraftSchemeKey,
+        _serviceDraftSchemeVersion,
+      );
       if (organizationId != null && organizationId.isNotEmpty) {
         await _prefs.setString(_localOrgKey, organizationId);
       }
