@@ -1204,6 +1204,12 @@ abstract class AppLocalizations {
   /// **'Agenda'**
   String get navAgenda;
 
+  /// No description provided for @navAssignments.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atribuições'**
+  String get navAssignments;
+
   /// No description provided for @navExportPdf.
   ///
   /// In pt, this message translates to:
@@ -1348,6 +1354,12 @@ abstract class AppLocalizations {
   /// **'Recusada'**
   String get agendaAssignmentDeclined;
 
+  /// No description provided for @agendaAssignmentMixed.
+  ///
+  /// In pt, this message translates to:
+  /// **'Mista'**
+  String get agendaAssignmentMixed;
+
   /// No description provided for @agendaResponsibilityStatus.
   ///
   /// In pt, this message translates to:
@@ -1372,23 +1384,77 @@ abstract class AppLocalizations {
   /// **'{count} pessoas'**
   String agendaAssigneeCount(int count);
 
-  /// No description provided for @agendaTabAgenda.
-  ///
-  /// In pt, this message translates to:
-  /// **'Agenda'**
-  String get agendaTabAgenda;
-
-  /// No description provided for @agendaTabRequests.
-  ///
-  /// In pt, this message translates to:
-  /// **'Pedidos'**
-  String get agendaTabRequests;
-
   /// No description provided for @agendaRequestsTitle.
   ///
   /// In pt, this message translates to:
   /// **'Pedidos de atribuição'**
   String get agendaRequestsTitle;
+
+  /// No description provided for @agendaRequestsPendingTab.
+  ///
+  /// In pt, this message translates to:
+  /// **'Pendentes'**
+  String get agendaRequestsPendingTab;
+
+  /// No description provided for @agendaRequestsHistoryTab.
+  ///
+  /// In pt, this message translates to:
+  /// **'Histórico'**
+  String get agendaRequestsHistoryTab;
+
+  /// No description provided for @agendaRequestsResponsibilitiesLabel.
+  ///
+  /// In pt, this message translates to:
+  /// **'Responsabilidades'**
+  String get agendaRequestsResponsibilitiesLabel;
+
+  /// No description provided for @agendaRequestsPendingCount.
+  ///
+  /// In pt, this message translates to:
+  /// **'{count} a aguardar resposta'**
+  String agendaRequestsPendingCount(int count);
+
+  /// No description provided for @agendaRequestsAssignedByMultiple.
+  ///
+  /// In pt, this message translates to:
+  /// **'Atribuído por várias pessoas'**
+  String get agendaRequestsAssignedByMultiple;
+
+  /// No description provided for @agendaRequestsHistoryEmptyTitle.
+  ///
+  /// In pt, this message translates to:
+  /// **'Ainda sem histórico'**
+  String get agendaRequestsHistoryEmptyTitle;
+
+  /// No description provided for @agendaRequestsHistoryEmptyBody.
+  ///
+  /// In pt, this message translates to:
+  /// **'Os pedidos aceites e recusados aparecem aqui.'**
+  String get agendaRequestsHistoryEmptyBody;
+
+  /// No description provided for @agendaRequestsPartialError.
+  ///
+  /// In pt, this message translates to:
+  /// **'Algumas respostas foram guardadas. Tente novamente para as restantes responsabilidades.'**
+  String get agendaRequestsPartialError;
+
+  /// No description provided for @agendaRequestsGroupAcceptedNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Aceitou estas responsabilidades.'**
+  String get agendaRequestsGroupAcceptedNotice;
+
+  /// No description provided for @agendaRequestsGroupDeclinedNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Recusou estas responsabilidades.'**
+  String get agendaRequestsGroupDeclinedNotice;
+
+  /// No description provided for @agendaRequestsMixedNotice.
+  ///
+  /// In pt, this message translates to:
+  /// **'Respondeu a estas responsabilidades.'**
+  String get agendaRequestsMixedNotice;
 
   /// No description provided for @agendaRequestsPendingSection.
   ///

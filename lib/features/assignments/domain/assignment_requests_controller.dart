@@ -23,7 +23,7 @@ class AssignmentRequestsState {
   final bool hasLoaded;
   final Object? error;
 
-  /// Key of the request whose response is currently being submitted.
+  /// Key of the request, or event group id, whose response is in flight.
   final String? respondingKey;
 
   /// Response being submitted for [respondingKey].
@@ -33,11 +33,27 @@ class AssignmentRequestsState {
 
   bool isRespondingTo(String key) => respondingKey == key;
 
+  bool isRespondingToEvent(String eventId) => respondingKey == eventId;
+
   List<AssignmentRequest> get pending => pendingAssignmentRequests(requests);
 
   List<AssignmentRequest> get history => assignmentRequestHistory(requests);
 
+  List<AssignmentEventGroup> get pendingGroups =>
+      pendingAssignmentEventGroups(requests);
+
+  List<AssignmentEventGroup> get historyGroups => assignmentEventHistory(
+    requests,
+  );
+
   int get pendingCount => pending.length;
+
+  AssignmentEventGroup? groupForEvent(String eventId) {
+    for (final group in groupAssignmentRequests(requests)) {
+      if (group.eventId == eventId) return group;
+    }
+    return null;
+  }
 
   AssignmentRequestsState copyWith({
     List<AssignmentRequest>? requests,
@@ -62,6 +78,23 @@ class AssignmentRequestsState {
           : (respondingStatus ?? this.respondingStatus),
     );
   }
+}
+
+@immutable
+class AssignmentGroupResponseResult {
+  const AssignmentGroupResponseResult({
+    required this.answeredCount,
+    required this.remainingPendingCount,
+    this.error,
+  });
+
+  final int answeredCount;
+  final int remainingPendingCount;
+  final Object? error;
+
+  bool get hasError => error != null;
+
+  bool get isComplete => remainingPendingCount == 0;
 }
 
 class AssignmentRequestsController
@@ -94,7 +127,7 @@ class AssignmentRequestsController
     }
   }
 
-  /// Submits an accept/decline response.
+  /// Submits an accept/decline response for one request.
   ///
   /// The state only changes after the API confirms the write, so a failed
   /// request is never shown as accepted or declined. Returns null when the
@@ -120,26 +153,75 @@ class AssignmentRequestsController
         responseStatus: responseStatus,
       );
       if (mounted) {
-        final respondedAt = DateTime.now().toUtc().toIso8601String();
-        state = state.copyWith(
-          requests: [
-            for (final entry in state.requests)
-              if (entry.key == request.key)
-                entry.copyWith(
-                  responseStatus: persisted,
-                  responseAt: respondedAt,
-                )
-              else
-                entry,
-          ],
-          clearResponding: true,
-        );
+        _applyResponse(request.key, persisted);
+        state = state.copyWith(clearResponding: true);
       }
       return persisted;
     } catch (_) {
       if (mounted) state = state.copyWith(clearResponding: true);
       rethrow;
     }
+  }
+
+  /// Submits one response for every pending responsibility in [group].
+  ///
+  /// Responses are sent sequentially because the suite API guards each write
+  /// with the event's `updatedAt`; parallel writes for the same event conflict.
+  /// Each confirmed write is kept if a later one fails, so a partial success is
+  /// never rolled back locally. Returns null when skipped.
+  Future<AssignmentGroupResponseResult?> respondGroup(
+    AssignmentEventGroup group,
+    AssignmentResponseStatus responseStatus,
+  ) async {
+    assert(!responseStatus.isPending, 'Respond with accept or decline');
+    final pending = group.pendingResponsibilities;
+    if (pending.isEmpty || state.isResponding) return null;
+
+    state = state.copyWith(
+      respondingKey: group.key,
+      respondingStatus: responseStatus,
+      clearError: true,
+    );
+
+    var answered = 0;
+    Object? failure;
+    for (final request in pending) {
+      try {
+        final persisted = await _repository.respond(
+          eventId: request.eventId,
+          responsibilityId: request.responsibilityId,
+          responseStatus: responseStatus,
+        );
+        answered++;
+        if (mounted) _applyResponse(request.key, persisted);
+      } catch (error) {
+        failure = error;
+        break;
+      }
+    }
+
+    final remaining = pending.length - answered;
+    if (mounted) {
+      state = state.copyWith(clearResponding: true);
+    }
+    return AssignmentGroupResponseResult(
+      answeredCount: answered,
+      remainingPendingCount: remaining,
+      error: failure,
+    );
+  }
+
+  void _applyResponse(String key, AssignmentResponseStatus persisted) {
+    final respondedAt = DateTime.now().toUtc().toIso8601String();
+    state = state.copyWith(
+      requests: [
+        for (final entry in state.requests)
+          if (entry.key == key)
+            entry.copyWith(responseStatus: persisted, responseAt: respondedAt)
+          else
+            entry,
+      ],
+    );
   }
 }
 

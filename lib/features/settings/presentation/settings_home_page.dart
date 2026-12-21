@@ -10,7 +10,9 @@ import '../../../app/theme.dart';
 import '../../../app/providers.dart';
 import '../../../core/sync/sync_controller.dart';
 import '../../../l10n/generated/app_localizations.dart';
+import '../../assignments/domain/assignment_requests_controller.dart';
 import '../../auth/domain/auth_controller.dart';
+import '../../notifications/domain/notification_route.dart';
 import '../../input/pedal_bindings.dart';
 import '../../songs/data/song_repository.dart';
 import '../../songs/domain/chordpro/instruments/instruments.dart';
@@ -30,6 +32,11 @@ class SettingsHomePage extends ConsumerWidget {
     final org = auth.organization;
     final user = auth.session?.user;
     final songs = ref.watch(songsStreamProvider).valueOrNull?.length ?? 0;
+    final pendingAssignments = ref.watch(
+      assignmentRequestsControllerProvider.select(
+        (state) => state.pendingCount,
+      ),
+    );
 
     String localeName() => switch (settings.localeCode) {
       'pt' => 'Português',
@@ -123,6 +130,14 @@ class SettingsHomePage extends ConsumerWidget {
           const SizedBox(height: 12),
           SettingsGroup(
             children: [
+              SettingsNavRow(
+                icon: LucideIcons.clipboardCheck,
+                title: l10n.navAssignments,
+                status: pendingAssignments > 0
+                    ? l10n.agendaRequestsPendingCount(pendingAssignments)
+                    : l10n.agendaRequestsAllCaughtUpBody,
+                onTap: () => context.push(kAssignmentRequestsLocation),
+              ),
               const _NotificationSettingsRow(),
               SettingsNavRow(
                 icon: LucideIcons.palette,

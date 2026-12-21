@@ -618,6 +618,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get navAgenda => 'Agenda';
 
   @override
+  String get navAssignments => 'Atribuições';
+
+  @override
   String get navExportPdf => 'Exportar PDF';
 
   @override
@@ -693,6 +696,9 @@ class AppLocalizationsPt extends AppLocalizations {
   String get agendaAssignmentDeclined => 'Recusada';
 
   @override
+  String get agendaAssignmentMixed => 'Mista';
+
+  @override
   String agendaResponsibilityStatus(String status) {
     return 'Resposta: $status';
   }
@@ -713,13 +719,47 @@ class AppLocalizationsPt extends AppLocalizations {
   }
 
   @override
-  String get agendaTabAgenda => 'Agenda';
-
-  @override
-  String get agendaTabRequests => 'Pedidos';
-
-  @override
   String get agendaRequestsTitle => 'Pedidos de atribuição';
+
+  @override
+  String get agendaRequestsPendingTab => 'Pendentes';
+
+  @override
+  String get agendaRequestsHistoryTab => 'Histórico';
+
+  @override
+  String get agendaRequestsResponsibilitiesLabel => 'Responsabilidades';
+
+  @override
+  String agendaRequestsPendingCount(int count) {
+    return '$count a aguardar resposta';
+  }
+
+  @override
+  String get agendaRequestsAssignedByMultiple => 'Atribuído por várias pessoas';
+
+  @override
+  String get agendaRequestsHistoryEmptyTitle => 'Ainda sem histórico';
+
+  @override
+  String get agendaRequestsHistoryEmptyBody =>
+      'Os pedidos aceites e recusados aparecem aqui.';
+
+  @override
+  String get agendaRequestsPartialError =>
+      'Algumas respostas foram guardadas. Tente novamente para as restantes responsabilidades.';
+
+  @override
+  String get agendaRequestsGroupAcceptedNotice =>
+      'Aceitou estas responsabilidades.';
+
+  @override
+  String get agendaRequestsGroupDeclinedNotice =>
+      'Recusou estas responsabilidades.';
+
+  @override
+  String get agendaRequestsMixedNotice =>
+      'Respondeu a estas responsabilidades.';
 
   @override
   String get agendaRequestsPendingSection => 'À espera de resposta';

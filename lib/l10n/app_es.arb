@@ -194,6 +194,7 @@
   "tunerNotNow": "Ahora no",
   "tunerMicrophoneError": "No se pudo iniciar el micrófono. Detén y vuelve a intentarlo.",
   "navAgenda": "Agenda",
+  "navAssignments": "Asignaciones",
   "navExportPdf": "Exportar PDF",
   "navLibrarySection": "Biblioteca",
   "navToolsSection": "Herramientas",
@@ -218,6 +219,7 @@
   "agendaAssignmentPending": "Pendiente de respuesta",
   "agendaAssignmentAccepted": "Aceptada",
   "agendaAssignmentDeclined": "Rechazada",
+  "agendaAssignmentMixed": "Mixta",
   "agendaResponsibilityStatus": "Respuesta: {status}",
   "@agendaResponsibilityStatus": {
     "placeholders": {
@@ -250,9 +252,25 @@
       }
     }
   },
-  "agendaTabAgenda": "Agenda",
-  "agendaTabRequests": "Solicitudes",
   "agendaRequestsTitle": "Solicitudes de asignación",
+  "agendaRequestsPendingTab": "Pendientes",
+  "agendaRequestsHistoryTab": "Historial",
+  "agendaRequestsResponsibilitiesLabel": "Responsabilidades",
+  "agendaRequestsPendingCount": "{count} esperando respuesta",
+  "@agendaRequestsPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaRequestsAssignedByMultiple": "Asignada por varias personas",
+  "agendaRequestsHistoryEmptyTitle": "Aún no hay historial",
+  "agendaRequestsHistoryEmptyBody": "Las solicitudes aceptadas y rechazadas aparecen aquí.",
+  "agendaRequestsPartialError": "Se guardaron algunas respuestas. Inténtalo de nuevo para las responsabilidades restantes.",
+  "agendaRequestsGroupAcceptedNotice": "Aceptaste estas responsabilidades.",
+  "agendaRequestsGroupDeclinedNotice": "Rechazaste estas responsabilidades.",
+  "agendaRequestsMixedNotice": "Respondiste a estas responsabilidades.",
   "agendaRequestsPendingSection": "Esperando tu respuesta",
   "agendaRequestsHistorySection": "Historial",
   "agendaRequestsAllCaughtUpBody": "No tienes solicitudes pendientes.",

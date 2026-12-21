@@ -194,6 +194,7 @@
   "tunerNotNow": "Not now",
   "tunerMicrophoneError": "Could not start the microphone. Stop and try again.",
   "navAgenda": "Agenda",
+  "navAssignments": "Assignments",
   "navExportPdf": "Export PDF",
   "navLibrarySection": "Library",
   "navToolsSection": "Tools",
@@ -218,6 +219,7 @@
   "agendaAssignmentPending": "Awaiting response",
   "agendaAssignmentAccepted": "Accepted",
   "agendaAssignmentDeclined": "Declined",
+  "agendaAssignmentMixed": "Mixed",
   "agendaResponsibilityStatus": "Response: {status}",
   "@agendaResponsibilityStatus": {
     "placeholders": {
@@ -250,9 +252,25 @@
       }
     }
   },
-  "agendaTabAgenda": "Agenda",
-  "agendaTabRequests": "Requests",
   "agendaRequestsTitle": "Assignment requests",
+  "agendaRequestsPendingTab": "Pending",
+  "agendaRequestsHistoryTab": "History",
+  "agendaRequestsResponsibilitiesLabel": "Responsibilities",
+  "agendaRequestsPendingCount": "{count} awaiting response",
+  "@agendaRequestsPendingCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "agendaRequestsAssignedByMultiple": "Assigned by several people",
+  "agendaRequestsHistoryEmptyTitle": "No history yet",
+  "agendaRequestsHistoryEmptyBody": "Accepted and declined requests appear here.",
+  "agendaRequestsPartialError": "Some responses were saved. Please try again for the remaining responsibilities.",
+  "agendaRequestsGroupAcceptedNotice": "You accepted these responsibilities.",
+  "agendaRequestsGroupDeclinedNotice": "You declined these responsibilities.",
+  "agendaRequestsMixedNotice": "You responded to these responsibilities.",
   "agendaRequestsPendingSection": "Awaiting your response",
   "agendaRequestsHistorySection": "History",
   "agendaRequestsAllCaughtUpBody": "You have no pending requests.",

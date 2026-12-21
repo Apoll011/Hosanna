@@ -1,12 +1,15 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../core/permissions/permissions.dart';
+import '../features/assignments/domain/assignment_requests_controller.dart';
 import '../features/auth/domain/auth_controller.dart';
 import '../features/collections/data/collection_repository.dart';
 import '../features/folders/data/folder_repository.dart';
 import '../features/folders/domain/folder_explorer_controller.dart';
+import '../features/notifications/domain/notification_route.dart';
 import '../features/songs/data/song_repository.dart';
 import '../features/songs/domain/library_controller.dart';
 import '../features/songs/presentation/chordpro/song_display_settings.dart';
@@ -63,12 +66,16 @@ class HosannaNavContent extends ConsumerWidget {
   const HosannaNavContent({
     super.key,
     required this.onNavigate,
+    this.onOpenLocation,
     this.collapsed = false,
     this.currentBranch = kSongsBranch,
   });
 
   /// Called with the target shell branch index (see [nav_branches]).
   final void Function(int branchIndex) onNavigate;
+
+  /// Opens a full-screen route outside the shell. Defaults to pushing it.
+  final void Function(String location)? onOpenLocation;
 
   /// When true, renders icon-only rows (tablet collapsed sidebar).
   final bool collapsed;
@@ -90,6 +97,11 @@ class HosannaNavContent extends ConsumerWidget {
     );
     final hasAgendaAccess = ref.watch(
       canPermissionProvider(AppPermission.agendaAccess),
+    );
+    final pendingAssignments = ref.watch(
+      assignmentRequestsControllerProvider.select(
+        (state) => state.pendingCount,
+      ),
     );
     final library = ref.watch(libraryControllerProvider);
     final libraryController = ref.read(libraryControllerProvider.notifier);
@@ -334,6 +346,20 @@ class HosannaNavContent extends ConsumerWidget {
                       collapsed: collapsed,
                       onTap: () => onNavigate(kAgendaBranch),
                     ),
+                  _NavItem(
+                    icon: LucideIcons.clipboardCheck,
+                    label: l10n.navAssignments,
+                    count: pendingAssignments > 0 ? pendingAssignments : null,
+                    selected: false,
+                    collapsed: collapsed,
+                    onTap: () {
+                      if (onOpenLocation != null) {
+                        onOpenLocation!(kAssignmentRequestsLocation);
+                      } else {
+                        GoRouter.of(context).push(kAssignmentRequestsLocation);
+                      }
+                    },
+                  ),
                 ],
               ),
             ),
@@ -474,6 +500,11 @@ class HosannaDrawer extends StatelessWidget {
           onNavigate: (branchIndex) {
             Navigator.of(context).pop();
             onNavigate(branchIndex);
+          },
+          onOpenLocation: (location) {
+            final router = GoRouter.of(context);
+            Navigator.of(context).pop();
+            router.push(location);
           },
         ),
       ),

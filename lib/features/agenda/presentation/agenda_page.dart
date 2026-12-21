@@ -13,20 +13,13 @@ import '../../../shared/widgets/hosanna_refresh_indicator.dart';
 import '../../../shared/widgets/shell_insets.dart';
 import '../data/agenda_repository.dart';
 import '../domain/agenda_models.dart';
-import '../domain/assignment_requests_controller.dart';
-import 'assignment_requests_tab.dart';
 
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 /// Calendar-style agenda: horizontal day strip of dates that have events,
 /// with the selected day's events listed below.
-///
-/// The Requests tab uses the same page shell so assignment notifications can
-/// open the member inbox without a parallel navigation branch.
 class AgendaPage extends ConsumerStatefulWidget {
-  const AgendaPage({super.key, this.showRequests = false});
-
-  final bool showRequests;
+  const AgendaPage({super.key});
 
   @override
   ConsumerState<AgendaPage> createState() => _AgendaPageState();
@@ -90,35 +83,13 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     final eventsAsync = ref.watch(agendaEventsStreamProvider);
-    final pendingCount = ref
-        .watch(assignmentRequestsControllerProvider)
-        .pendingCount;
 
     return Scaffold(
       appBar: AppBar(
         leading: const ShellLeadingButton(),
         title: Text(l10n.navAgenda),
       ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _AgendaTabSwitcher(
-            selected: widget.showRequests
-                ? _AgendaTab.requests
-                : _AgendaTab.agenda,
-            pendingCount: pendingCount,
-            onSelected: (tab) => context.go(
-              tab == _AgendaTab.requests ? '/agenda?tab=requests' : '/agenda',
-            ),
-          ),
-          const Divider(height: 1),
-          Expanded(
-            child: widget.showRequests
-                ? const AssignmentRequestsTab()
-                : _buildAgendaTab(l10n, eventsAsync),
-          ),
-        ],
-      ),
+      body: _buildAgendaTab(l10n, eventsAsync),
     );
   }
 
@@ -195,48 +166,6 @@ class _AgendaPageState extends ConsumerState<AgendaPage> {
           ],
         );
       },
-    );
-  }
-}
-
-enum _AgendaTab { agenda, requests }
-
-class _AgendaTabSwitcher extends StatelessWidget {
-  const _AgendaTabSwitcher({
-    required this.selected,
-    required this.pendingCount,
-    required this.onSelected,
-  });
-
-  final _AgendaTab selected;
-  final int pendingCount;
-  final ValueChanged<_AgendaTab> onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-      child: SegmentedButton<_AgendaTab>(
-        segments: [
-          ButtonSegment(
-            value: _AgendaTab.agenda,
-            label: Text(l10n.agendaTabAgenda),
-          ),
-          ButtonSegment(
-            value: _AgendaTab.requests,
-            label: Badge.count(
-              count: pendingCount,
-              isLabelVisible: pendingCount > 0,
-              child: Text(l10n.agendaTabRequests),
-            ),
-          ),
-        ],
-        selected: {selected},
-        onSelectionChanged: (selection) => onSelected(selection.first),
-        showSelectedIcon: false,
-      ),
     );
   }
 }

@@ -9,14 +9,25 @@ void main() {
     );
   });
 
-  test('assignment.requested keeps event and responsibility focus ids', () {
+  test('assignment.requested opens the event detail and keeps focus ids', () {
     expect(
       notificationTapLocation({
         'type': 'assignment.requested',
         'eventId': 'event-1',
         'responsibilityId': 'resp-1',
       }),
-      '/account/assignment-requests?eventId=event-1&responsibilityId=resp-1',
+      '/account/assignment-requests/event-1?responsibilityId=resp-1',
+    );
+  });
+
+  test('push payload with a list href still opens the event detail from data', () {
+    expect(
+      notificationTapLocation({
+        'type': 'assignment.requested',
+        'eventId': 'event-1',
+        'href': '/account/assignment-requests',
+      }),
+      '/account/assignment-requests/event-1',
     );
   });
 
@@ -27,12 +38,21 @@ void main() {
     );
   });
 
-  test('the Auth href keeps its query focus ids', () {
+  test('the Auth href query event id opens the event detail', () {
     expect(
       notificationTapLocation({
         'href': '/account/assignment-requests?eventId=event-1',
       }),
-      '/account/assignment-requests?eventId=event-1',
+      '/account/assignment-requests/event-1',
+    );
+  });
+
+  test('the Auth event detail href maps to the detail route', () {
+    expect(
+      notificationTapLocation({
+        'href': '/account/assignment-requests/event-1',
+      }),
+      '/account/assignment-requests/event-1',
     );
   });
 
@@ -49,10 +69,14 @@ void main() {
     final data = <String, dynamic>{
       'type': 'assignment.requested',
       'href': '/account/assignment-requests',
+      'eventId': 'event-1',
       'description': 'You were assigned to Vocals',
     };
 
-    expect(notificationTapLocation(data), kAssignmentRequestsLocation);
+    expect(
+      notificationTapLocation(data),
+      '/account/assignment-requests/event-1',
+    );
   });
 
   test(

@@ -17,6 +17,8 @@ import 'package:hosanna/core/network/hosanna_api.dart';
 import 'package:hosanna/core/permissions/permissions.dart';
 import 'package:hosanna/core/sync/replication_engine.dart';
 import 'package:hosanna/core/sync/sync_controller.dart';
+import 'package:hosanna/features/assignments/data/assignment_request_repository.dart';
+import 'package:hosanna/features/assignments/domain/assignment_request.dart';
 import 'package:hosanna/features/auth/data/auth_repository.dart';
 import 'package:hosanna/features/auth/domain/auth_controller.dart';
 import 'package:hosanna/features/circle_of_fifths/presentation/circle_of_fifths_page.dart';
@@ -52,6 +54,22 @@ class _TestAuthController extends AuthController {
       organization: org,
     );
   }
+}
+
+class _FakeAssignmentRepository implements AssignmentRequestRepository {
+  const _FakeAssignmentRepository(this.requests);
+
+  final List<AssignmentRequest> requests;
+
+  @override
+  Future<List<AssignmentRequest>> list() async => requests;
+
+  @override
+  Future<AssignmentResponseStatus> respond({
+    required String eventId,
+    required String responsibilityId,
+    required AssignmentResponseStatus responseStatus,
+  }) async => responseStatus;
 }
 
 /// Avoids network sync during widget tests (auth → syncAll on org ready).
@@ -99,6 +117,7 @@ void main() {
     Size logicalSize = const Size(390, 844),
     double textScaleFactor = 1,
     List<AppRole>? memberRoles,
+    AssignmentRequestRepository? assignmentRepository,
   }) async {
     tester.view.devicePixelRatio = 1.0;
     tester.view.physicalSize = logicalSize;
@@ -113,6 +132,10 @@ void main() {
           authControllerProvider.overrideWith((ref) => _TestAuthController()),
           if (memberRoles != null)
             memberRolesProvider.overrideWith((ref) => memberRoles),
+          if (assignmentRepository != null)
+            assignmentRequestRepositoryProvider.overrideWithValue(
+              assignmentRepository,
+            ),
           syncControllerProvider.overrideWith(
             (ref) => _NoopSyncController(prefs, db),
           ),
@@ -289,6 +312,45 @@ void main() {
     expect(find.text('TOOLS'), findsOneWidget);
     expect(find.byIcon(LucideIcons.metronome), findsNothing);
     expect(find.byIcon(LucideIcons.disc), findsNothing);
+    await disposeApp(tester);
+  });
+
+  testWidgets('drawer opens assignments and agenda has no requests tab', (
+    tester,
+  ) async {
+    await pumpApp(
+      tester,
+      assignmentRepository: _FakeAssignmentRepository([
+        const AssignmentRequest(
+          eventId: 'event-1',
+          eventTitle: 'Ensaio Fim de Ano',
+          eventDate: '2026-12-31',
+          eventTime: '10:00',
+          responsibilityId: 'resp-1',
+          responsibilityName: 'Músicos',
+          responseStatus: AssignmentResponseStatus.pending,
+          createdAt: '2026-11-01T09:00:00.000Z',
+        ),
+      ]),
+    );
+    await tester.tap(find.byIcon(LucideIcons.menu));
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(find.text('Assignments'), findsOneWidget);
+    await tester.tap(find.text('Assignments'));
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(find.text('Assignment requests'), findsOneWidget);
+    expect(find.text('Ensaio Fim de Ano'), findsOneWidget);
+
+    final router = GoRouter.of(
+      tester.element(find.byType(Scaffold).first),
+    );
+    router.go('/agenda');
+    await pumpFrames(tester, const Duration(seconds: 1));
+
+    expect(find.text('Agenda'), findsWidgets);
+    expect(find.text('Requests'), findsNothing);
     await disposeApp(tester);
   });
 

@@ -6,7 +6,8 @@ import '../core/analytics/analytics.dart';
 import '../core/auth/two_factor_required_exception.dart';
 import '../features/agenda/presentation/agenda_event_page.dart';
 import '../features/agenda/presentation/agenda_page.dart';
-import '../features/agenda/presentation/assignment_requests_page.dart';
+import '../features/assignments/presentation/assignment_request_detail.dart';
+import '../features/assignments/presentation/assignment_requests_page.dart';
 import '../features/auth/domain/auth_controller.dart';
 import '../features/auth/presentation/email_verification_page.dart';
 import '../features/auth/presentation/forgot_password_page.dart';
@@ -134,10 +135,21 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/setup', builder: (_, _) => const SetupPage()),
       GoRoute(
         path: '/account/assignment-requests',
-        builder: (_, state) => AssignmentRequestsPage(
-          focusEventId: state.uri.queryParameters['eventId'],
-          focusResponsibilityId: state.uri.queryParameters['responsibilityId'],
-        ),
+        builder: (_, state) {
+          final eventId = state.uri.queryParameters['eventId']?.trim() ?? '';
+          if (eventId.isNotEmpty) {
+            return AssignmentRequestDetailPage(eventId: eventId);
+          }
+          return const AssignmentRequestsPage();
+        },
+        routes: [
+          GoRoute(
+            path: ':eventId',
+            builder: (_, state) => AssignmentRequestDetailPage(
+              eventId: state.pathParameters['eventId']!,
+            ),
+          ),
+        ],
       ),
       // Branch order must match the constants in nav_branches.dart in
       // nav_branches.dart (used by the shell + sidebar).
@@ -299,9 +311,7 @@ final goRouterProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/agenda',
-                builder: (_, state) => AgendaPage(
-                  showRequests: state.uri.queryParameters['tab'] == 'requests',
-                ),
+                builder: (_, state) => const AgendaPage(),
                 routes: [
                   GoRoute(
                     path: ':id',

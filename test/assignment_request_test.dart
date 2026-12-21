@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:hosanna/features/agenda/domain/assignment_request.dart';
+import 'package:hosanna/features/assignments/domain/assignment_request.dart';
 
 AssignmentRequest _request({
   required String eventId,
@@ -111,5 +111,94 @@ void main() {
     ]);
 
     expect(history.map((request) => request.eventId), ['newer', 'older']);
+  });
+
+  test('groups multiple responsibilities for the same event', () {
+    final groups = pendingAssignmentEventGroups([
+      _request(
+        eventId: 'event-1',
+        eventDate: '2026-12-31',
+        responsibilityId: 'r1',
+      ),
+      _request(
+        eventId: 'event-1',
+        eventDate: '2026-12-31',
+        responsibilityId: 'r2',
+      ),
+    ]);
+
+    expect(groups, hasLength(1));
+    expect(groups.single.eventId, 'event-1');
+    expect(
+      groups.single.responsibilities.map((request) => request.responsibilityId),
+      ['r1', 'r2'],
+    );
+    expect(groups.single.isPending, isTrue);
+    expect(groups.single.overallStatus, AssignmentGroupStatus.pending);
+  });
+
+  test('keeps different events separate even with identical titles and dates', () {
+    final groups = pendingAssignmentEventGroups([
+      _request(
+        eventId: 'event-1',
+        eventDate: '2026-12-31',
+        responsibilityId: 'r1',
+      ),
+      _request(
+        eventId: 'event-2',
+        eventDate: '2026-12-31',
+        responsibilityId: 'r1',
+      ),
+    ]);
+
+    expect(groups.map((group) => group.eventId), ['event-1', 'event-2']);
+    expect(groups.every((group) => group.responsibilities.length == 1), isTrue);
+  });
+
+  test('mixed responsibility statuses stay in the pending group', () {
+    final requests = [
+      _request(
+        eventId: 'event-1',
+        eventDate: '2026-12-31',
+        responsibilityId: 'r1',
+        status: AssignmentResponseStatus.accepted,
+        responseAt: '2026-12-01T10:00:00.000Z',
+      ),
+      _request(
+        eventId: 'event-1',
+        eventDate: '2026-12-31',
+        responsibilityId: 'r2',
+      ),
+    ];
+
+    final pending = pendingAssignmentEventGroups(requests);
+    expect(pending, hasLength(1));
+    expect(pending.single.responsibilities, hasLength(2));
+    expect(pending.single.hasMixedStatuses, isTrue);
+    expect(pending.single.overallStatus, AssignmentGroupStatus.pending);
+    expect(assignmentEventHistory(requests), isEmpty);
+  });
+
+  test('answered groups report mixed overall status and latest response', () {
+    final history = assignmentEventHistory([
+      _request(
+        eventId: 'event-1',
+        eventDate: '2026-12-31',
+        responsibilityId: 'r1',
+        status: AssignmentResponseStatus.accepted,
+        responseAt: '2026-12-01T10:00:00.000Z',
+      ),
+      _request(
+        eventId: 'event-1',
+        eventDate: '2026-12-31',
+        responsibilityId: 'r2',
+        status: AssignmentResponseStatus.declined,
+        responseAt: '2026-12-02T10:00:00.000Z',
+      ),
+    ]);
+
+    expect(history, hasLength(1));
+    expect(history.single.overallStatus, AssignmentGroupStatus.mixed);
+    expect(history.single.responseAt, '2026-12-02T10:00:00.000Z');
   });
 }

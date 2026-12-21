@@ -618,6 +618,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get navAgenda => 'Agenda';
 
   @override
+  String get navAssignments => 'Asignaciones';
+
+  @override
   String get navExportPdf => 'Exportar PDF';
 
   @override
@@ -694,6 +697,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get agendaAssignmentDeclined => 'Rechazada';
 
   @override
+  String get agendaAssignmentMixed => 'Mixta';
+
+  @override
   String agendaResponsibilityStatus(String status) {
     return 'Respuesta: $status';
   }
@@ -714,13 +720,47 @@ class AppLocalizationsEs extends AppLocalizations {
   }
 
   @override
-  String get agendaTabAgenda => 'Agenda';
-
-  @override
-  String get agendaTabRequests => 'Solicitudes';
-
-  @override
   String get agendaRequestsTitle => 'Solicitudes de asignación';
+
+  @override
+  String get agendaRequestsPendingTab => 'Pendientes';
+
+  @override
+  String get agendaRequestsHistoryTab => 'Historial';
+
+  @override
+  String get agendaRequestsResponsibilitiesLabel => 'Responsabilidades';
+
+  @override
+  String agendaRequestsPendingCount(int count) {
+    return '$count esperando respuesta';
+  }
+
+  @override
+  String get agendaRequestsAssignedByMultiple => 'Asignada por varias personas';
+
+  @override
+  String get agendaRequestsHistoryEmptyTitle => 'Aún no hay historial';
+
+  @override
+  String get agendaRequestsHistoryEmptyBody =>
+      'Las solicitudes aceptadas y rechazadas aparecen aquí.';
+
+  @override
+  String get agendaRequestsPartialError =>
+      'Se guardaron algunas respuestas. Inténtalo de nuevo para las responsabilidades restantes.';
+
+  @override
+  String get agendaRequestsGroupAcceptedNotice =>
+      'Aceptaste estas responsabilidades.';
+
+  @override
+  String get agendaRequestsGroupDeclinedNotice =>
+      'Rechazaste estas responsabilidades.';
+
+  @override
+  String get agendaRequestsMixedNotice =>
+      'Respondiste a estas responsabilidades.';
 
   @override
   String get agendaRequestsPendingSection => 'Esperando tu respuesta';
